@@ -7,3 +7,8 @@
   (22,980 bytes). Used ONLY by `src/data/flowTiles.test.mjs` to pin MVT
   decoding offline — it is a point-in-time congestion snapshot, not a bundled
   data layer, and is never served to the app. © TomTom.
+- `cctv-indonesia-pack.sample.json` — six made-up rows in the Indonesia CCTV pack
+  format (HLS, portal-session HLS, FLV, on-demand HLS, page-token MJPEG, plain-http
+  bare IP), all on `*.example.test` hosts or the RFC 5737 documentation range. Used by
+  `cctvIndonesiaPack.test.mjs` and `cctvLocalPack.test.mjs`; the real pack is a local,
+  untracked file (`.gev-data/cctv/`, see `DATA_SOURCES.md`).
