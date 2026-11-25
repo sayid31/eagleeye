@@ -1,12 +1,13 @@
 /**
  * cctvSourceCatalog.mjs — assembles, de-duplicates, caps and caches the merged CCTV source list
- * (bundled file, env, Indonesia-unofficial pack, live open-data packs). One shared refresh at a
+ * (bundled file, env, local Indonesia pack, live open-data packs). One shared refresh at a
  * time; a fully-empty refresh serves the previous catalog instead of blanking the layer. Node-only.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeSourceItem } from './cctvSourceNormalize.mjs';
+import { readLocalPack, describeLocalPack } from './cctvLocalPack.mjs';
 import { loadAustinSourcesFromOpenData, loadCaltransSourcesFromOpenData, loadTflSourcesFromOpenData } from './cctvOpenDataSources.mjs';
 
 // Config-file paths below were resolved against vite.config.js's own
@@ -21,12 +22,6 @@ const __dirname = process.cwd();
 // ---------------------------------------------------------------------------
 /** Path to the optional static CCTV source list (JSON array). */
 const DEFAULT_CCTV_SOURCE_FILE = 'config/cctv_sources.austin.json';
-
-/** UNOFFICIAL — internal-demo-only Indonesia camera pack (see file header
- * comment + DATA_SOURCES.md). Revoke by deleting this file or setting
- * CCTV_INDONESIA_UNOFFICIAL_ENABLED=0 — do not delete this constant/loader
- * without also removing the disclosure in DATA_SOURCES.md/CHANGELOG.md. */
-const DEFAULT_CCTV_INDONESIA_UNOFFICIAL_FILE = 'config/cctv_sources.indonesia_unofficial.json';
 
 /** Global cap on total CCTV sources served by the proxy. Also the hard clamp for
  * CCTV_MAX_SOURCES and the size of the per-camera health map. */
@@ -82,43 +77,37 @@ function loadSourcesFromEnv() {
   }
 }
 
+/** Last logged state of the local Indonesia pack, so a 15-min refresh does not repeat the warning. */
+let _indonesiaPackNotice = '';
+
 /**
  * UNOFFICIAL SOURCE PACK — internal demo only, NOT for public/commercial
- * deployment. Loads a small, hardcoded set of Indonesian city cameras whose
- * HLS manifest URLs were reverse-engineered via manual browser network
- * inspection of public city-government CCTV portals (Jakarta Smart City,
- * Bandung Dishub ATCS, Denpasar ATCS). There is no formal data-sharing
- * agreement with any of these city governments. See
- * config/cctv_sources.indonesia_unofficial.json (per-camera `license` field)
- * and DATA_SOURCES.md for the full disclosure.
+ * deployment. Indonesian city cameras whose stream URLs were found by manual
+ * browser network inspection of public city-government CCTV portals; there is
+ * no formal data-sharing agreement with any of them (DATA_SOURCES.md).
+ *
+ * The list is a local, untracked file (`.gev-data/cctv/indonesia_unofficial.json`
+ * or CCTV_INDONESIA_UNOFFICIAL_FILE, read by cctvLocalPack.mjs), so a checkout
+ * without it simply offers no Indonesian cameras. A missing or unreadable file
+ * is logged once per state change at `warn`, without any of its contents.
  *
  * Deliberately independent of loadSourcesFromFile()/CCTV_SOURCES_FILE so it
  * can never flip `needsLiveSources` off and silently disable the
  * Austin/Caltrans/TfL live open-data packs in refreshCctvSources().
  *
- * Revocation levers (either is sufficient):
- *   - set CCTV_INDONESIA_UNOFFICIAL_ENABLED=0
- *   - delete config/cctv_sources.indonesia_unofficial.json (or the file
- *     pointed to by CCTV_INDONESIA_UNOFFICIAL_FILE)
+ * Revocation levers (either is sufficient): set CCTV_INDONESIA_UNOFFICIAL_ENABLED=0,
+ * or delete the local file.
  *
  * @returns {Array<object>} Array of raw source objects, or [] if disabled/missing/invalid.
  */
 function loadIndonesiaUnofficialSources() {
-  const enabled = String(process.env.CCTV_INDONESIA_UNOFFICIAL_ENABLED || '1').trim() !== '0';
-  if (!enabled) return [];
-  const sourceFile = process.env.CCTV_INDONESIA_UNOFFICIAL_FILE || DEFAULT_CCTV_INDONESIA_UNOFFICIAL_FILE;
-  const resolved = path.isAbsolute(sourceFile)
-    ? sourceFile
-    : path.resolve(__dirname, sourceFile);
-  try {
-    if (!fs.existsSync(resolved)) return [];
-    const raw = fs.readFileSync(resolved, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.warn('[CCTV] failed to read Indonesia unofficial source file:', resolved, error?.message || error);
-    return [];
+  const pack = readLocalPack('indonesia');
+  const notice = pack.status === 'absent' || pack.status === 'invalid' ? `${pack.status}:${pack.file}` : '';
+  if (notice && notice !== _indonesiaPackNotice) {
+    console.warn(`[CCTV] ${describeLocalPack(pack)}; the Indonesian cameras are not offered.`);
   }
+  _indonesiaPackNotice = notice;
+  return pack.rows;
 }
 
 /**

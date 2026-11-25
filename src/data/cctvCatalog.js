@@ -41,13 +41,13 @@ const CAMERA_SEEDS = [
   { id: 'austin-downtown-west', cityId: 'austin', poiIndex: 1, label: 'Downtown West', offsetNorthM: -120, offsetEastM: -160, headingDeg: 120, fovDeg: 69, rangeM: 700, elevationM: 20 },
 
   // Fictional/synthetic seeds for the Indonesian cities that have no live
-  // source yet (see config/cctv_sources.indonesia_unofficial.json), so
+  // source yet (see the local Indonesia pack, .gev-data/cctv/), so
   // `feedConfigured: false` renders coverage instead of an empty catalog.
   // A city that gains live rows must lose its seeds: a seed has no stream, and
   // next to live cameras it shows up as an empty green placeholder card
   // (Yogyakarta/Malioboro). Jakarta, Bandung, Denpasar, Surabaya,
-  // Yogyakarta and Semarang were removed for that reason; cctvIndonesiaUnofficialPack.test.mjs
-  // enforces it. Same structure and `sourceKind: 'seed'` marking as above.
+  // Yogyakarta and Semarang were removed for that reason; cctvIndonesiaPack.test.mjs
+  // enforces it against the installed local pack. Same structure and `sourceKind: 'seed'` marking as above.
   { id: 'medan-maimun-e', cityId: 'medan', poiIndex: 0, label: 'Istana Maimun East', offsetNorthM: 90, offsetEastM: 100, headingDeg: 250, fovDeg: 70, rangeM: 700, elevationM: 22 },
   { id: 'medan-merdeka-walk', cityId: 'medan', poiIndex: 4, label: 'Merdeka Walk Core', offsetNorthM: -70, offsetEastM: -60, headingDeg: 120, fovDeg: 68, rangeM: 660, elevationM: 20 },
 

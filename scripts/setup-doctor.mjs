@@ -8,6 +8,7 @@ import { selectMapStartupRoute } from '../src/mapStartup.js';
 import { DEFAULT_AUTH_DATABASE_FILE } from '../src/auth/authEnv.mjs';
 import { READINESS_MESSAGES_EN, authReadinessChecks } from '../src/auth/authReadiness.mjs';
 import { readinessFactsFromFile } from '../src/auth/authReadinessFacts.mjs';
+import { CCTV_LOCAL_PACKS, describeLocalPack, readLocalPack } from '../src/data/cctvLocalPack.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -154,6 +155,21 @@ export function buildCapabilitySummary(credentials) {
   };
 }
 
+/**
+ * Local CCTV pack status as the server would see it (shell env wins over the dotenv
+ * ladder). Reports a camera count and path, never file contents.
+ */
+export function inspectLocalCctvPacks({ environment = process.env, rootDir = ROOT } = {}) {
+  return Object.entries(CCTV_LOCAL_PACKS).map(([packId, spec]) => {
+    const env = Object.fromEntries([spec.envVar, spec.enabledVar].map((name) => [
+      name,
+      String(environment[name] ?? '').trim() ? environment[name] : readDoctorDotenvValue(name, rootDir),
+    ]));
+    const pack = readLocalPack(packId, { env, cwd: rootDir });
+    return { packId, status: pack.status, summary: describeLocalPack(pack, { cwd: rootDir }) };
+  });
+}
+
 export function inspectSetup({ includeKeychain = true, authoritativeEnvironment = false } = {}) {
   const node = classifyNodeVersion();
   const npm = npmProcessSpec();
@@ -175,6 +191,7 @@ export function inspectSetup({ includeKeychain = true, authoritativeEnvironment 
     dependenciesInstalled,
     credentials,
     capabilities: buildCapabilitySummary(credentials),
+    cctvPacks: inspectLocalCctvPacks(),
   };
 }
 
@@ -205,6 +222,7 @@ export function formatSetupReport(report, { readyMessage } = {}) {
     `Fires:   ${report.capabilities.fires}`,
     `Traffic: ${report.capabilities.traffic}`,
     `Missions: ${report.capabilities.missions}`,
+    ...(report.cctvPacks || []).map((pack) => pack.summary),
     '',
     'Configured providers:',
     ...CREDENTIALS.map((spec) => {

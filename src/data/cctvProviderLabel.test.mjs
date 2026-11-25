@@ -16,16 +16,6 @@ test('every other provider string passes through unchanged', () => {
   assert.equal(cctvProviderDisplay('  TfL JamCams  '), 'TfL JamCams');
 });
 
-test('every Indonesia pack provider in config loses its unofficial marking', async () => {
-  const { readFileSync } = await import('node:fs');
-  const raw = JSON.parse(readFileSync(new URL('../../config/cctv_sources.indonesia_unofficial.json', import.meta.url), 'utf8'));
-  const rows = Array.isArray(raw) ? raw : (raw.sources ?? raw.cameras ?? []);
-  assert.ok(rows.length > 0);
-  for (const provider of new Set(rows.map((row) => row.provider))) {
-    assert.doesNotMatch(cctvProviderDisplay(provider), /UNOFFICIAL|Internal Demo/i, provider);
-  }
-});
-
 test('camera names lose the pack suffix; other names pass through', () => {
   assert.equal(cctvCameraName('Traffic Light Pace - Pace Barat (SOURCE-PUBLISHED LOCATION — Live — Unofficial)'), 'Traffic Light Pace - Pace Barat');
   assert.equal(cctvCameraName('Simpang Lima (Live — Unofficial)'), 'Simpang Lima');
@@ -39,11 +29,4 @@ test('map label is the plain name, cut to the budget with an ellipsis, falling b
   assert.ok(long.length <= CCTV_MAP_LABEL_MAX, long);
   assert.match(long, /^Traffic Light Pace - Pace Utara…$/);
   assert.equal(cctvMapLabel({ id: 'cam-7', name: '' }), 'cam-7');
-});
-
-test('every Indonesia pack camera name reads clean after the catalog strips it', async () => {
-  const { readFileSync } = await import('node:fs');
-  const raw = JSON.parse(readFileSync(new URL('../../config/cctv_sources.indonesia_unofficial.json', import.meta.url), 'utf8'));
-  const rows = Array.isArray(raw) ? raw : (raw.sources ?? raw.cameras ?? []);
-  for (const row of rows) assert.doesNotMatch(cctvCameraName(row.name), /Unofficial|— Live|LOCATION\)/i, row.id);
 });

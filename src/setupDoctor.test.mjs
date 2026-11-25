@@ -9,6 +9,7 @@ import {
   classifyNodeVersion,
   formatSetupReport,
   hasRequiredDependencies,
+  inspectLocalCctvPacks,
   isConfiguredValue,
   npmProcessSpec,
   readDoctorDotenvValue,
@@ -242,4 +243,33 @@ test('doctor never calls a dependency-missing setup ready', () => {
   assert.match(output, /dependencies missing; run npm install/);
   assert.match(output, /Setup needs attention/);
   assert.doesNotMatch(output, /Ready\. Run/);
+});
+
+test('doctor reports the local Indonesia CCTV pack by path and count, never its contents', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'gev-doctor-cctv-'));
+  try {
+    const [absent] = inspectLocalCctvPacks({ environment: {}, rootDir: root });
+    assert.equal(absent.status, 'absent');
+    assert.equal(absent.summary, 'Indonesia CCTV pack: not installed (path .gev-data/cctv/indonesia_unofficial.json)');
+
+    // The dotenv override is honoured like the server's, and the line shows only a count.
+    writeFileSync(path.join(root, 'pack.json'), '[{"id":"a","url":"https://cctv.example.test/a.m3u8"}]');
+    writeFileSync(path.join(root, '.env'), 'CCTV_INDONESIA_UNOFFICIAL_FILE=pack.json\n');
+    const [installed] = inspectLocalCctvPacks({ environment: {}, rootDir: root });
+    assert.equal(installed.summary, 'Indonesia CCTV pack: installed (1 camera, path pack.json)');
+
+    const report = formatSetupReport({
+      ready: true,
+      node: { version: '24.14.0', level: 'ok', summary: 'supported' },
+      npm: { available: true, version: '11.0.0' },
+      dependenciesInstalled: true,
+      credentials: Object.fromEntries(CREDENTIALS.map((spec) => [spec.name, { configured: false, source: null }])),
+      capabilities: buildCapabilitySummary({}),
+      cctvPacks: [absent],
+    });
+    assert.match(report, /Indonesia CCTV pack: not installed \(path \.gev-data\/cctv\/indonesia_unofficial\.json\)/);
+    assert.doesNotMatch(report, /example\.test/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
