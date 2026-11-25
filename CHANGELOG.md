@@ -619,7 +619,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 - 36 more Bina Marga toll cameras (UNOFFICIAL SOURCE, demo only, `APPROX. LOCATION`) on six corridors that were skipped before: Terbanggi Besar-Kayu Agung 10, Cimanggis-Cibitung 14, Ngawi-Kertosono 4, Kertosono-Mojokerto 3, Manado-Bitung 3 and Semarang-Solo 2. Positions use the same piecewise KM calibration against OSM interchange refs (about 1 km residual). All 36 passed three playlist polls and the app proxy. The pack now holds 2584 cameras across 35 toll corridors; gates and ramps without a KM, Terpeka KM 326 and the corridors without a usable OSM chain stay out. Per-site detail in `cctvLive.md`.
 - 57 more Bina Marga toll cameras (UNOFFICIAL SOURCE, demo only, `APPROX. LOCATION`) and 108 repaired toll URLs. The portal rotated the stream UUIDs of
-  `jmlive.jasamarga.com`, so old toll rows no longer played; 108 of them now point at the current stream (matched by ruas, KM and A/B suffix, positions unchanged).
+  `<Jasamarga live host>`, so old toll rows no longer played; 108 of them now point at the current stream (matched by ruas, KM and A/B suffix, positions unchanged).
   New cameras: Pejagan-Pemalang 22, Ciawi-Sukabumi 6, Palimanan-Kanci 4 and Pemalang-Batang 3 (four new corridors), plus Pekanbaru-Dumai +11, Medan-Tebing Tinggi +8,
   MBZ, JORR South and Semarang-Batang +1 each. The four new corridors are positioned by a piecewise KM calibration against OSM interchange refs (matching the Wikipedia interchange KMs) rather than an assumed origin; residual error is about 1 km. All 165 changed or new rows passed three playlist polls and the app proxy. After that batch the pack held 2548 cameras across
   29 toll corridors. 149 older toll rows have no live replacement and are still listed. Banyuwangi stays excluded: its host answers with a Cloudflare challenge
@@ -645,13 +645,13 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   168 carry their source-published coordinates: Banda Aceh 47, Balangan 36, Banjarmasin 33,
   Kotawaringin Barat 22, Tanah Bumbu 11, Situbondo 19 (on-demand streams that can drop out). 21 more have no
   published coordinates, so their markers are labelled `APPROX. LOCATION` (Kediri 15, placed from the place
-  named in each stream path; Pati 4, placed from the cctvnusantara.com listing) or `CITY-LEVEL ONLY` (Kediri 2).
+  named in each stream path; Pati 4, placed from the `<CCTV aggregator site>` listing) or `CITY-LEVEL ONLY` (Kediri 2).
   Only cameras that served live video in repeated probes and through the app's proxy are included. Not added:
   Kutai Timur, Jatim Pelayaran, Pontianak, Kaltim (streams need a challenge, YouTube support or credentials). Per-site detail in `cctvLive.md`; the full
   URL list is in `urlcctv.md`.
 
 - 20 live Kota Serang ATCS CCTV cameras (UNOFFICIAL SOURCE, demo only, `serang-atcs-*`, source-published
-  coordinates, plain HLS from `stream.serangkota.go.id`). The site's server omits its TLS intermediate, so the
+  coordinates, plain HLS from `<Kota Serang host 2>`). The site's server omits its TLS intermediate, so the
   dev proxy now also trusts the public GlobalSign GCC R6 AlphaSSL CA 2025 intermediate (`config/ca/`, valid to
   2027-05-21); certificate verification stays on. 3 of the 23 listed cameras are down at the source.
 
@@ -702,7 +702,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   Pariaman (PLN session URLs, all 502) and Payakumbuh (YouTube only) are not
   included.
 - 29 live Pekanbaru city CCTV cameras (UNOFFICIAL SOURCE, demo only) from the
-  public city page `cctv.pekanbaru.go.id/cam` (plain HLS, no cookie or login, no
+  public city page `<Kota Pekanbaru host>` (plain HLS, no cookie or login, no
   new dependency or proxy change). The page lists 86 cameras but its origin is
   slow and unstable: 54 answer 404 and the rest time out now and then, so only
   the 29 that served a valid video segment in at least one of three probes are
@@ -721,7 +721,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   (closes the upstream when you close the camera, cuts a silent upstream after
   15 s). Real-browser playback has not been exercised yet.
 - 131 live Yogyakarta city CCTV cameras (UNOFFICIAL SOURCE, demo only) from the
-  public JSS portal (`cctvjss.jogjakota.go.id`, plain HLS, no cookie or login).
+  public JSS portal (`<Kota Jogja host>`, plain HLS, no cookie or login).
   The operator's 137 URLs held 133 distinct streams; 2 failed a liveness probe
   and were left out. The pack uses each stream's stable `playlist.m3u8`, not the
   `chunklist_wNNN` URL the browser shows (that number is a per-session id and
@@ -817,7 +817,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   restarts from the live edge (fresh playlist) instead of resuming from the stale
   playhead, and a feed whose playhead stops for 25 s is restarted automatically.
 - CCTV cameras whose source answers 200 with an empty playlist (all 236 toll cameras on
-  `jmlive.jasamarga.com` measured 2026-10-08) are no longer reported "Live stream
+  `<Jasamarga live host>` measured 2026-10-08) are no longer reported "Live stream
   connected". The proxy marks them `degraded` ("Source sent an empty playlist") and
   answers 502; the plane and badge say `SOURCE SENT EMPTY PLAYLIST` instead of waiting
   forever. A feed that buffers nothing for 20 s is reported `NO DATA FROM SOURCE ·
@@ -885,7 +885,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   the KM marker, off by about 2 km or more) and every name says
   `APPROX. LOCATION`.
 - **60 more live Bandung CCTV cameras (UNOFFICIAL SOURCE, demo only)** from
-  pelindung.bandung.go.id, spread across the city. They carry the same amber
+  `<Kota Bandung Pelindung host>`, spread across the city. They carry the same amber
   `⚠ UNOFFICIAL SOURCE` badge as the other Indonesian cameras and can be
   switched off with `CCTV_INDONESIA_UNOFFICIAL_ENABLED=0`. Camera heading is
   unknown, so their view cones are rough placeholders.
@@ -1554,7 +1554,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   a single stale frame after a few seconds of playback, and the CCTV panel's
   2D preview no longer goes solid black for these cameras. Root cause,
   confirmed by direct upstream timing measurements: the unofficial Jakarta
-  source (`dki-jkt.balitower.co.id`) is itself capacity-constrained —
+  source (`<Jakarta Smart City stream host>`) is itself capacity-constrained —
   measured segment download times ranged 1–14s against ~7.5s segment
   duration, both through our proxy and fetched directly from the upstream,
   so hls.js was starving for segments and freezing on the last decoded

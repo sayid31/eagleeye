@@ -1,6 +1,6 @@
 /**
  * portalSession.mjs — cookie session for CCTV hosts that only serve streams to
- * clients that first visited the city portal (e.g. cctv.malangkota.go.id:
+ * clients that first visited the city portal (e.g. the Malang city portal:
  * every stream is 403 without the portal's cookie + a Referer).
  *
  * A source opts in with a `portalSession: {bootstrapUrl, referer}` object in

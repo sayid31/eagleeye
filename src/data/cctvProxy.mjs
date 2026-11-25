@@ -63,7 +63,7 @@ export { CCTV_FRAME_FETCH_TIMEOUT_MS, fetchCctvImageFromUpstream };
  * @returns {import('vite').Plugin}
  */
 export function cctvProxy() {
-  // Some ATCS hosts (e.g. dishub.pasuruankab.go.id) omit their TLS intermediate;
+  // Some ATCS hosts (e.g. one regency's Dishub portal) omit their TLS intermediate;
   // browsers repair that via AIA, Node's fetch does not. See intermediateCaTrust.mjs.
   installIntermediateCaTrust();
   const portalSessions = createPortalSessionStore({ userAgent: CCTV_PROXY_USER_AGENT });

@@ -41,22 +41,22 @@ test('isManifestContentType: rejects empty inputs', () => {
 // ---------------------------------------------------------------------------
 
 test('resolveRelUrl: resolves a same-directory relative path', () => {
-  const result = resolveRelUrl('tracks-v1/index.fmp4.m3u8', 'https://dki-jkt.balitower.co.id:7028/CAM1/index.fmp4.m3u8');
-  assert.equal(result, 'https://dki-jkt.balitower.co.id:7028/CAM1/tracks-v1/index.fmp4.m3u8');
+  const result = resolveRelUrl('tracks-v1/index.fmp4.m3u8', 'https://cctv-jkt.example.test:7028/CAM1/index.fmp4.m3u8');
+  assert.equal(result, 'https://cctv-jkt.example.test:7028/CAM1/tracks-v1/index.fmp4.m3u8');
 });
 
 test('resolveRelUrl: resolves a sibling segment relative to a sub-playlist', () => {
-  const result = resolveRelUrl('seg-0-12.hls.fmp4', 'https://dki-jkt.balitower.co.id:7028/CAM1/tracks-v1/index.fmp4.m3u8');
-  assert.equal(result, 'https://dki-jkt.balitower.co.id:7028/CAM1/tracks-v1/seg-0-12.hls.fmp4');
+  const result = resolveRelUrl('seg-0-12.hls.fmp4', 'https://cctv-jkt.example.test:7028/CAM1/tracks-v1/index.fmp4.m3u8');
+  assert.equal(result, 'https://cctv-jkt.example.test:7028/CAM1/tracks-v1/seg-0-12.hls.fmp4');
 });
 
 test('resolveRelUrl: resolves an absolute-path reference against the origin', () => {
-  const result = resolveRelUrl('/other/path.ts', 'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8');
-  assert.equal(result, 'https://atcs-dishub.bandung.go.id:1990/other/path.ts');
+  const result = resolveRelUrl('/other/path.ts', 'https://cctv-bdg.example.test:1990/Samsat/index.m3u8');
+  assert.equal(result, 'https://cctv-bdg.example.test:1990/other/path.ts');
 });
 
 test('resolveRelUrl: passes through an already-absolute URL unchanged (modulo normalization)', () => {
-  const result = resolveRelUrl('https://example.com/seg.ts', 'https://atcs.denpasarkota.go.id/stream/X/index.m3u8');
+  const result = resolveRelUrl('https://example.com/seg.ts', 'https://cctv-dps.example.test/stream/X/index.m3u8');
   assert.equal(result, 'https://example.com/seg.ts');
 });
 
@@ -74,18 +74,18 @@ test('resolveRelUrl: returns null for malformed input', () => {
 // ---------------------------------------------------------------------------
 
 test('buildProxyRelUrl: encodes camera id and absolute URL into a /rel query', () => {
-  const result = buildProxyRelUrl('jakarta-unofficial-gatot-subroto-jpo-02', 'https://dki-jkt.balitower.co.id:7028/CAM1/tracks-v1/index.fmp4.m3u8');
+  const result = buildProxyRelUrl('jakarta-unofficial-gatot-subroto-jpo-02', 'https://cctv-jkt.example.test:7028/CAM1/tracks-v1/index.fmp4.m3u8');
   assert.equal(
     result,
     '/api/cctv/media/jakarta-unofficial-gatot-subroto-jpo-02/rel?p=' +
-      encodeURIComponent('https://dki-jkt.balitower.co.id:7028/CAM1/tracks-v1/index.fmp4.m3u8'),
+      encodeURIComponent('https://cctv-jkt.example.test:7028/CAM1/tracks-v1/index.fmp4.m3u8'),
   );
 });
 
 test('isAllowedRelOrigin: accepts a same-origin candidate URL', () => {
   const ok = isAllowedRelOrigin(
-    'https://atcs-dishub.bandung.go.id:1990/Samsat/main_stream.m3u8',
-    'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8',
+    'https://cctv-bdg.example.test:1990/Samsat/main_stream.m3u8',
+    'https://cctv-bdg.example.test:1990/Samsat/index.m3u8',
   );
   assert.equal(ok, true);
 });
@@ -93,21 +93,21 @@ test('isAllowedRelOrigin: accepts a same-origin candidate URL', () => {
 test('isAllowedRelOrigin: rejects a cross-origin candidate URL (SSRF attempt)', () => {
   const ok = isAllowedRelOrigin(
     'https://evil.example.com/steal',
-    'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8',
+    'https://cctv-bdg.example.test:1990/Samsat/index.m3u8',
   );
   assert.equal(ok, false);
 });
 
 test('isAllowedRelOrigin: rejects a differing port on the same host', () => {
   const ok = isAllowedRelOrigin(
-    'https://atcs-dishub.bandung.go.id:9999/Samsat/main_stream.m3u8',
-    'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8',
+    'https://cctv-bdg.example.test:9999/Samsat/main_stream.m3u8',
+    'https://cctv-bdg.example.test:1990/Samsat/index.m3u8',
   );
   assert.equal(ok, false);
 });
 
 test('isAllowedRelOrigin: rejects a non-http(s) scheme', () => {
-  const ok = isAllowedRelOrigin('file:///etc/passwd', 'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8');
+  const ok = isAllowedRelOrigin('file:///etc/passwd', 'https://cctv-bdg.example.test:1990/Samsat/index.m3u8');
   assert.equal(ok, false);
 });
 
@@ -129,7 +129,7 @@ test('rewriteHlsManifest: Jakarta master playlist rewrites EXT-X-STREAM-INF URI 
     '',
   ].join('\n');
   const id = 'jakarta-unofficial-gatot-subroto-jpo-02';
-  const base = 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/index.fmp4.m3u8';
+  const base = 'https://cctv-jkt.example.test:7028/JPO-CAM-02/index.fmp4.m3u8';
   const out = rewriteHlsManifest(master, base, id);
   const lines = out.split('\n');
 
@@ -138,7 +138,7 @@ test('rewriteHlsManifest: Jakarta master playlist rewrites EXT-X-STREAM-INF URI 
   assert.equal(lines[2], '#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=1280x720');
   assert.equal(
     lines[3],
-    buildProxyRelUrl(id, 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/tracks-v1/index.fmp4.m3u8'),
+    buildProxyRelUrl(id, 'https://cctv-jkt.example.test:7028/JPO-CAM-02/tracks-v1/index.fmp4.m3u8'),
   );
   // trailing blank line preserved
   assert.equal(out.endsWith('\n'), true);
@@ -156,22 +156,22 @@ test('rewriteHlsManifest: Jakarta sub-playlist rewrites EXT-X-MAP URI and fmp4 s
     'seg-0-13.hls.fmp4',
   ].join('\n');
   const id = 'jakarta-unofficial-gatot-subroto-jpo-02';
-  const subBase = 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/tracks-v1/index.fmp4.m3u8';
+  const subBase = 'https://cctv-jkt.example.test:7028/JPO-CAM-02/tracks-v1/index.fmp4.m3u8';
   const out = rewriteHlsManifest(sub, subBase, id);
   const lines = out.split('\n');
 
   assert.equal(
     lines[3],
-    `#EXT-X-MAP:URI="${buildProxyRelUrl(id, 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/tracks-v1/init-mi-2065989632.hls.fmp4')}"`,
+    `#EXT-X-MAP:URI="${buildProxyRelUrl(id, 'https://cctv-jkt.example.test:7028/JPO-CAM-02/tracks-v1/init-mi-2065989632.hls.fmp4')}"`,
   );
   assert.equal(lines[4], '#EXTINF:2.000,');
   assert.equal(
     lines[5],
-    buildProxyRelUrl(id, 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/tracks-v1/seg-0-12.hls.fmp4'),
+    buildProxyRelUrl(id, 'https://cctv-jkt.example.test:7028/JPO-CAM-02/tracks-v1/seg-0-12.hls.fmp4'),
   );
   assert.equal(
     lines[7],
-    buildProxyRelUrl(id, 'https://dki-jkt.balitower.co.id:7028/502045_JKP_POLDA_JPO-JL.-GATOT-SUBROTO-7_CCTV-02/tracks-v1/seg-0-13.hls.fmp4'),
+    buildProxyRelUrl(id, 'https://cctv-jkt.example.test:7028/JPO-CAM-02/tracks-v1/seg-0-13.hls.fmp4'),
   );
 });
 
@@ -182,12 +182,12 @@ test('rewriteHlsManifest: Jakarta sub-playlist rewrites EXT-X-MAP URI and fmp4 s
 test('rewriteHlsManifest: Bandung top-level playlist rewrites sub-playlist reference', () => {
   const top = ['#EXTM3U', '#EXT-X-STREAM-INF:BANDWIDTH=800000', 'main_stream.m3u8', ''].join('\n');
   const id = 'bandung-unofficial-samsat';
-  const base = 'https://atcs-dishub.bandung.go.id:1990/Samsat/index.m3u8';
+  const base = 'https://cctv-bdg.example.test:1990/Samsat/index.m3u8';
   const out = rewriteHlsManifest(top, base, id);
   const lines = out.split('\n');
   assert.equal(
     lines[2],
-    buildProxyRelUrl(id, 'https://atcs-dishub.bandung.go.id:1990/Samsat/main_stream.m3u8'),
+    buildProxyRelUrl(id, 'https://cctv-bdg.example.test:1990/Samsat/main_stream.m3u8'),
   );
 });
 
@@ -203,7 +203,7 @@ test('rewriteHlsManifest: Bandung sub-playlist rewrites .ts segment lines', () =
     'fa76b4073721_main_seg1349.ts',
   ].join('\n');
   const id = 'bandung-unofficial-samsat';
-  const base = 'https://atcs-dishub.bandung.go.id:1990/Samsat/main_stream.m3u8';
+  const base = 'https://cctv-bdg.example.test:1990/Samsat/main_stream.m3u8';
   const out = rewriteHlsManifest(sub, base, id);
   const lines = out.split('\n');
   assert.equal(lines[1], '#EXT-X-VERSION:3');
@@ -211,11 +211,11 @@ test('rewriteHlsManifest: Bandung sub-playlist rewrites .ts segment lines', () =
   assert.equal(lines[3], '#EXT-X-MEDIA-SEQUENCE:1348');
   assert.equal(
     lines[5],
-    buildProxyRelUrl(id, 'https://atcs-dishub.bandung.go.id:1990/Samsat/fa76b4073721_main_seg1348.ts'),
+    buildProxyRelUrl(id, 'https://cctv-bdg.example.test:1990/Samsat/fa76b4073721_main_seg1348.ts'),
   );
   assert.equal(
     lines[7],
-    buildProxyRelUrl(id, 'https://atcs-dishub.bandung.go.id:1990/Samsat/fa76b4073721_main_seg1349.ts'),
+    buildProxyRelUrl(id, 'https://cctv-bdg.example.test:1990/Samsat/fa76b4073721_main_seg1349.ts'),
   );
 });
 
@@ -231,12 +231,12 @@ test('rewriteHlsManifest: Denpasar sub-playlist rewrites .ts segment lines', () 
     'ef4c10bf52c6_seg26021.ts',
   ].join('\n');
   const id = 'denpasar-unofficial-gunung-agung';
-  const base = 'https://atcs.denpasarkota.go.id/stream/A001GUNUNGAGUNGPTZ/stream.m3u8';
+  const base = 'https://cctv-dps.example.test/stream/A001PTZ/stream.m3u8';
   const out = rewriteHlsManifest(sub, base, id);
   const lines = out.split('\n');
   assert.equal(
     lines[3],
-    buildProxyRelUrl(id, 'https://atcs.denpasarkota.go.id/stream/A001GUNUNGAGUNGPTZ/ef4c10bf52c6_seg26021.ts'),
+    buildProxyRelUrl(id, 'https://cctv-dps.example.test/stream/A001PTZ/ef4c10bf52c6_seg26021.ts'),
   );
 });
 
@@ -289,8 +289,8 @@ test('rewriteHlsManifest: does not throw on a malformed base URL', () => {
 });
 
 test('rewriteHlsManifest: Mataram LL-HLS playlist drops low-latency tags and keeps complete segments', () => {
-  const id = 'mataram-atcs-sp4-sweta-ptz';
-  const base = 'https://relay-cctv.mataramkota.go.id/sp4-sweta-ptz/video1_stream.m3u8';
+  const id = 'mataram-atcs-sp4-ptz';
+  const base = 'https://cctv-mtr.example.test/sp4-ptz/video1_stream.m3u8';
   const input = [
     '#EXTM3U',
     '#EXT-X-VERSION:10',
@@ -309,7 +309,7 @@ test('rewriteHlsManifest: Mataram LL-HLS playlist drops low-latency tags and kee
   const out = rewriteHlsManifest(input, base, id);
   assert.equal(/EXT-X-PART|PRELOAD-HINT|RENDITION-REPORT|SERVER-CONTROL/.test(out), false);
   assert.ok(out.includes('#EXT-X-MEDIA-SEQUENCE:7578'));
-  assert.ok(out.includes(`#EXT-X-MAP:URI="${buildProxyRelUrl(id, 'https://relay-cctv.mataramkota.go.id/sp4-sweta-ptz/abc_video1_init.mp4')}"`));
-  assert.ok(out.includes(buildProxyRelUrl(id, 'https://relay-cctv.mataramkota.go.id/sp4-sweta-ptz/abc_video1_seg7578.mp4')));
+  assert.ok(out.includes(`#EXT-X-MAP:URI="${buildProxyRelUrl(id, 'https://cctv-mtr.example.test/sp4-ptz/abc_video1_init.mp4')}"`));
+  assert.ok(out.includes(buildProxyRelUrl(id, 'https://cctv-mtr.example.test/sp4-ptz/abc_video1_seg7578.mp4')));
   assert.ok(out.endsWith('\n'));
 });

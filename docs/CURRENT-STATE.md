@@ -1064,7 +1064,7 @@ silently demoting every later lookup for the session.
 
 - 1026 hardcoded cameras — Jakarta (15: 1 JPO + 14 `binamarga-unofficial-*`
   toll cameras), Bina Marga toll corridors (544 `bmtol-unofficial-*` across 35 corridors, listed below), Bandung (60
-  `bandung-pelindung-*` from pelindung.bandung.go.id), Denpasar (96: 1
+  `bandung-pelindung-*` from `<Kota Bandung Pelindung host>`), Denpasar (96: 1
   Gunung Agung + 95 `denpasar-atcs-*`), Surabaya (141 `sby-atcs-*`), Cianjur (1 `cianjur-atcs-*`), Mataram (12 `mataram-atcs-*`), Pasuruan (31 `pasuruan-atcs-*`), Sumedang (35 `sumedang-atcs-*`), Malang (199 `malang-atcs-*`) — configured in `config/cctv_sources.indonesia_unofficial.json`,
   loaded independently of every other CCTV pack by
   `loadIndonesiaUnofficialSources()` (`src/data/cctvSourceCatalog.mjs`) so it can never disable the Austin/Caltrans/TfL live
@@ -1079,22 +1079,22 @@ silently demoting every later lookup for the session.
 - **Pelindung Bandung rows** are a curated, geographically spread subset
   (60 of ~270 streams that looked live when probed; coordinate-deduped,
   `headingDeg` unknown so `headingConfidence: 'low'`). Streams are
-  `https://pelindung.bandung.go.id:3443/video/<vendor>/<name>.m3u8`
+  `<Kota Bandung Pelindung host>`
   (HLS v3, 14 s segments). Streams can go offline at any time. The 3 ATCS
-  Bandung rows (Samsat/Buahbatu/Pasteur, `atcs-dishub.bandung.go.id`) were
+  Bandung rows (Samsat/Buahbatu/Pasteur, `<Kota Bandung ATCS host>`) were
   removed because they returned 404 upstream (mediamtx had no publisher);
   Bali Tower (Jakarta) was unreachable from the dev network and is not
   included. Rationale: `docs/DECISIONS.md`.
 - **Bina Marga toll rows (APPROXIMATE LOCATION)**: 14 cameras (Akses
   Tanjung Priok ×5, Becakayu ×9 — 4 of them ramps/loop whose KM is guessed
   from the street name, so even less precise) whose stream URLs come from the
-  binamarga.pu.go.id CCTV Tol ruas pages (hosts `pub2.hk-opt.com`,
-  `cctv.kkdm.co.id` — operated by toll concessionaires, not Bina Marga).
+  `<Bina Marga CCTV Tol page>` CCTV Tol ruas pages (hosts `<Hutama Karya toll host 2>`,
+  `<KKDM toll host>` — operated by toll concessionaires, not Bina Marga).
   The source gives names only, so lat/lon are interpolated from the KM
   marker along a hand-drawn two-to-four-point route polyline (error roughly
   2 km or more) and heading is the assumed road bearing. Every such row says
   `APPROX. LOCATION` in its name, provider and license; do not treat these
-  as surveyed positions. Cipali (`cctvastra.lintasmarga.com`) is included as
+  as surveyed positions. Cipali (`<Cipali toll host>`) is included as
   `bmtol-unofficial-cipali-*` (see the corridor list below): the host omits its
   TLS intermediate, which `config/ca/` now bundles (Sectigo R36), so verification
   stays on.
@@ -1106,8 +1106,8 @@ silently demoting every later lookup for the session.
   `tol-pekanbaru-dumai` 32 `permai`, `tol-medan-tebing-tinggi` 19 `jmkt`, `tol-bengkulu-taba-penanjung` 18 `bengtab`,
   `tol-padang-sicincin` 11 `pacin`, `tol-palembang-indralaya` 10 `palindra`, `tol-indralaya-prabumulih` 9 `indraprabu`,
   `tol-pekanbaru-bangkinang` 10 `pekbang`, `tol-sigli-banda-aceh` 11 `sibanceh`, `tol-indrapura-kisaran` 18 `inkis`,
-  `tol-binjai-langsa` 10 `binsa`, `tol-dalam-kota-jakarta` 20 `jtc`, `tol-pejagan-pemalang` 22 `pejalang` (host `pptrlive.co.id/memfs/`), `tol-pemalang-batang` 3 `pembat` (host `live.pbtr.co.id:5443`), `tol-palimanan-kanci` 4 `palkan`, `tol-ciawi-sukabumi` 6 `bocimi` (host `www.tjt-info.co.id`), `tol-terbanggi-kayuagung` 10 `terpeka` (host `pub2.hk-opt.com`), `tol-cimanggis-cibitung` 14 `cimcib` (host `streaming-cct.co.id`), `tol-ngawi-kertosono` 4 `ngker`, `tol-kertosono-mojokerto` 3 `kermoj` (host `api-cctv.margaharjaya.co.id`), `tol-manado-bitung` 3 `manbit`, `tol-semarang-solo` 2 `semsol`, `tol-cipali` 15 `cipali` (host `cctvastra.lintasmarga.com/barat/KM_*.m3u8`; only live recordings-free streams, KM 70-188 mapped onto the 115.6 km OSM chain from Cikopo), from the matching binamarga.pu.go.id CCTV Tol
-  ruas pages (hosts `jmlive.jasamarga.com`, `pub2.hk-opt.com`, `pub.hk-opt.com`, `info.serbaraja-tollroad.co.id:20443`).
+  `tol-binjai-langsa` 10 `binsa`, `tol-dalam-kota-jakarta` 20 `jtc`, `tol-pejagan-pemalang` 22 `pejalang` (host `<Pejagan-Pemalang toll host>`), `tol-pemalang-batang` 3 `pembat` (host `<Pemalang-Batang toll host>`), `tol-palimanan-kanci` 4 `palkan`, `tol-ciawi-sukabumi` 6 `bocimi` (host `<Ciawi-Sukabumi toll host>`), `tol-terbanggi-kayuagung` 10 `terpeka` (host `<Hutama Karya toll host 2>`), `tol-cimanggis-cibitung` 14 `cimcib` (host `<Cimanggis-Cibitung toll host>`), `tol-ngawi-kertosono` 4 `ngker`, `tol-kertosono-mojokerto` 3 `kermoj` (host `<Kertosono-Mojokerto toll host>`), `tol-manado-bitung` 3 `manbit`, `tol-semarang-solo` 2 `semsol`, `tol-cipali` 15 `cipali` (host `<Cipali toll host>`; only live recordings-free streams, KM 70-188 mapped onto the 115.6 km OSM chain from Cikopo), from the matching `<Bina Marga CCTV Tol page>` CCTV Tol
+  ruas pages (hosts `<Jasamarga live host>`, `<Hutama Karya toll host 2>`, `<Hutama Karya toll host 1>`, `<Serbaraja toll host>`).
   Only cameras whose name carries a `KM nn+nnn` marker AND whose stream returned
   a real video segment when probed are included; gate/ramp/rest-area names have
   no KM so they are left out. Position = KM measured along the OpenStreetMap motorway centerline (ODbL) from a
@@ -1125,9 +1125,9 @@ silently demoting every later lookup for the session.
   time. The remaining Bina Marga ruas (dozens of streams, mostly without a usable KM or without a reliable KM origin)
   are deliberately not added; the global catalog cap is 4000 (`CCTV_MAX_SOURCES`, `DEFAULT_CCTV_MAX_SOURCES` in
   `src/data/cctvSourceCatalog.mjs`, which also sizes the health map) and the full catalog now sits near 3050 rows; over the cap it is silently truncated (one `console.warn`), so check `/api/cctv/sources` after adding a pack. Why only the densest ruas:
-  `docs/DECISIONS.md` ("Bina Marga toll batches 4-7"). Revoke with the `bmtol-unofficial-*` prefix. The `jmlive.jasamarga.com` portal rotates its stream UUIDs; a row whose URL stops answering is repaired by matching the portal's current URL on prefix + KM + A/B suffix (the position stays). 149 older `jmlive` rows have no live match and remain in the pack as dead entries (they never play).
+  `docs/DECISIONS.md` ("Bina Marga toll batches 4-7"). Revoke with the `bmtol-unofficial-*` prefix. The `<Jasamarga live host>` portal rotates its stream UUIDs; a row whose URL stops answering is repaired by matching the portal's current URL on prefix + KM + A/B suffix (the position stays). 149 older `jmlive` rows have no live match and remain in the pack as dead entries (they never play).
 - **ATCS Denpasar rows (95, positions guessed)**: stream URLs
-  (`https://atcs.denpasarkota.go.id/stream/<ID>/stream.m3u8`) were copied by
+  (`<Kota Denpasar host>`) were copied by
   the operator from the browser Network tab of the public ATCS page (requests
   succeeded with no Authorization header); the repo never calls the site's
   authenticated device API. The source gives no coordinates, so positions are
@@ -1137,7 +1137,7 @@ silently demoting every later lookup for the session.
   the marker means "somewhere in Denpasar", not a location). Heading unknown.
   Rationale: `docs/DECISIONS.md`.
 - **ATCS Surabaya rows (141, positions guessed)**: stream URLs
-  (`http://36.66.208.101:5000/hls/cctv_<N>/stream.m3u8`, plain http on a bare IP; the
+  (`<Surabaya ATCS stream host (bare IP)>`, plain http on a bare IP; the
   proxy fetches server-side and only the registered origin is allowed for
   nested segments) were copied by the operator from the browser Network tab
   (no Authorization header). 133 rows are placed from the street/intersection in
@@ -1146,19 +1146,19 @@ silently demoting every later lookup for the session.
   whose media sequence advanced across several probes were kept. The single
   Rationale: `docs/DECISIONS.md`
   ("ATCS Surabaya"). Revoke with the `sby-atcs-*` prefix.
-- **ATCS Cianjur row (1, position unknown)**: `https://atcs.cianjurkab.go.id:5443/LieApp/streams/liliarahsuroso.m3u8`,
+- **ATCS Cianjur row (1, position unknown)**: `<Kabupaten Cianjur host>`,
   copied by the operator from the Network tab (no Authorization header). The stream name gives no
   identifiable street, so the marker is placed at the centre of Cianjur town and labelled
   `CITY-LEVEL ONLY`. Relative segment names resolve through the same HLS manifest proxy. Revoke with
   the `cianjur-atcs-*` prefix.
-- **ATCS Mataram rows (12)**: `https://relay-cctv.mataramkota.go.id/<slug>/video1_stream.m3u8`,
+- **ATCS Mataram rows (12)**: `<Kota Mataram host>`,
   copied by the operator from the Network tab (no Authorization header). 6 rows are placed from the
   intersection name (`APPROX. LOCATION`), 6 sit on a ~600 m ring around central Mataram
   (`CITY-LEVEL ONLY`). The streams are low-latency HLS (fMP4); the manifest proxy drops the LL-HLS
   tags (`EXT-X-PART`, `PRELOAD-HINT`, `RENDITION-REPORT`, `SERVER-CONTROL`) and serves a plain live
   playlist. Rationale: `docs/DECISIONS.md` ("ATCS Mataram"). Revoke with the `mataram-atcs-*` prefix.
-- **ATCS Pasuruan (31) and Sumedang (35) rows**: `https://dishub.pasuruankab.go.id:5444/LiveApp/streams/<NAME>.m3u8`
-  and `https://shinobi.sumedangkab.go.id/<path-token>/hls/<group>/<id>/s.m3u8`, copied by the operator
+- **ATCS Pasuruan (31) and Sumedang (35) rows**: `<Kabupaten Pasuruan host>`
+  and `<Kabupaten Sumedang host>`, copied by the operator
   from the Network tab (no Authorization header). Positions come from the label: Pasuruan 21
   `APPROX. LOCATION` / 10 `CITY-LEVEL ONLY`, Sumedang 23 / 12; the city-level ones sit on a ring around the
   regency centre. Pasuruan's server used to omit its TLS intermediate certificate, so the dev proxy trusts the
@@ -1169,17 +1169,17 @@ silently demoting every later lookup for the session.
   issuer changed; add the new public intermediate to `config/ca/`. Rationale: `docs/DECISIONS.md` ("ATCS
   Pasuruan and Sumedang").
   Revoke with the `pasuruan-atcs-*` / `sumedang-atcs-*` prefixes.
-- **ATCS Yogyakarta rows (133)**: `https://cctvjss.jogjakota.go.id/<folder>/<name>.stream/playlist.m3u8`
+- **ATCS Yogyakarta rows (133)**: `<Kota Jogja host>`
   (Wowza, plain HLS, no cookie, no portal session, standard public TLS chain). The pack stores the stable
   `playlist.m3u8`; the `chunklist_wNNN.m3u8` URL seen in DevTools carries a per-session id and must not be
   stored. Positions come from the label: 99 `APPROX. LOCATION` / 34 `CITY-LEVEL ONLY`; two cameras that failed on 2026-10-12 served live HLS again on 2026-10-14. Revoke with the
   `jogja-atcs-*` prefix.
-- **ATCS Surakarta rows (134, FLV)**: `https://surakarta.atcsindonesia.info:8086/camera/<Name>.flv` (anonymous
+- **ATCS Surakarta rows (134, FLV)**: `<Surakarta ATCS host>` (anonymous
   HTTP-FLV, one unbounded chunked stream per camera, no cookie or login). The 2026-10-14 re-check admitted a camera only when it returned the `FLV` header plus at least 50 KB of data and then
   streamed through `/api/cctv/media`; 18 URLs never answer, 3 use the VP6 codec that browsers cannot play, and the rest failed the proxy check. Rows carry
   `feedType: 'flv'`, `sourceKind: 'unofficial-flv-id'`, positions guessed from the label: 101 `APPROX. LOCATION` /
   33 `CITY-LEVEL ONLY`. Revoke with the `surakarta-atcs-*` prefix. Playback and proxy: see "FLV playback" below.
-- **ATCS Pekanbaru rows (32)**: `https://cctv.pekanbaru.go.id/hls/cam-10.200.<x>.<y>/index.m3u8` (plain HLS,
+- **ATCS Pekanbaru rows (32)**: `<Kota Pekanbaru host>` (plain HLS,
   `#EXT-X-VERSION:6`, 5 s MPEG-TS segments, `Access-Control-Allow-Origin: *`, no cookie or portal session). The
   city page lists 86 cameras; only those that served a valid segment (first byte `0x47`) in at least one of three
   probes (2026-10-13; re-checked 2026-10-14, +3) are stored. The origin is slow (up to ~40 s) and 52 cameras answer 404, so the set can
@@ -1187,30 +1187,30 @@ silently demoting every later lookup for the session.
   the two named roads in OSM, or a Nominatim hit bounded to Kota Pekanbaru) / 6 `CITY-LEVEL ONLY`. The two
   "Flyover Sudirman - Nangka" cameras share a label, so their ids end in the IP octets. No seeds for the city.
   Revoke with the `pekanbaru-atcs-*` prefix.
-- **ATCS West Sumatra rows (106)**, read from the provincial aggregator `dashboardbencana.sumbarprov.go.id/cctv-kab-kota`
+- **ATCS West Sumatra rows (106)**, read from the provincial aggregator `<West Sumatra disaster dashboard>`
   and the city portals it links to. Only cameras that served a valid segment in a probe (2026-10-13) are stored.
-  - `bukittinggi-atcs-*` (39): `hls.bukittinggikota.go.id/hls<n>/<token>/hls/<id>/cam<k>d<m>/s.m3u8` from the city's
+  - `bukittinggi-atcs-*` (39): `<Kota Bukittinggi host>` from the city's
     `api/get-list-camera`, which also publishes each site's latitude/longitude. 8 of its 47 cameras served no segment.
-  - `solok-atcs-*` (18): `cctv.solokkota.go.id/<token>/hls/<id>/<id>/s.m3u8` from `kominfo.solokkota.go.id/showcctv`
+  - `solok-atcs-*` (18): `<Kota Solok host>` from `<Kota Solok Kominfo page>`
     (no coordinates: 5 `APPROX. LOCATION` from Nominatim, 13 `CITY-LEVEL ONLY`). "Simpang Sigege" served no segment.
-  - `padang-atcs-*` (28): `streamcctv.padang.go.id:3000/stream/<uuid>/channel/0/hlsll/live/index.m3u8`, Low-Latency
+  - `padang-atcs-*` (28): `<Kota Padang host>`, Low-Latency
     HLS with fMP4 (`EXT-X-MAP`, `EXT-X-PART`). `hlsManifestProxy.mjs` already drops the LL tags and rewrites the init map and
     segments, so the browser gets a standard live playlist (checked end to end through `/api/cctv/media`). Names come from the portal
     modal; no coordinates (all `APPROX. LOCATION`, anchored on the named market, clinic or office).
-  - `padangpanjang-atcs-*` (14): `mtx.padangpanjang.go.id:3443/cam<n>/index.m3u8` (MediaMTX, fMP4), names and site
+  - `padangpanjang-atcs-*` (14): `<Kota Padangpanjang host 2>` (MediaMTX, fMP4), names and site
     coordinates from the portal's `getCctv` JSON. The host omits its intermediate TLS certificate, so
     `config/ca/sectigo-public-server-auth-ca-dv-r36.crt` is bundled (same mechanism as Pasuruan and Malang). cam12 answers 404.
-  - `pesisirselatan-atcs-*` (7): `live.pesisirselatankab.go.id/<key>/hls/kominfo/<id>/s.m3u8` with the coordinates from the
+  - `pesisirselatan-atcs-*` (7): `<Kabupaten Pesisirselatan host 2>` with the coordinates from the
     page's `api.php?action=get_cameras`. "Kamera Carocok 4" repeats Carocok 3's stream and "Kamera Carocok 1" answers
     "File Not Found", so both are left out.
   - Rows whose source publishes coordinates carry the tier `SOURCE-PUBLISHED LOCATION` (position is the source's own, not
     surveyed; heading unknown, `headingConfidence: low`). Cameras at one site are spread ~45 m so every marker is selectable.
-  - Not included: Padang Pariaman (its 14 streams are `i-see.iconpln.co.id` session URLs, all answering 502 with an expired
+  - Not included: Padang Pariaman (its 14 streams are `<PLN iSee host>` session URLs, all answering 502 with an expired
     TLS certificate) and Payakumbuh (two YouTube embeds, no HLS). No seeds exist for these cities.
   Revoke with the matching `<city>-atcs-*` prefix.
-- **ATCS Kabupaten Bandung Barat rows (45)**, `bandungbarat-atcs-*`, from `atcs.bandungbaratkab.go.id` (Dishub KBB). Its public
+- **ATCS Kabupaten Bandung Barat rows (45)**, `bandungbarat-atcs-*`, from `<Kabupaten Bandungbarat host>` (Dishub KBB). Its public
   `/get-cctv` JSON lists 58 cameras with a name and coordinates; each one is a datarhei Restreamer page on
-  `atcs-dishubkbb.urbanaccess.net`, whose `channels/<uuid>/config.js` names the manifest `memfs/<uuid>.m3u8` (master playlist, 720p,
+  `<Bandung Barat Restreamer host>`, whose `channels/<uuid>/config.js` names the manifest `memfs/<uuid>.m3u8` (master playlist, 720p,
   MPEG-TS, 2 s segments). The `?session=` token the playlists carry is not required (segments answer 200 without it), so only the
   bare manifest URL is stored and no `portalSession` is needed. Coordinates are the source's own (tier `SOURCE-PUBLISHED LOCATION`,
   heading unknown), shared sites are spread ~45 m, and elevation is per camera (611-1366 m, Open-Meteo). 13 cameras are left out
@@ -1219,36 +1219,36 @@ silently demoting every later lookup for the session.
   complete Let's Encrypt chain, so nothing was added to `config/ca/`.
 - **ATCS Java / Banten rows (301)**, `<site>-atcs-*`, all `SOURCE-PUBLISHED LOCATION`, plain HLS, no cookie or `portalSession`,
   heading unknown, shared sites spread ~45 m, elevation per camera from Open-Meteo. Sites and counts (re-checked 2026-10-14: Banten +23, Semarang +13, Banyumas +5, Magelang +1): Magelang 75
-  (`magelang-atcs-*`, datarhei Restreamer on `dev.cctv.magelangkota.go.id` / `restreamer.magelangkota.go.id`, `?session=` not stored),
-  Semarang 59 (`livepantau.semarangkota.go.id/<uuid>/index.m3u8`), Cianjur 44 (Ant Media `atcs.cianjurkab.go.id:5443`, from the page's
-  `/get-maps` list), Tangerang Kabupaten 28 (`cctv-dishub.tangerangkab.go.id/storage/video/<id>/<id>.m3u8`), Banjar 20 (Ant Media
-  `atcs.banjarkota.go.id:5443`), Tasikmalaya 18 (`atcs.tasikmalayakota.go.id/camera/*.m3u8`), Banyumas 20
-  (`cctv.dev.banyumaskab.go.id/<name>/index.m3u8`, master then variant), Banten province 37 (`cctv.bantenprov.go.id/service/stream-cctv/<id>/index.m3u8`, ids `banten-atcs-(lebak|bapenda|kp3b|gerbang|banten)-*`;
+  (`magelang-atcs-*`, datarhei Restreamer on `<Kota Magelang host 2>` / `<Kota Magelang host 3>`, `?session=` not stored),
+  Semarang 59 (`<Kota Semarang host>`), Cianjur 44 (Ant Media `<Kabupaten Cianjur host>`, from the page's
+  `/get-maps` list), Tangerang Kabupaten 28 (`<Kabupaten Tangerang host>`), Banjar 20 (Ant Media
+  `<Kota Banjar host>`), Tasikmalaya 18 (`<Kota Tasikmalaya host>`), Banyumas 20
+  (`<Kabupaten Banyumas host 2>`, master then variant), Banten province 37 (`<Banten province host>`, ids `banten-atcs-(lebak|bapenda|kp3b|gerbang|banten)-*`;
   of 164 listed, 127 still answer 404 although flagged Online). Rule: a valid first segment in the final probe AND a playlist through
-  `/api/cctv/media`. Kota Serang 20 (`serang-atcs-*`, `stream.serangkota.go.id/LiveApp/streams/<name>.m3u8`, Ant Media; the server omits its TLS
+  `/api/cctv/media`. Kota Serang 20 (`serang-atcs-*`, `<Kota Serang host 2>`, Ant Media; the server omits its TLS
   intermediate, so `config/ca/` bundles GlobalSign GCC R6 AlphaSSL CA 2025, valid to 2027-05-21; 3 of 23 listed are down). Not added: Ciamis and Kudus (no coordinates published), Medan and Kabupaten Bogor (list API needs a client
   id/secret), Jawa Tengah Dishub GIS (login), Grobogan (no public list found). Rationale: `docs/DECISIONS.md` ("ATCS Java and Banten").
   Revoke per site with its `<site>-atcs-*` prefix.
 - **ATCS Aceh / Kalimantan / Situbondo rows (153)**, `<site>-atcs-*`, all `SOURCE-PUBLISHED LOCATION`, plain HTTPS HLS, no cookie, token or
-  credential, heading unknown. Banda Aceh 47 (`api.bandaacehkota.go.id/cctv/memfs/<uuid>.m3u8` x45 and `cctv-stream.bandaacehkota.info` x2;
-  many are park or water-level monitors), Balangan 36 (`cctv.balangankab.go.id/hls/<slug>/index.m3u8`), Banjarmasin 33
-  (`atcs.banjarmasinkota.go.id/stream/<code>/index.m3u8`, about 30 s behind live), Kotawaringin Barat 22
-  (`cctv.kotawaringinbaratkab.go.id/storage/stream/cctvN/aN.m3u8`, behind Cloudflare but served without a challenge), Tanah Bumbu 11
-  (`atcs.tanahbumbukab.go.id/hls/cctv_chNN/index.m3u8`; two flaky channels dropped), Situbondo 19 (`cctvstream.situbondokab.go.id/cctvN/index.m3u8`, MediaMTX on demand: 12 more listed cameras answer HTTP 500 `source ... has timed out`, and the 19 can drop out the same way).
+  credential, heading unknown. Banda Aceh 47 (`<Kota Bandaaceh host>` x45 and `<Kota Banda Aceh host 2>` x2;
+  many are park or water-level monitors), Balangan 36 (`<Kabupaten Balangan host>`), Banjarmasin 33
+  (`<Kota Banjarmasin host>`, about 30 s behind live), Kotawaringin Barat 22
+  (`<Kabupaten Kotawaringinbarat host>`, behind Cloudflare but served without a challenge), Tanah Bumbu 11
+  (`<Kabupaten Tanahbumbu host>`; two flaky channels dropped), Situbondo 19 (`<Kabupaten Situbondo host 2>`, MediaMTX on demand: 12 more listed cameras answer HTTP 500 `source ... has timed out`, and the 19 can drop out the same way).
   Rule: advancing media sequence over three probes plus a valid segment through `/api/cctv/media`. Not added: Kutai Timur (WAF
   challenge), Jatim Pelayaran (MJPEG over http with embedded camera
-  credentials), Pontianak (YouTube embeds), Kaltim (inactive, WebRTC or session tokens), the cctvnusantara.com aggregator (stream URLs not published).
+  credentials), Pontianak (YouTube embeds), Kaltim (inactive, WebRTC or session tokens), the `<CCTV aggregator site>` aggregator (stream URLs not published).
   **Kediri 17 / Pati 4 rows** (`kediri-atcs-*`, `pati-atcs-*`) come from sources that publish no coordinates, so none is `SOURCE-PUBLISHED`:
-  15 Kediri rows are `APPROX. LOCATION` (Nominatim match for the place named in the stream path `pplterpadu.kedirikota.go.id:8888/<slug>/index.m3u8`,
+  15 Kediri rows are `APPROX. LOCATION` (Nominatim match for the place named in the stream path `<Kota Kediri host 2>`,
   error ~200 m-2 km), 2 (nabatiasa, water_torn) are `CITY-LEVEL ONLY` on a ring around central Kediri; the 4 Pati rows
-  (`streaming.patikab.go.id/memfs/<uuid>.m3u8`, master then variant) are `APPROX. LOCATION` from the cctvnusantara.com listing, not from the source. Rationale: `docs/DECISIONS.md` ("ATCS Aceh, Kalimantan and Situbondo").
+  (`<Kabupaten Pati host>`, master then variant) are `APPROX. LOCATION` from the `<CCTV aggregator site>` listing, not from the source. Rationale: `docs/DECISIONS.md` ("ATCS Aceh, Kalimantan and Situbondo").
 - **ATCS Gresik / Jombang rows (71)**, `gresik-atcs-*` (55) and `jombang-atcs-*` (16), `SOURCE-PUBLISHED LOCATION`, no credential stored.
-  Gresik (`cctvkanjeng.gresikkab.go.id/hls/<slug>/index.m3u8`) only runs a stream while a viewer exists, so rows carry
+  Gresik (`<Kabupaten Gresik host>`) only runs a stream while a viewer exists, so rows carry
   `onDemand: {controlUrl}`. `src/server/onDemandStream.mjs` (one manager per `cctvProxy()`) calls the host's anonymous
   `POST <controlUrl>/start?viewer_id=…`, sends `/heartbeat` every 20 s, `/stop`s after 60 s without a browser request or on server
   close, and `/media` retries the playlist for up to 10 s while the host writes it. A failed start answers 502 with a fixed generic
   message and marks the camera `SOURCE_OFFLINE`; the host's own error text (it quotes camera RTSP credentials) is never read.
-  Jombang (`cctv.jombangkab.go.id/cgi-bin/nph-zms?monitor=N…`, ZoneMinder MJPEG) rows carry `pageToken: {pageUrl}`. The stream
+  Jombang (`<Kabupaten Jombang host>`, ZoneMinder MJPEG) rows carry `pageToken: {pageUrl}`. The stream
   answers 403 without the 2 h JWT its public page prints next to each stream URL; `src/server/pageToken.mjs` reads the page,
   caches it in memory for 45 min (forced refresh at most every 30 s, after a 403) and never persists or returns the token.
   `src/server/mjpegSnapshot.mjs` takes the first JPEG part of the multipart stream and rejects ZoneMinder's "Unable to stream"
@@ -1260,17 +1260,17 @@ silently demoting every later lookup for the session.
 - **ATCS discovery-sweep rows (420)**, `<site>-atcs-*`, plain HLS, no cookie, token, query string or credential, heading unknown, shared
   sites spread ~45 m, elevation per camera from Open-Meteo. Found by checking the CCTV/ATCS subdomains of all 514 regencies and cities
   (Permendagri 72/2019) and reading each site's public pages, scripts and JSON for m3u8 URLs and coordinates. `SOURCE-PUBLISHED LOCATION`
-  (the site publishes coordinates): Nganjuk 289 (`wxyz.nganjukkab.go.id/<app>/streams/<id>.m3u8`), Banjarbaru 47
-  (`stream-backup.banjarbarukota.go.id/<name>/index.m3u8`), Jambi 19 (`cctv.jambikota.go.id/stream/<n>/stream.m3u8`), Garut 15
-  (`cctv.garutkab.go.id/streams/cam_<n>/live.m3u8`), Karo 12 (plain **http** `72.62.122.47:8888/cam<n>/index.m3u8`; the only http host besides
-  Surabaya's, pinned by address in the pack tests), Lebak 10 (`cctv.lebakkab.go.id/hls/CAM-<n>/main/index.m3u8`). No published coordinates:
-  Ciamis 14 (`ams.ciamiskab.go.id:5443/LiveApp/streams/<id>.m3u8`) and Pemalang 12 (`stream.pemalangkab.go.id/...`) are `APPROX. LOCATION`
+  (the site publishes coordinates): Nganjuk 289 (`<Kabupaten Nganjuk host 2>`), Banjarbaru 47
+  (`<Kota Banjarbaru host 2>`), Jambi 19 (`<Kota Jambi host>`), Garut 15
+  (`<Kabupaten Garut host>`), Karo 12 (plain **http** `<Karo stream host (bare IP)>`; the only http host besides
+  Surabaya's, pinned by address in the pack tests), Lebak 10 (`<Kabupaten Lebak host>`). No published coordinates:
+  Ciamis 14 (`<Kabupaten Ciamis host>`) and Pemalang 12 (`<Kabupaten Pemalang host 2>`) are `APPROX. LOCATION`
   from Nominatim, plus 3 Pemalang cameras `CITY-LEVEL ONLY` around the Pendopo. Balangan gains 2 cameras (Tugu Gula Habang Lampihong
   utama / area) that the source added later; 13 other listed Balangan cameras answer 404. Rule: advancing media sequence over three
   probes plus a segment over 10 KB through `/api/cctv/media`. Not added: Wonosobo (per-viewer token), Brebes (API 401), Kudus, Samarinda and
   Sukoharjo (challenge pages), Sibolga, Pematangsiantar, Sidoarjo smartcity, Indramayu, Kuningan, Tuban, Kebumen (no static HLS to read).
   Rationale: `docs/DECISIONS.md` ("ATCS discovery sweep"). Revoke per site with its `<site>-atcs-*` prefix.
-- **ATCS Malang rows (199)**: `https://cctv.malangkota.go.id/cctv-stream/streams/<24 digits>.m3u8`. The origin
+- **ATCS Malang rows (199)**: ``<Kota Malang host>` digits>.m3u8`. The origin
   answers 403 without a portal session, so these rows carry `portalSession: {bootstrapUrl, referer}`.
   `src/server/portalSession.mjs` (one store per `cctvProxy()`) GETs the bootstrap URL anonymously, follows up to 5
   same-origin redirects, keeps the cookies in memory for `min(Max-Age, 30 min)` and attaches them plus the `Referer`
@@ -1354,7 +1354,7 @@ silently demoting every later lookup for the session.
 - Empty playlists: `/api/cctv/media/:id` only writes `ok` after the manifest body
   starts with `#EXTM3U` (`isValidHlsPlaylist`). A 200 with an empty or non-playlist
   body is `degraded` ("Source sent an empty playlist") and answered 502. Measured
-  2026-10-08: every `jmlive.jasamarga.com` camera (236) returns an empty 200 or a
+  2026-10-08: every `<Jasamarga live host>` camera (236) returns an empty 200 or a
   502, whatever headers are sent.
 - No-data timeout: a feed in `connecting`/`recovering` with no fragment buffered for
   `HLS_CONNECT_TIMEOUT_MS` (20 s, paused while the tab is hidden or the camera is

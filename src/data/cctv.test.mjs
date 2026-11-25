@@ -1911,7 +1911,7 @@ test('buildCatalogFromSources: an unofficial-hls-id row carries sourceKind/feedT
       provider: 'UNOFFICIAL — Jakarta Smart City (Internal Demo Only)',
       sourceKind: 'unofficial-hls-id',
       feedType: 'hls',
-      url: 'https://dki-jkt.balitower.co.id:7028/CAM1/index.fmp4.m3u8',
+      url: 'https://cctv-jkt.example.test:7028/CAM1/index.fmp4.m3u8',
       lat: -6.2367,
       lon: 106.8106,
       headingDeg: 90,
@@ -1955,7 +1955,7 @@ test('getPublicCameraState: frameUrl is null for a video/HLS camera (no still-im
     cityId: 'jakarta',
     sourceKind: 'unofficial-hls-id',
     feedType: 'hls',
-    url: 'https://dki-jkt.balitower.co.id:7028/CAM1/index.fmp4.m3u8',
+    url: 'https://cctv-jkt.example.test:7028/CAM1/index.fmp4.m3u8',
     lat: -6.2367,
     lon: 106.8106,
   }]);

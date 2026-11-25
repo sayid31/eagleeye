@@ -291,6 +291,6 @@ export const HLS_STALL_CHECK_MS = 5_000;
 // A feed that has been connecting or recovering this long without a single
 // fragment reaching the buffer is reported as "no data from source" and the
 // player is rebuilt. Covers sources that answer 200 with an empty playlist
-// (jmlive.jasamarga.com, measured 2026-10-08), where hls.js / the native player
+// (a toll-road operator's HLS host, measured 2026-10-08), where hls.js / the native player
 // can sit waiting without ever raising an error.
 export const HLS_CONNECT_TIMEOUT_MS = 20_000;

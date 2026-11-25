@@ -3,19 +3,20 @@ import assert from 'node:assert/strict';
 import Hls from 'hls.js';
 import { CCTV_HLS_CONFIG } from './cctvHlsConfig.js';
 
-// Live-window shape of each upstream host, measured 2026-10-07 from the real
-// playlists: EXT-X-TARGETDURATION and the summed EXTINF of the listed segments.
+// Live-window shape of each upstream host (labelled by operator; the hosts live in the
+// local pack), measured 2026-10-07 from the real playlists: EXT-X-TARGETDURATION and
+// the summed EXTINF of the listed segments.
 const MEASURED_HOSTS = [
-  { host: 'atcs.denpasarkota.go.id', targetS: 2, windowS: 14 },
-  { host: 'relay-cctv.mataramkota.go.id', targetS: 2, windowS: 14 },
-  { host: 'info.serbaraja-tollroad.co.id', targetS: 2, windowS: 10 },
-  { host: 'pub2.hk-opt.com', targetS: 2, windowS: 10.2 },
-  { host: 'pub.hk-opt.com', targetS: 5, windowS: 23.5 },
-  { host: 'cctv.kkdm.co.id', targetS: 3, windowS: 30 },
-  { host: 'jmlive.jasamarga.com', targetS: 10, windowS: 22.4 },
-  { host: '36.66.208.101:5000', targetS: 3, windowS: 7.5 },
-  { host: 'atcs.cianjurkab.go.id', targetS: 5, windowS: 25 },
-  { host: 'dki-jkt.balitower.co.id', targetS: 8, windowS: 30 },
+  { host: 'Denpasar ATCS', targetS: 2, windowS: 14 },
+  { host: 'Mataram ATCS', targetS: 2, windowS: 14 },
+  { host: 'toll operator A', targetS: 2, windowS: 10 },
+  { host: 'toll operator B (pub2)', targetS: 2, windowS: 10.2 },
+  { host: 'toll operator B (pub)', targetS: 5, windowS: 23.5 },
+  { host: 'toll operator C', targetS: 3, windowS: 30 },
+  { host: 'Jasamarga toll', targetS: 10, windowS: 22.4 },
+  { host: 'Surabaya ATCS (bare IP)', targetS: 3, windowS: 7.5 },
+  { host: 'Cianjur ATCS', targetS: 5, windowS: 25 },
+  { host: 'Jakarta Smart City', targetS: 8, windowS: 30 },
 ];
 
 test('CCTV hls.js config does not override the live-sync distance', () => {
@@ -32,7 +33,7 @@ test('default live-sync distance stays strictly inside the live window of every 
   // Surabaya (7.5 s window, 3 s segments) and Jasamarga (22.4 s window, 10 s
   // segments) can't fit 3 segments plus a margin; they're excluded rather
   // than asserted, and the old count of 5 was further outside their window.
-  const WINDOW_TOO_SHORT = new Set(['36.66.208.101:5000', 'jmlive.jasamarga.com']);
+  const WINDOW_TOO_SHORT = new Set(['Surabaya ATCS (bare IP)', 'Jasamarga toll']);
   for (const { host, targetS, windowS } of MEASURED_HOSTS) {
     if (WINDOW_TOO_SHORT.has(host)) continue;
     const margin = windowS - count * targetS;
