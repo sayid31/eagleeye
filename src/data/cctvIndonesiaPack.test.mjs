@@ -49,6 +49,8 @@ function packViolations(rows) {
     let url;
     try { url = new URL(row.url); } catch { fail(row, 'malformed url'); continue; }
     if (!/^https?:$/.test(url.protocol)) fail(row, `scheme ${url.protocol}`);
+    // Plain http only where the origin is a bare IP that serves nothing else (fetched server-side, no mixed content).
+    if (url.protocol === 'http:' && !/^\d{1,3}(\.\d{1,3}){3}$/.test(url.hostname)) fail(row, 'plain http on a named host');
     if (url.username || url.password) fail(row, 'credentials in url');
     if (!isAllowedRelOrigin(new URL('seg0.ts', row.url).href, row.url)) fail(row, 'own host rejected by the rel-origin guard');
     if (isAllowedRelOrigin('https://evil.example/seg0.ts', row.url)) fail(row, 'foreign host accepted by the rel-origin guard');
@@ -82,6 +84,7 @@ test('each rule catches the row that breaks it', () => {
   assert.match(broken({ license: 'free' }).join('\n'), /license lacks/);
   assert.match(broken({ lat: 40 }).join('\n'), /outside Indonesia/);
   assert.match(broken({ url: 'https://user:pw@cctv.example.test/a.m3u8' }).join('\n'), /credentials in url/);
+  assert.match(broken({ url: 'http://cctv.example.test/a.m3u8' }).join('\n'), /plain http on a named host/);
   assert.match(broken({ portalSession: { bootstrapUrl: 'https://other.example.test/' } }).join('\n'), /portalSession points at another host/);
   assert.match(broken({ provider: 'UNOFFICIAL — X (Internal Demo Only)', name: 'Y (CITY-LEVEL ONLY — Live — Unofficial)' }).join('\n'), /tier CITY-LEVEL ONLY not repeated in the provider/);
   assert.match(packViolations([row, row]).join('\n'), /duplicate ids/);

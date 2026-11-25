@@ -715,8 +715,9 @@ silently demoting every later lookup for the session.
   seed-only cities keep their `feedConfigured:false` coverage even when Austin/Caltrans/TfL are
   all reachable. A city that gains
   live pack rows loses its seeds (a seed has no stream and renders as an empty green placeholder
-  card beside live cameras); `cctvIndonesiaUnofficialPack.test.mjs` enforces this. The per-city and
-  per-ruas live counts are listed in `cctvLive.md`. See `docs/DECISIONS.md` for the field-validation history.
+  card beside live cameras); `cctvIndonesiaPack.test.mjs` enforces this against the installed local
+  pack. The per-city and per-ruas live counts are kept in the owner's local research notes, outside
+  git. See `docs/DECISIONS.md` for the field-validation history.
 - **CCTV v3 UX — viewshed + calibration gizmo:** the COVERAGE toggle is a
   tri-state cycle `OFF → ON → VIEWSHED`; viewshed mode renders each visible camera's frustum
   as a translucent **color-coded volume** (golden-angle hue per camera, `cctvViewshed.js`)
@@ -1062,10 +1063,29 @@ silently demoting every later lookup for the session.
 
 ### CCTV — Indonesia unofficial live HLS pack (internal demo only)
 
+- **Local file, not in git.** The pack is read from
+  `.gev-data/cctv/indonesia_unofficial.json` (gitignored; `.gev-data/**` is in the dev
+  server's `fs.deny`), or from the path in `CCTV_INDONESIA_UNOFFICIAL_FILE` (server-side
+  only, never exposed via `import.meta.env`). Same format as before: a JSON array of rows.
+  `src/data/cctvLocalPack.mjs` is the one loader for every local pack under
+  `.gev-data/cctv/`. Without the file the server starts normally, logs one `warn` line
+  (`[CCTV] Indonesia CCTV pack: not installed (path …); the Indonesian cameras are not
+  offered.` — the path, never a URL; repeated only when the state changes), and
+  `/api/cctv/sources` simply has no Indonesian rows; Austin/Caltrans/TfL are unaffected. An
+  unreadable or non-array file is logged the same way without quoting it. `npm run doctor`
+  prints `Indonesia CCTV pack: installed (N cameras, path …)` / `not installed (path …)`.
+  The browser never receives the list: `/api/cctv/sources` sends ids, positions and labels;
+  every stream/frame/HLS fetch resolves the camera id to its server-side `url` and only
+  follows same-origin siblings of it (`isAllowedRelOrigin`), so the proxy's host allowlist
+  is exactly what the loaded file contains. Docs name the portals by operator
+  (`<Kota Malang host>`); `src/cctvUrlLeak.test.mjs` fails on any stream-like URL or
+  CCTV/ATCS portal host in a tracked file, and — with the pack installed — on any host
+  the pack uses. Pack shape rules (`src/data/cctvIndonesiaPack.test.mjs`) run on a
+  fake-host fixture and, when installed, on the local pack.
 - 1026 hardcoded cameras — Jakarta (15: 1 JPO + 14 `binamarga-unofficial-*`
   toll cameras), Bina Marga toll corridors (544 `bmtol-unofficial-*` across 35 corridors, listed below), Bandung (60
   `bandung-pelindung-*` from `<Kota Bandung Pelindung host>`), Denpasar (96: 1
-  Gunung Agung + 95 `denpasar-atcs-*`), Surabaya (141 `sby-atcs-*`), Cianjur (1 `cianjur-atcs-*`), Mataram (12 `mataram-atcs-*`), Pasuruan (31 `pasuruan-atcs-*`), Sumedang (35 `sumedang-atcs-*`), Malang (199 `malang-atcs-*`) — configured in `config/cctv_sources.indonesia_unofficial.json`,
+  Gunung Agung + 95 `denpasar-atcs-*`), Surabaya (141 `sby-atcs-*`), Cianjur (1 `cianjur-atcs-*`), Mataram (12 `mataram-atcs-*`), Pasuruan (31 `pasuruan-atcs-*`), Sumedang (35 `sumedang-atcs-*`), Malang (199 `malang-atcs-*`) — configured in the local pack file (above),
   loaded independently of every other CCTV pack by
   `loadIndonesiaUnofficialSources()` (`src/data/cctvSourceCatalog.mjs`) so it can never disable the Austin/Caltrans/TfL live
   open-data packs. `sourceKind: 'unofficial-hls-id'` on every row.
@@ -1263,7 +1283,7 @@ silently demoting every later lookup for the session.
   (the site publishes coordinates): Nganjuk 289 (`<Kabupaten Nganjuk host 2>`), Banjarbaru 47
   (`<Kota Banjarbaru host 2>`), Jambi 19 (`<Kota Jambi host>`), Garut 15
   (`<Kabupaten Garut host>`), Karo 12 (plain **http** `<Karo stream host (bare IP)>`; the only http host besides
-  Surabaya's, pinned by address in the pack tests), Lebak 10 (`<Kabupaten Lebak host>`). No published coordinates:
+  Surabaya's, the pack rules allow plain http only on a bare-IP host), Lebak 10 (`<Kabupaten Lebak host>`). No published coordinates:
   Ciamis 14 (`<Kabupaten Ciamis host>`) and Pemalang 12 (`<Kabupaten Pemalang host 2>`) are `APPROX. LOCATION`
   from Nominatim, plus 3 Pemalang cameras `CITY-LEVEL ONLY` around the Pendopo. Balangan gains 2 cameras (Tugu Gula Habang Lampihong
   utama / area) that the source added later; 13 other listed Balangan cameras answer 404. Rule: advancing media sequence over three
@@ -1374,7 +1394,7 @@ silently demoting every later lookup for the session.
   (`[data-frame-state='stalled']`) between the offline and generic labels.
 - **Revocation** (either is sufficient): set
   `CCTV_INDONESIA_UNOFFICIAL_ENABLED=0`, or delete
-  `config/cctv_sources.indonesia_unofficial.json` (or the file pointed to by
+  `.gev-data/cctv/indonesia_unofficial.json` (or the file pointed to by
   `CCTV_INDONESIA_UNOFFICIAL_FILE`).
 - **Upstream is capacity-constrained, not just latent**: direct timing
   measurements against the Jakarta source found segment download times

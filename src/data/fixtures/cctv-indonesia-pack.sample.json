@@ -113,7 +113,7 @@
     "provider": "UNOFFICIAL — ATCS Epsilon (Internal Demo Only)",
     "sourceKind": "unofficial-hls-id",
     "feedType": "hls",
-    "url": "http://cctv-epsilon.example.test:5000/hls/cctv_6/stream.m3u8",
+    "url": "http://192.0.2.6:5000/hls/cctv_6/stream.m3u8",
     "lat": -7.25,
     "lon": 112.75,
     "headingDeg": 90,

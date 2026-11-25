@@ -7,6 +7,11 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **The Indonesian CCTV camera list is a local file, not part of the repository.** Put your copy at
+  `.gev-data/cctv/indonesia_unofficial.json` (same format as before; or point `CCTV_INDONESIA_UNOFFICIAL_FILE` at it) and the
+  Indonesian cameras appear as before. Without it the app starts normally and the CCTV layer shows the other cities;
+  `npm run doctor` says whether the pack is installed. Lists of camera stream URLs were removed from the repository, and the
+  docs now name each camera portal by operator instead of by address.
 - **Simpler theme switch on the landing page.** The header offers just Light and Dark icons (the System button is gone); the
   first visit still follows the device setting, and your pick is remembered. The hero (headline, Sign in button and globe) sits
   higher, so it is fully visible on a laptop screen without scrolling.

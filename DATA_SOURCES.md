@@ -42,11 +42,22 @@ How to read this:
 
 ### ⚠️ Unofficial/demo-only: Indonesia CCTV (Jakarta, Bandung, Denpasar, Surabaya, Cianjur, Mataram, Pasuruan, Sumedang, Malang, Yogyakarta, Surakarta, Pekanbaru, Bukittinggi, Solok, Padang, Padang Panjang, Pesisir Selatan, Bandung Barat, Magelang, Semarang, Cianjur, Tangerang Kabupaten, Banjar, Tasikmalaya, Banyumas, Banten, Kota Serang)
 
-2584 cameras (`config/cctv_sources.indonesia_unofficial.json`) stream real live
+**Local data file, not in the repository.** The camera list is an untracked
+file at `.gev-data/cctv/indonesia_unofficial.json` (or the path in the
+server-only `CCTV_INDONESIA_UNOFFICIAL_FILE`). `.gev-data/` is gitignored and
+denied by the dev server's `fs.deny`, and the list is read only by the server:
+the browser receives camera ids and same-origin proxy routes, never a stream
+URL. The URLs are public, but compiling them took real work, so they are not
+published with the code (`docs/DECISIONS.md` 2026-11-25). A checkout without
+the file starts normally and simply offers no Indonesian cameras;
+`npm run doctor` shows whether it is installed. The hosts below are named by
+operator, as `<placeholder>`s, for the same reason.
+
+When installed, 2584 cameras stream real live
 video reverse-engineered via manual browser network inspection of public
 city CCTV portals (`<Jakarta Smart City CCTV portal>`,
-`<Kota Bandung Pelindung host>`, `<Bina Marga CCTV Tol page>` CCTV Tol page,
-`<Kota Denpasar host>`, the Surabaya ATCS stream host `<Surabaya ATCS stream host (bare IP)>`). The 14 + 544 Bina Marga toll cameras (the 544 `bmtol-unofficial-*` ones on 35 toll corridors, including Cipali from `<Cipali toll host>`, from Jakarta-Cikampek to Sigli-Banda Aceh and
+`<Kota Bandung Pelindung host>`, the `<Bina Marga CCTV Tol page>`,
+`<Kota Denpasar host>`, the `<Surabaya ATCS stream host (bare IP)>`). The 14 + 544 Bina Marga toll cameras (the 544 `bmtol-unofficial-*` ones on 35 toll corridors, including Cipali from `<Cipali toll host>`, from Jakarta-Cikampek to Sigli-Banda Aceh and
 Binjai-Langsa, are placed by KM along the OpenStreetMap (ODbL)
 motorway centerline) carry
 **approximate, interpolated positions** (the source publishes no
@@ -65,7 +76,7 @@ Kota Serang (`<Kota Serang host>`, 20 `serang-atcs-*` rows, plain HLS from `<Kot
 The 2026-10-14 discovery sweep adds eight more public ATCS sites on the same terms (no agreement, internal demo only, no redistribution): Nganjuk (`<Kabupaten Nganjuk host 2>`, 289 `nganjuk-atcs-*`), Banjarbaru (`<Kota Banjarbaru host 2>`, 47), Jambi (`<Kota Jambi host>`, 19), Garut (`<Kabupaten Garut host>`, 15), Karo (`<Karo stream host (bare IP)>`, 12, plain http), Lebak (`<Kabupaten Lebak host>`, 10), Ciamis (`<Kabupaten Ciamis host>`, 14) and Pemalang (`<Kabupaten Pemalang host 2>`, 12), plus 2 more `balangan-atcs-*`. The first six publish coordinates; Ciamis and Pemalang do not, so their positions are Nominatim (OpenStreetMap, ODbL) matches labelled `APPROX. LOCATION` / `CITY-LEVEL ONLY`. Only streams readable without a login, token or challenge are used. Revoke per site with its `<site>-atcs-*` prefix.
 
 Revoke instantly via `CCTV_INDONESIA_UNOFFICIAL_ENABLED=0` or by deleting
-`config/cctv_sources.indonesia_unofficial.json` (or the file named by
+`.gev-data/cctv/indonesia_unofficial.json` (or the file named by
 `CCTV_INDONESIA_UNOFFICIAL_FILE`) — see `docs/CURRENT-STATE.md` § CCTV for
 the manifest-proxy design.
 

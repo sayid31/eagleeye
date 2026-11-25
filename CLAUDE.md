@@ -116,6 +116,9 @@ with secrets directly from the browser.
 - **`src/data/local_data/`** — bundled static datasets (dams, datacenters,
   submarine cables, SF neighborhoods, Natural Earth regions), each with its
   own provenance tracked in `DATA_SOURCES.md`.
+- **CCTV camera URL lists never go in git**: the Indonesia pack is a local file in
+  `.gev-data/cctv/` (`cctvLocalPack.mjs`); tests use `*.example.test` hosts, docs name
+  portals by operator, and `src/cctvUrlLeak.test.mjs` fails on a real stream URL.
 
 ### React surfaces (`/login`, `/account`, `/admin`, `/dev`) — the shadcn/ui system
 
