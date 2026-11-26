@@ -23,12 +23,15 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const VITE_CONFIG = path.join(REPO_ROOT, 'vite.config.js');
 
-// Server modules: serverPluginAssembly.mjs (every server plugin the standalone
-// server mounts), the config helpers vite.config.js and the binary share, and
-// the plugin modules themselves (also reachable through the assembly; listed
+// Server modules: the binary entry and its standalone server,
+// serverPluginAssembly.mjs (every server plugin the standalone server
+// mounts), the config helpers vite.config.js and the binary share, and the
+// plugin modules themselves (also reachable through the assembly; listed
 // so each stays an explicit entry). The classification test below fails when
 // vite.config.js imports a src/ module that is in neither list.
 const SERVER_ENTRY_MODULES = [
+  'src/server/binaryEntry.mjs', // the Bun single-file binary's bootstrap
+  'src/server/standaloneServer.mjs',
   'src/server/serverPluginAssembly.mjs',
   'src/config/dotenvPrecedence.mjs',
   'src/config/bootProvenance.mjs',
