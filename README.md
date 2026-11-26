@@ -129,6 +129,22 @@ manually.
 **macOS shortcut:** `./scripts/dev-fresh.sh` clears the Vite cache and pulls any
 configured keys straight from the Keychain. It starts keyless too.
 
+### Single-file binary
+
+`bun run build:binary` compiles the server and the built client into one executable per target
+(`dist-bin/<bun-target>/eagleeye` for macOS Intel, Linux x64 and macOS Apple Silicon, plus `dist-bin/SHA256SUMS`); use
+`--target darwin-x64|linux-x64|darwin-arm64` to build one.
+
+```bash
+bun run build:binary --target linux-x64
+cd /srv/eagleeye            # .env (and .gev-data/) live next to the binary, never inside it
+HOST=0.0.0.0 PORT=4005 ./eagleeye --root .
+```
+
+The binary embeds only the client and public certificates; keys stay in the `.env` beside it. It listens on
+`127.0.0.1:4173` unless `--host`/`--port` (or `HOST`/`PORT`) say otherwise. Details, flags and `bun run smoke:binary`:
+[`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md) → "Single-file binary".
+
 ### Sign in (required)
 
 Every page except the public landing (`/`) and `/login` — the map at **`/app`**,

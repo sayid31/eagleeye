@@ -33,6 +33,8 @@ bun run doctor         # checks Node (runtime) + Bun (package manager) + which p
 bun run dev            # start Vite dev server (http://localhost:4173)
 ./scripts/dev-fresh.sh # macOS: clears Vite cache, pulls keys from Keychain, starts keyless-capable
 bun run build          # production build — must stay green before any PR
+bun run build:binary   # single-file binaries in dist-bin/<bun-target>/eagleeye (macOS Intel, Linux x64, macOS ARM)
+bun run smoke:binary   # run the built binary against a throwaway root (--docker for linux-x64, --online for upstream routes)
 bun run test           # full unit suite (see below)
 bun run test:track     # headless real-app tracking-invariant regression harness (needs dev server running, same .env)
 bun run qa:contrast     # token contrast gate of the React UI (light + dark)
@@ -165,7 +167,11 @@ Read `docs/CURRENT-STATE.md` → "UI system" before touching them.
 
 ### `vite.config.js` — the proxy/secrets boundary
 
-This file (large; it's effectively the backend) registers dev-server proxy
+The server plugins are assembled in `src/server/serverPluginAssembly.mjs`, shared
+by `vite.config.js` (dev) and the single-file binary (`src/server/standaloneServer.mjs`);
+register new proxy routes there, not inline in `vite.config.js`. Server code must
+never import `vite` or `vite.config.js` (`src/server/serverImportGraph.test.mjs`
+enforces it). Together they register dev-server proxy
 middleware for every upstream API that needs CORS bypass, an API key, or
 response shaping/caching: OpenSky, CelesTrak, Overpass (OSM), GBFS, CCTV
 frame/media fetches, adsb.lol, AISStream (websocket-backed), Re:Earth terrain

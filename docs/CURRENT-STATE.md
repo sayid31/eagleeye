@@ -50,7 +50,7 @@ Historical planning documents may not match runtime behavior.
 - Voice map whiteboard annotations in `src/annotations/`
 - 3D aircraft/model tracking surfaces in `src/data/flights.js` and `src/data/militaryFlights.js`
 - Detection overlay and tracked-target readout in `src/data/detection.js`, `src/data/detectionDraw.js`, and `src/data/trackedReadout.js`
-- Proxy middleware and API wiring in `vite.config.js`
+- Proxy middleware and API wiring: the server plugins are assembled in `src/server/serverPluginAssembly.mjs` (shared by `vite.config.js` and the single-file binary); `vite.config.js` keeps the Vite config around them
 
 ### Data layer registration: lazy-loading + the manager facade (September 2026)
 
@@ -1633,8 +1633,8 @@ Both pages edit the voice-settings store above (`.gev-cache/voice-settings.json`
 
 The only in-app place to manage provider keys (POWER UP, its chip and `/api/setup/*` routes are removed). Needs a super_admin (under `/dev`) (admins do not see this page, and on AI Provider they see the model/voice section without the key card); otherwise keys go in `.env` / shell / Keychain as before.
 
-- **One store module.** `src/admin/keys/providerKeyStore.mjs` holds what used to be `keySetupEndpoint()` in `vite.config.js`, unchanged in behavior: which store this launch owns (`.env`, or `pinokio/ENVIRONMENT` under a Pinokio launch), `file` vs `external` source per key (boot provenance snapshots stay in `vite.config.js` and are passed in), validation (`validateKeySetupUpdates`), `409` for an externally supplied key on replace **and** remove, hardened 0600 temp + fsync + atomic rename, symlink refused, values set live on `process.env`, then one dev-server restart.
-- **Routes.** `GET /api/admin/keys`, `PUT /api/admin/keys` (`{ENV_VAR: value|null}`, null = remove), `POST /api/admin/keys/test` (`{id}`), all for an active super_admin (route gate `super` + `requireActor(req, 'super')`, `src/admin/keys/adminKeysRoutes.mjs`); changes and tests are audited with the actor's user id. Dev-server only (not `vite preview`, not prod). No response carries a key value or suffix.
+- **One store module.** `src/admin/keys/providerKeyStore.mjs` holds what used to be `keySetupEndpoint()` in `vite.config.js`, unchanged in behavior: which store this launch owns (`.env`, or `pinokio/ENVIRONMENT` under a Pinokio launch), `file` vs `external` source per key (boot provenance comes from `src/config/bootProvenance.mjs` and is passed in; `.env` is parsed with the shared dotenv parser `src/config/dotenvParse.mjs`, the same one `loadDotenvFiles` uses), validation (`validateKeySetupUpdates`), `409` for an externally supplied key on replace **and** remove, hardened 0600 temp + fsync + atomic rename, symlink refused, values set live on `process.env`, then one dev-server restart under Vite and no restart in the single-file binary.
+- **Routes.** `GET /api/admin/keys`, `PUT /api/admin/keys` (`{ENV_VAR: value|null}`, null = remove), `POST /api/admin/keys/test` (`{id}`), all for an active super_admin (route gate `super` + `requireActor(req, 'super')`, `src/admin/keys/adminKeysRoutes.mjs`); changes and tests are audited with the actor's user id. Mounted under `vite dev` and in the single-file binary (not `vite preview`); `GEV_ADMIN_KEYS=0` unmounts it in the binary. The save reply carries `restarting` (true when the dev server was asked to restart); the page shows "Server is restarting" under Vite and "Keys applied" (`KeySaveNotice.jsx`) in the binary, where the new keys are already live. No response carries a key value or suffix.
 - **Page.** `ProvidersKeysPage.jsx` (its own page; AI Provider is the separate `AiProviderPage.jsx`): a provider table (name + English purpose, key status, billing tier, last connection test, Test connection / Change key) and a per-provider `Sheet` "Change key" (env var names, "get a key" link, password fields to save or replace, remove behind a `ConfirmDialog`, "Test connection" with a hint; a full-height sheet on mobile). The OpenAI key is managed on AI Provider (`/dev/ai/provider`, `OpenAiKeyCard.jsx`: status, the last test with a visible "Test connection" button, and "Change key" / "Add key" opening the same sheet, with test and remove-with-confirmation), the seven other keys on this page, whose table and "x of 7 providers have a key" count exclude OpenAI; the split is client-side (`KEY_OWNER_PAGES` in `providerKeysView.js`, one provider list) and the server routes are shared. System Overview and the Kill switch page still list OpenAI's status. A save restarts the dev server and the page reloads itself.
 - **Test connection** (`src/admin/keys/keyConnectionTests.mjs`) uses the key the server holds, 10 s timeout, and returns only a result code (`ok`/`rejected`/`unreachable`/`untestable`/`not_set`), the HTTP status and a fixed sentence — never a body or upstream error text. Checks: OpenAI `GET /v1/models`; FIRMS `mapkey_status` (no transaction; a 2xx without `transaction_limit` counts as rejected); Cesium ion `GET /v1/assets/1/endpoint`; TomTom one zoom-0 traffic tile (counts against the TomTom quota, not against the app's tile governor); OpenSky OAuth `client_credentials`; Launch Library `GET /2.3.0/api-throttle/` with `Token`; AISStream: first the running vessel feed's own status (`aisStreamKeyEvidence` in `aisLiveProxy.mjs`: `live` = ok, `auth-failed` = rejected, no second socket), otherwise a short websocket probe (first frame = ok; closed after it opened = rejected; refused before it opened = `unreachable`). AISStream caps concurrent connections per key and answers a new handshake with `429 {"error":"concurrent connections per user exceeded"}` once the cap is held — e.g. by this app's own feed plus a second running dev server — so a refused handshake proves nothing about the key. Google Maps is **untestable** from the server (browser key, usually referrer-restricted).
 - **Proof status.** PROVEN: unit tests (store, routes, tests with mocked providers); every check run live on 2026-11-06 with the configured keys (ok) and a bogus key (rejected), Launch Library with no key configured (403 for a bogus token); before POWER UP was removed, a dev server answered `/api/setup/status` with the same 6/8 as before the move; `/api/admin/keys*` answers `401` without a session. PROVEN on 2026-11-06: with two dev servers holding AISStream connections, a new handshake gets `429 concurrent connections per user exceeded` and the test now reports `unreachable` (it reported `rejected` before this fix); with a live feed it reports `ok` without a socket. INFERRED: the page in a real browser.
@@ -1734,7 +1734,7 @@ One login for the landing, the map (`/app`), `/admin`, `/dev` and `/account`, re
 - Build gate: `bun run build`
 - Network access: local-only by default (`HOST=localhost` in dev-fresh.sh); LAN is an explicit opt-in via `HOST=0.0.0.0` (launcher prints a key-exposure warning + LAN URL; see SECURITY.md)
 - OpenSky default mode: OAuth (`OPENSKY_AUTH_MODE=oauth`; `anon` works without credentials)
-- Google key expected in Keychain service `google-maps-api` (or `GOOGLE_MAPS_API_KEY`, or `.env`). It is server-side only: `vite.config.js` `define` carries just `import.meta.env.GOOGLE_MAPS_PROXY_AVAILABLE` (a boolean, true when the server has a non-blank key), which `src/main.js` copies to `window.__GOOGLE_MAPS_PROXY_AVAILABLE__`. The only browser-exposed credential is `CESIUM_ION_TOKEN`. Because Google requests now come from the server, the key must be restricted by API (and server IP when self-hosting), not by HTTP referrer
+- Google key expected in Keychain service `google-maps-api` (or `GOOGLE_MAPS_API_KEY`, or `.env`). It is server-side only: the client `define` (`src/config/clientEnv.mjs`, wired in `vite.config.js`) carries just `import.meta.env.GOOGLE_MAPS_PROXY_AVAILABLE` (a boolean, true when the server has a non-blank key), which `src/main.js` copies to `window.__GOOGLE_MAPS_PROXY_AVAILABLE__`. The only browser-exposed credential is `CESIUM_ION_TOKEN`. Because Google requests now come from the server, the key must be restricted by API (and server IP when self-hosting), not by HTTP referrer
 - OpenSky credentials expected in Keychain service `opensky-network` (or env, or `.env`); `OPENSKY_AUTH_MODE` and `OPENSKY_CREDENTIALS_FILE` read from `.env` too
 - Optional-key precedence in `dev-fresh.sh` is uniform — explicit shell env, then `.env`, then Keychain: `OPENAI_API_KEY` (Keychain `openai-api`/`api-key` — voice + HUD summary), `AISSTREAM_API_KEY` (`aisstream-api`/`api-key` — live vessels), `CESIUM_ION_TOKEN` (`cesium-ion`/`token` — Bing stacks), `TOMTOM_API_KEY` (`tomtom-api`/`api-key` — live traffic flow), `FIRMS_MAP_KEY` (`firms-map`/`map-key` — live fires), `LL2_API_TOKEN` (`.env` only)
 - An empty string is not "unset" on either side of the launcher, and both sides are handled. `scripts/read-dotenv-value.mjs` hides the requested key from `process.env` for the duration of the read (Vite's `loadEnv` otherwise lets an inherited empty export win over the parsed files) and restores it after. A key the launcher resolves to nothing is then removed from the dev server's environment outright (`env -u`), not merely omitted — the child inherits this shell's environment. `CCTV_CALTRANS_DISTRICTS` is the deliberate exception: empty is its documented Caltrans kill switch and is passed through as-is
@@ -1742,6 +1742,71 @@ One login for the landing, the map (`/app`), `/admin`, `/dev` and `/account`, re
 - `.env` supported via `.env.example` template
 - Runtime stores resolve from the server's working directory, not from their module location: the admin audit log, Server Log (unless `GEV_SERVER_LOG_PATH` is set), voice usage ledger and voice settings default to `<cwd>/.gev-cache/<file>` (`runtimeCacheDir()` in `src/server/runtimeRoot.mjs`), read when each store is created. Every launcher starts the server from the checkout root, so these are the checkout's `.gev-cache/` files. `resolveAppRoot()` in the same module picks the app root for the standalone server: `--root <dir>` / `--root=<dir>`, else `GEV_HOME`, else cwd
 - stg server: `docs/STAGING.md` (pm2 + `ecosystem.config.cjs`); cost guards and login there are deferred — see `docs/DECISIONS.md` 2026-11-06
+
+### Single-file binary
+
+`bun run build:binary` compiles the server and the built client into one executable per target. Rationale: `docs/DECISIONS.md`
+2026-11-26 "Single-file Bun binary". Third-party notice for the ported dotenv parser: `THIRD_PARTY_NOTICES.md`. Dev stays
+`bun run dev` (Vite on Node); inside the binary the runtime is Bun. Auth CLI subcommands (`auth:set-password` and friends) are not part
+of the binary; staging deploys by git clone + pull.
+
+**Build** (`scripts/build-binary.mjs`, targets in `src/build/binaryTargets.mjs`; the build itself runs on Node for Vite and Bun for the compile):
+
+- `bun run build:binary [--target <name>[,<name>]] [--keep-stage] [--skip-client-build]`. `--target` takes `darwin-x64`, `linux-x64`,
+  `darwin-arm64`, `all` or a full Bun name (`bun-<os>-<arch>[-baseline|-musl]`); it is repeatable and comma-separated; no `--target` means `all`
+  (`bun-darwin-x64`, `bun-linux-x64`, `bun-darwin-arm64`). `--keep-stage` keeps `dist-bin/.stage/dist`; `--skip-client-build` reuses it
+  (and fails if it is missing).
+- Steps: (1) Vite builds the client with `GEV_CLIENT_ENV=runtime` into `dist-bin/.stage/dist`, so no key value is baked in and the normal `dist/`
+  is untouched; (2) the stage is refused if it holds a dotfile or a symlink (Bun would embed the first and silently skip the second) or lacks
+  `index.html`, `login.html`, `landing.html`, `admin.html` or `cesium/Cesium.js`; (3) the stage is scanned for the value of any secret in the
+  checkout's dotenv files (both `production` and `development` modes) or in the build process's env; (4) per target: `bun build --compile`
+  from `src/server/binaryEntry.mjs` with `--asset=dist-bin/.stage/dist --asset=config/ca --no-compile-autoload-dotenv
+  --no-compile-autoload-bunfig`, then the same scan over the binary's bytes; (5) `SHA256SUMS` is written and the stage removed unless `--keep-stage`.
+  Every scan failure names the env var names only, never a value.
+- Output: `dist-bin/<bun-target>/eagleeye`, for example `dist-bin/bun-linux-x64/eagleeye`, and `dist-bin/SHA256SUMS` covering every binary
+  present in `dist-bin/`. A darwin target built on a macOS host is ad-hoc signed (`codesign --force --sign -`) and verified (`codesign -v`),
+  because embedding invalidates Bun's own signature; built on another host it prints a warning and stays unsigned until signed on a Mac.
+- Sizes: about 125 MiB (darwin-x64), 135 MiB (linux-x64), 116 MiB (darwin-arm64).
+
+**Run** (`src/server/binaryEntry.mjs`):
+
+- `eagleeye [--root <dir>] [--port <n>] [--host <addr>] [--version] [--help]`. Unknown flags are an error.
+- App root: `--root`, else `GEV_HOME`, else the current directory. The process `chdir`s into it, so `.env*`, `.gev-data/`, `.gev-cache/`
+  and `logs/` resolve from there.
+- Port: `--port`, else `PORT`, else `4173`. Host: `--host`, else `HOST`, else `127.0.0.1`. `0.0.0.0` or `::` listens on every interface and accepts
+  any `Host` header. SIGINT/SIGTERM close the server gracefully (open connections are cut after 5 s) and flush the Server Log.
+- pm2 example: `HOST=0.0.0.0 PORT=4005 pm2 start ./eagleeye --name eagleeye -- --root /srv/eagleeye`.
+- Embedded in the binary: the client build (`dist/`) and the intermediate CA certificates (`config/ca`, as `ca/*.crt`). On disk, next to it,
+  and never embedded: `.env`, `.env.local`, `.env.<mode>`, `.env.<mode>.local`, `.gev-data/` (login database, CCTV pack), `.gev-cache/`, `logs/`.
+  Run unbundled (`bun src/server/binaryEntry.mjs --root <dir>`), it serves `<root>/dist` and reads `<root>/config/ca` instead.
+- Config: Bun's dotenv and `bunfig.toml` autoload are compiled out, so a stray `.env` in the launch directory is never read twice and key
+  provenance stays correct. The bootstrap captures boot provenance first (`src/config/bootProvenance.mjs`: launcher `binary`, the provider
+  values present before any file loads; first call wins for the process), then loads the four dotenv files for `GEV_MODE` (default `production`) with
+  `src/config/dotenvFiles.mjs` (a Vite-free `loadEnv`; real shell values win; the dotenv parser is `src/config/dotenvParse.mjs`).
+- Version: a compiled binary reports the version it was built from (`--version`, System Health), not the root's `package.json`.
+- Client env: the binary has no baked-in keys. Each html page gets `<script>globalThis.__GEV_CLIENT_ENV__={…}</script>` right after `<head>`,
+  built per request from the live env (`src/config/clientEnv.mjs`). Every page gets `GOOGLE_MAPS_PROXY_AVAILABLE` (boolean); only `index.html` also
+  gets `CESIUM_ION_TOKEN`. A key saved on API Keys reaches the map on its next page load.
+- Request order (`src/server/standaloneServer.mjs`): security headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`; a later handler
+  may set its own) → host allowlist (403 for a `Host` outside: any IP literal, `localhost`/`*.localhost`, `*.local`, the bind host, the host of
+  `BETTER_AUTH_URL`, and each `GEV_ALLOWED_HOSTS` entry, comma-separated, a leading `.` meaning the domain and its subdomains; skipped when bound
+  to `0.0.0.0`/`::`) → the server plugins (login guard first, then every `/api/*` route) → static assets → the login guard's 404.
+- Static assets (`src/server/staticAssetServer.mjs`, rules in `staticAssetPolicy.mjs`, sources in `assetSource.mjs`): GET/HEAD of exact files; no directory
+  index, no SPA fallback, dotfiles and `..` refused. Cache classes: `assets/*` is `public, max-age=31536000, immutable`; html is `no-store` with no ETag;
+  everything else is `public, max-age=3600`. Non-html files carry a strong ETag (sha256 of the content, since embedded files have no mtime) and answer 304.
+  Text-like files and wasm of 1 KiB or more are served br (quality 5) or gzip per `Accept-Encoding`, compressed asynchronously once per file and
+  encoding, with `Vary: Accept-Encoding`.
+- API Keys: a save applies live to `process.env` and the page shows "Keys applied" instead of restarting (`softKeysRestart`). `GEV_ADMIN_KEYS=0` does not
+  mount `/api/admin/keys` at all.
+- CCTV upstream fetches go through `src/data/cctvUpstreamFetch.mjs`, which passes `tls: {ca}` (system roots plus the intermediates) on each request,
+  because Bun's global fetch ignores `tls.setDefaultCACertificates`; Node ignores the option. Verification stays on.
+
+**Smoke** (`scripts/smoke-binary.mjs`): `bun run smoke:binary [--docker] [--online] [--target <name>]` runs the binary that matches the host natively
+and, with `--docker`, linux-x64 in `debian:bookworm-slim`. Each run uses a throwaway root, a cleared env, a random auth secret and a seeded super_admin,
+then checks `--version`, boot, the public pages, the login redirects, 404s for dotfile and traversal paths, the signed-in map page carrying the client env,
+`cesium/Cesium.js` bytes, br, ETag then 304 and immutable `assets/*`, a few keyless routes, SIGTERM exit and the server log flush, that nothing was written outside
+the root, and that the binary holds none of the test secrets; `--online` adds two upstream routes. It prints a PASS/FAIL/SKIPPED table; a darwin binary of another CPU (darwin-arm64 on an Intel Mac) gets only `file`, `codesign -v` and size, and its run is
+SKIPPED as OWNER-RUN.
 
 ### Proxy/Security Baseline
 
