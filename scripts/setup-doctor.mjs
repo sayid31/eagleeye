@@ -75,12 +75,6 @@ export function hasRequiredDependencies(rootDir = ROOT) {
   }
 }
 
-/** Return the npm command and spawn mode required by the target platform (Pinokio install path). */
-export function npmProcessSpec(platform = process.platform) {
-  const windows = platform === 'win32';
-  return { command: windows ? 'npm.cmd' : 'npm', shell: windows };
-}
-
 /** Return the Bun command and spawn mode; a Windows shell resolves bun.exe and npm-installed bun.cmd alike. */
 export function bunProcessSpec(platform = process.platform) {
   return { command: 'bun', shell: platform === 'win32' };
@@ -95,7 +89,6 @@ export function inspectPackageManager(name, spec, spawn = spawnSync) {
 }
 
 function packageManagerLine(manager) {
-  if (manager.name === 'npm') return manager.available ? `[OK] npm ${manager.version}` : '[ERROR] npm was not found';
   return manager.available
     ? `[OK] Bun ${manager.version} (package manager; Node stays the runtime)`
     : '[ERROR] Bun was not found. It installs dependencies and runs the scripts (Node stays the runtime); install it from https://bun.sh';
@@ -190,12 +183,10 @@ export function inspectLocalCctvPacks({ environment = process.env, rootDir = ROO
   });
 }
 
-/** Diagnose the runtime, package manager (Bun by default; the Pinokio install passes 'npm'), deps and keys. */
-export function inspectSetup({ includeKeychain = true, authoritativeEnvironment = false, packageManager = 'bun' } = {}) {
+/** Diagnose the runtime (Node), the package manager (Bun), installed dependencies and provider keys. */
+export function inspectSetup({ includeKeychain = true, authoritativeEnvironment = false } = {}) {
   const node = classifyNodeVersion();
-  const manager = packageManager === 'npm'
-    ? inspectPackageManager('npm', npmProcessSpec())
-    : inspectPackageManager('bun', bunProcessSpec());
+  const manager = inspectPackageManager('bun', bunProcessSpec());
   const credentials = Object.fromEntries(CREDENTIALS.map((spec) => [
     spec.name,
     resolveCredential(spec, { includeKeychain, authoritativeEnvironment }),

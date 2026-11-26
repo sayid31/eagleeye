@@ -13,7 +13,6 @@ import {
   inspectLocalCctvPacks,
   inspectPackageManager,
   isConfiguredValue,
-  npmProcessSpec,
   readDoctorDotenvValue,
   resolveCredential,
 } from '../scripts/setup-doctor.mjs';
@@ -60,12 +59,6 @@ test('placeholder values are never counted as configured credentials', () => {
   assert.equal(isConfiguredValue('your_google_maps_api_key_here'), false);
   assert.equal(isConfiguredValue('replace_me'), false);
   assert.equal(isConfiguredValue('configured-value'), true);
-});
-
-test('doctor selects a Windows-safe npm process without changing Unix behavior', () => {
-  assert.deepEqual(npmProcessSpec('win32'), { command: 'npm.cmd', shell: true });
-  assert.deepEqual(npmProcessSpec('darwin'), { command: 'npm', shell: false });
-  assert.deepEqual(npmProcessSpec('linux'), { command: 'npm', shell: false });
 });
 
 test('doctor runs bun directly on Unix and through the shell on Windows', () => {
@@ -121,19 +114,6 @@ test('doctor names Bun as package manager and Node as runtime when both are pres
   assert.match(output, /\[OK\] Node 26\.6\.0: supported runtime/);
   assert.match(output, /\[OK\] Bun 1\.4\.4 \(package manager; Node stays the runtime\)/);
   assert.match(output, /Ready\. Run bun run dev, then open/);
-});
-
-test('the Pinokio install report still checks npm, which that path installs with', () => {
-  const output = formatSetupReport({
-    ready: true,
-    node: { level: 'ok', version: '24.14.0', summary: 'supported' },
-    packageManager: { name: 'npm', available: true, version: '11.0.0' },
-    dependenciesInstalled: true,
-    credentials: noCredentials(),
-    capabilities: buildCapabilitySummary({}),
-  }, { readyMessage: 'Ready. Return to Pinokio and choose Start.' });
-  assert.match(output, /\[OK\] npm 11\.0\.0/);
-  assert.doesNotMatch(output, /Bun/);
 });
 
 test('doctor recognizes every OpenSky OAuth keychain alias used by dev-fresh', () => {

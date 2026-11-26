@@ -1,4 +1,8 @@
 module.exports = {
+  // pinokiod merges this with its default "dev" preset (which already brings
+  // Node, the runtime) and installs Pinokio's native `bun` module when missing.
+  // scripts/pinokio-install.mjs still refuses a Bun older than 1.4.0 (bun.lock v2).
+  requires: [{ name: 'bun' }],
   run: [
     {
       when: "{{!kernel.exists(cwd, 'ENVIRONMENT')}}",

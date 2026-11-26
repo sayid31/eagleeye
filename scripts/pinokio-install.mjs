@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyPinokioEnvironment } from './pinokio-environment.mjs';
-import { formatSetupReport, inspectSetup, npmProcessSpec } from './setup-doctor.mjs';
+import { checkBunVersion } from './bun-version.mjs';
+import { bunProcessSpec, formatSetupReport, inspectPackageManager, inspectSetup } from './setup-doctor.mjs';
 
 const MODULE_PATH = fileURLToPath(import.meta.url);
 const ROOT = realpathSync(path.resolve(path.dirname(MODULE_PATH), '..'));
@@ -21,11 +22,32 @@ export function runChecked(command, args, { shell = false } = {}) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 
+/** The dependency install this launcher runs: Bun from the committed bun.lock, never re-resolved. */
+export function pinokioInstallCommand(platform = process.platform) {
+  const bun = bunProcessSpec(platform);
+  return { command: bun.command, args: ['install', '--frozen-lockfile'], shell: bun.shell };
+}
+
+/**
+ * Refuse before installing when bun is missing or too old to read bun.lock, so the
+ * user sees the found and required versions instead of Bun's lockfile parse error.
+ */
+export function assertUsableBun(probe = () => inspectPackageManager('bun', bunProcessSpec())) {
+  const found = probe();
+  const verdict = checkBunVersion(found.available ? found.version : null);
+  if (!verdict.ok) {
+    console.error(`[Pinokio] ${verdict.message}`);
+    process.exit(1);
+  }
+  console.log(`[Pinokio] ${verdict.message}`);
+}
+
 export function installPinokioDependencies() {
   applyPinokioEnvironment();
   rmSync(READY_FILE, { force: true });
-  const npm = npmProcessSpec();
-  runChecked(npm.command, ['ci'], { shell: npm.shell });
+  assertUsableBun();
+  const install = pinokioInstallCommand();
+  runChecked(install.command, install.args, { shell: install.shell });
 
   // Pinokio starts Vite directly and loads only its ENVIRONMENT file plus the
   // normal dotenv ladder. Unlike dev-fresh.sh, it does not import macOS
@@ -36,8 +58,6 @@ export function installPinokioDependencies() {
     // shadows Vite's dotenv ladder, so diagnosis must stop there instead of
     // claiming a dotenv-only value will reach the launched app.
     authoritativeEnvironment: true,
-    // This path still installs with `npm ci` above, so it checks npm, not Bun.
-    packageManager: 'npm',
   });
   console.log(`\n${formatSetupReport(report, {
     readyMessage: 'Ready. Return to Pinokio and choose Start.',

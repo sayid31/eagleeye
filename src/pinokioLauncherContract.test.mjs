@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { isDirectInvocation } from '../scripts/pinokio-install.mjs';
+import { isDirectInvocation, pinokioInstallCommand } from '../scripts/pinokio-install.mjs';
 import { loadViteFromCanonicalRoot } from '../scripts/pinokio-start.mjs';
 
 const require = createRequire(import.meta.url);
@@ -75,6 +75,26 @@ test('Pinokio install records success explicitly instead of trusting node_module
   for (const field of SHARING_FIELDS) {
     assert.equal(field in install.run.at(-1).params.env, false);
   }
+});
+
+test('Pinokio Install and Update declare Bun; Node still comes from the default preset', () => {
+  for (const file of ['../pinokio/install.js', '../pinokio/update.js']) {
+    const script = require(file);
+    assert.deepEqual(script.requires, [{ name: 'bun' }], file);
+  }
+  // Start loads Vite in-process on Node and never needs the package manager.
+  assert.equal('requires' in require('../pinokio/start.js'), false);
+});
+
+test('Pinokio installs from bun.lock with --frozen-lockfile, never npm', async () => {
+  assert.deepEqual(pinokioInstallCommand('darwin'), { command: 'bun', args: ['install', '--frozen-lockfile'], shell: false });
+  assert.deepEqual(pinokioInstallCommand('linux'), { command: 'bun', args: ['install', '--frozen-lockfile'], shell: false });
+  assert.deepEqual(pinokioInstallCommand('win32'), { command: 'bun', args: ['install', '--frozen-lockfile'], shell: true });
+  const fs = await import('node:fs/promises');
+  const installSource = await fs.readFile(new URL('../scripts/pinokio-install.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(installSource, /\bnpm\b/);
+  // The version guard runs before the install, so an old Bun never reaches the lockfile parse.
+  assert.ok(installSource.indexOf('assertUsableBun();') < installSource.indexOf('pinokioInstallCommand();'));
 });
 
 test('Pinokio menu resolves the nested install marker and exposes each lifecycle state', async (t) => {
