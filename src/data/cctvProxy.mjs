@@ -23,6 +23,7 @@ import {
 import { readCappedResponseText, proxyMediaResponse } from '../server/proxyInfra.mjs';
 import { createLiveUpstreamAbort, pipeLiveStream } from '../server/liveStreamProxy.mjs';
 import { installIntermediateCaTrust } from '../server/intermediateCaTrust.mjs';
+import { cctvUpstreamFetch } from './cctvUpstreamFetch.mjs';
 import { createPortalSessionStore } from '../server/portalSession.mjs';
 import { createOnDemandStreamManager, ON_DEMAND_START_FAILED_MESSAGE } from '../server/onDemandStream.mjs';
 import { createPageTokenStore } from '../server/pageToken.mjs';
@@ -65,10 +66,12 @@ export { CCTV_FRAME_FETCH_TIMEOUT_MS, fetchCctvImageFromUpstream };
 export function cctvProxy() {
   // Some ATCS hosts (e.g. one regency's Dishub portal) omit their TLS intermediate;
   // browsers repair that via AIA, Node's fetch does not. See intermediateCaTrust.mjs.
+  // Under Bun that list does not reach fetch(), so every upstream call uses cctvUpstreamFetch.
   installIntermediateCaTrust();
-  const portalSessions = createPortalSessionStore({ userAgent: CCTV_PROXY_USER_AGENT });
-  const onDemandStreams = createOnDemandStreamManager({ userAgent: CCTV_PROXY_USER_AGENT });
-  const pageTokens = createPageTokenStore({ userAgent: CCTV_PROXY_USER_AGENT });
+  const upstreamClient = { userAgent: CCTV_PROXY_USER_AGENT, fetchFn: cctvUpstreamFetch };
+  const portalSessions = createPortalSessionStore(upstreamClient);
+  const onDemandStreams = createOnDemandStreamManager(upstreamClient);
+  const pageTokens = createPageTokenStore(upstreamClient);
   // Sized to the full served catalog (CCTV_MAX_SOURCES hard-bounds at DEFAULT_CCTV_MAX_SOURCES)
   // so health/status observability isn't silently evicted.
   const healthStore = createCctvHealthStore(DEFAULT_CCTV_MAX_SOURCES);

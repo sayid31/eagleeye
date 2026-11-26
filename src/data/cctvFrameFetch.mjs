@@ -1,7 +1,8 @@
 /**
  * cctvFrameFetch.mjs — upstream still-image fetch for CCTV frames, with a bounded abort signal.
- * Node-only.
+ * Server-only.
  */
+import { cctvUpstreamFetch } from './cctvUpstreamFetch.mjs';
 
 /** User-Agent for every upstream request; portal sessions are bound to it by the host. */
 export const CCTV_PROXY_USER_AGENT = 'eagleeye-view-cctv-proxy/1.0';
@@ -20,12 +21,13 @@ export const CCTV_FRAME_FETCH_TIMEOUT_MS = 8 * 1000;
  *
  * @param {string} url - Server-registered upstream image URL.
  * @param {object} [options]
- * @param {typeof fetch} [options.fetchImpl=fetch] - Fetch implementation.
+ * @param {typeof fetch} [options.fetchImpl=cctvUpstreamFetch] - Fetch implementation
+ *   (default: global fetch with the intermediate CA trust).
  * @param {number} [options.timeoutMs=CCTV_FRAME_FETCH_TIMEOUT_MS] - Abort timeout.
  * @returns {Promise<{ok:true,body:Buffer,contentType:string}|null>}
  */
 export async function fetchCctvImageFromUpstream(url, {
-  fetchImpl = fetch,
+  fetchImpl = cctvUpstreamFetch,
   timeoutMs = CCTV_FRAME_FETCH_TIMEOUT_MS,
 } = {}) {
   if (!url || !/^https?:\/\//i.test(url)) return null;

@@ -4,6 +4,7 @@
  * src/server/pageToken.mjs). Node-only.
  */
 import { fetchMjpegFrame } from '../server/mjpegSnapshot.mjs';
+import { cctvUpstreamFetch } from './cctvUpstreamFetch.mjs';
 
 /**
  * Newest frame of a page-token MJPEG source. A 403 means the cached token
@@ -13,11 +14,11 @@ import { fetchMjpegFrame } from '../server/mjpegSnapshot.mjs';
  * @param {object} deps
  * @param {{resolveUrl: (source: object, options?: {forceRefresh?: boolean}) => Promise<string>}} deps.tokens
  * @param {string} deps.userAgent
- * @param {typeof fetch} [deps.fetchFn]
+ * @param {typeof fetch} [deps.fetchFn] Defaults to cctvUpstreamFetch (intermediate CA trust).
  * @returns {Promise<{ok: true, body: Buffer, contentType: string}|{ok: false, status: number}>}
  *   status 0 = host unreachable, no token on the page, or no frame arrived.
  */
-export async function fetchTokenedMjpegFrame(source, { tokens, userAgent, fetchFn }) {
+export async function fetchTokenedMjpegFrame(source, { tokens, userAgent, fetchFn = cctvUpstreamFetch }) {
   const attempt = async (forceRefresh) => {
     let streamUrl;
     try {

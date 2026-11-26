@@ -6,8 +6,10 @@ import path from 'node:path';
 import tls from 'node:tls';
 import { X509Certificate } from 'node:crypto';
 import {
+  createIntermediateCaTrust,
   extractPemCertificates,
   installIntermediateCaTrust,
+  intermediateFetchTlsOptions,
   readIntermediateCertificates,
   INTERMEDIATE_CA_DIR,
 } from './intermediateCaTrust.mjs';
@@ -42,37 +44,77 @@ test('the bundled intermediates (Pasuruan DigiCert G2, Malang GeoTrust G1, Padan
   }
 });
 
+const FAKE_PEM = '-----BEGIN CERTIFICATE-----\nZZZZ\n-----END CERTIFICATE-----';
+const fakeTls = (initial = ['existing']) => {
+  const fake = {
+    store: initial,
+    getCACertificates: () => fake.store,
+    setDefaultCACertificates: (list) => { fake.store = list; },
+  };
+  return fake;
+};
+
 test('installIntermediateCaTrust appends only missing certs and is idempotent', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-ca-'));
-  const pem = '-----BEGIN CERTIFICATE-----\nZZZZ\n-----END CERTIFICATE-----';
-  fs.writeFileSync(path.join(dir, 'x.crt'), pem);
-  let store = ['existing'];
-  const fake = {
-    getCACertificates: () => store,
-    setDefaultCACertificates: (list) => { store = list; },
-  };
-  assert.equal(installIntermediateCaTrust({ dir, tlsModule: fake }), 1);
-  assert.deepEqual(store, ['existing', pem]);
-  assert.equal(installIntermediateCaTrust({ dir, tlsModule: fake }), 0);
-  assert.equal(store.length, 2);
+  fs.writeFileSync(path.join(dir, 'x.crt'), FAKE_PEM);
+  const fake = fakeTls();
+  const trust = createIntermediateCaTrust();
+  assert.equal(trust.install({ dir, tlsModule: fake }), 1);
+  assert.deepEqual(fake.store, ['existing', FAKE_PEM]);
+  assert.equal(trust.install({ dir, tlsModule: fake }), 0);
+  assert.equal(fake.store.length, 2);
   fs.rmSync(dir, { recursive: true });
 });
 
-test('installIntermediateCaTrust warns instead of throwing on an old Node', () => {
+test('installIntermediateCaTrust warns instead of throwing on an old Node, and leaves no fetch options', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-ca-'));
-  fs.writeFileSync(path.join(dir, 'x.crt'), '-----BEGIN CERTIFICATE-----\nZZZZ\n-----END CERTIFICATE-----');
+  fs.writeFileSync(path.join(dir, 'x.crt'), FAKE_PEM);
   const warnings = [];
-  const added = installIntermediateCaTrust({ dir, tlsModule: {}, warn: (m) => warnings.push(m) });
+  const trust = createIntermediateCaTrust();
+  const added = trust.install({ dir, tlsModule: {}, warn: (m) => warnings.push(m) });
   assert.equal(added, 0);
   assert.equal(warnings.length, 1);
+  assert.equal(trust.fetchTlsOptions(), undefined);
   fs.rmSync(dir, { recursive: true });
 });
 
-test('installing the bundled intermediate adds it to the real default CA list', () => {
+test('certificates (embedded PEM texts) replace reading the directory', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-ca-'));
+  fs.writeFileSync(path.join(dir, 'from-disk.crt'), '-----BEGIN CERTIFICATE-----\nDISK\n-----END CERTIFICATE-----');
+  const fake = fakeTls();
+  const trust = createIntermediateCaTrust();
+  const keyText = '-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----';
+  assert.equal(trust.install({ dir, certificates: [`${FAKE_PEM}\n${keyText}`], tlsModule: fake }), 1);
+  assert.deepEqual(fake.store, ['existing', FAKE_PEM], 'the directory was not read and the key was dropped');
+  assert.equal(createIntermediateCaTrust().install({ certificates: [], tlsModule: fakeTls() }), 0, 'an empty list adds nothing (no dir fallback)');
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('fetch TLS options: undefined before install, then defaults + intermediates, computed once', () => {
+  const fake = fakeTls(['root-a', 'root-b']);
+  const trust = createIntermediateCaTrust();
+  assert.equal(trust.fetchTlsOptions(), undefined);
+  assert.equal(trust.install({ certificates: [], tlsModule: fake }), 0);
+  assert.equal(trust.fetchTlsOptions(), undefined, 'no intermediates → no options');
+  trust.install({ certificates: [FAKE_PEM], tlsModule: fake });
+  const options = trust.fetchTlsOptions();
+  assert.deepEqual(options, { ca: ['root-a', 'root-b', FAKE_PEM] }, 'defaults first, each certificate once');
+  assert.equal(trust.fetchTlsOptions(), options, 'the same object on every call');
+  trust.install({ certificates: [FAKE_PEM], tlsModule: fake });
+  assert.deepEqual(trust.fetchTlsOptions().ca, ['root-a', 'root-b', FAKE_PEM], 'a repeat install does not duplicate');
+});
+
+test('installing the bundled intermediate adds it to the real default CA list and the shared fetch options', () => {
   const before = tls.getCACertificates('default').length;
   const added = installIntermediateCaTrust({ dir: BUNDLED_DIR });
   assert.equal(tls.getCACertificates('default').length, before + added);
   assert.equal(installIntermediateCaTrust({ dir: BUNDLED_DIR }), 0);
+  const { ca } = intermediateFetchTlsOptions();
+  assert.equal(ca.length, tls.getCACertificates('default').length, 'defaults (which now hold the intermediates) without duplicates');
+  // The runtime re-serializes PEM text, so compare certificate bodies.
+  const body = (pem) => pem.replace(/-----[A-Z ]+-----|\s+/g, '');
+  const bodies = new Set(ca.map(body));
+  for (const pem of readIntermediateCertificates(BUNDLED_DIR)) assert.ok(bodies.has(body(pem)), new X509Certificate(pem).subject);
 });
 
 test('every bundled certificate is a non-expired CA intermediate, never a self-signed root', () => {
