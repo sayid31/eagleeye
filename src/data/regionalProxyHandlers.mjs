@@ -11,13 +11,10 @@
  * are unchanged, only moved.
  *
  * `makeRateLimiter`, `clientKey`, `readResponseJsonCapped`,
- * `readResponseTextCapped`, and `coalesceProxyRequest` are shared with other
- * proxies still defined in vite.config.js (e.g. `nominatimSearchProxy()`,
- * `overpassProxy()`) and are imported back from there rather than
- * duplicated or moved — moving them would either create a circular import
- * cycle that reads a live binding at module-eval time (unsafe) or force
- * every other proxy to import from here instead, which is a larger,
- * riskier change than this split calls for.
+ * `readResponseTextCapped`, and `coalesceProxyRequest` come from
+ * src/server/proxyInfra.mjs, never from vite.config.js: server code must not
+ * import the Vite config, so the standalone (no-Vite) server can load it.
+ * src/server/serverImportGraph.test.mjs enforces this.
  *
  * Conversely, `queuedNominatimFetch`, `fetchRegionalJson`, and
  * `NOMINATIM_HEADERS` are exported *from* here and imported back *into*
@@ -34,7 +31,7 @@ import {
   readResponseJsonCapped,
   readResponseTextCapped,
   coalesceProxyRequest,
-} from '../../vite.config.js';
+} from '../server/proxyInfra.mjs';
 import {
   normalizeRegionalArticles,
   normalizeRegionalPlace,

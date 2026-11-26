@@ -222,8 +222,8 @@ export { requiredFiniteQueryNumber, validRegionalPoint, regionalBriefHasAnySourc
 // `makeRateLimiter`, `clientKey`, `readResponseJsonCapped`,
 // `readResponseTextCapped`, and `coalesceProxyRequest` now live in
 // src/server/proxyInfra.mjs (generic proxy infra, imported above) —
-// re-exported here because src/data/regionalProxyHandlers.mjs and
-// src/data/regionalProxy.test.mjs import them directly from this module.
+// re-exported here because src/data/regionalProxy.test.mjs imports them
+// directly from this module. Server code imports them from proxyInfra.mjs.
 export { makeRateLimiter, clientKey, readResponseJsonCapped, readResponseTextCapped, coalesceProxyRequest };
 
 // `LL2_CACHE_TTL_MS` and `launchLibraryRequestHeaders` now live in
