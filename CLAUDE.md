@@ -23,8 +23,9 @@ Bun is the package manager and script runner (`bun.lock`, `bun install`,
 `bun run <script>`, `bunx` instead of `npx`); **Node stays the runtime** — every
 script is still `node scripts/…` / `vite` on Node, `engines.node` is unchanged,
 and tests stay on `node:test` (never `bun test`, never `--bun`; see
-`docs/DECISIONS.md` 2026-11-26). Exception: the Pinokio install path still runs
-`npm ci` (open decision, see `docs/CURRENT-STATE.md` → Auth + Launch).
+`docs/DECISIONS.md` 2026-11-26). The Pinokio launcher installs with Bun too
+(`requires: [{ name: 'bun' }]`, `bun install --frozen-lockfile`) and needs
+Bun ≥ 1.4.0, the first that reads `bun.lock` v2 (`scripts/bun-version.mjs`).
 
 ```bash
 bun install            # install locked dependencies (CI: bun install --frozen-lockfile)

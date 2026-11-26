@@ -11,7 +11,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   `bun.lock`; `package-lock.json` is gone) and run every command as `bun run …` — `bun run dev`, `bun run doctor`,
   `bun run test`, `bun run build`. The app, its scripts and its tests still run on Node 24.14+/26, so nothing changes at
   runtime; dependency versions are identical to before. `bun run doctor` now checks for Bun instead of npm and says how to
-  install it when it is missing. The Pinokio one-click install still uses npm and needs a follow-up before it works again.
+  install it when it is missing. The Pinokio one-click install uses Bun as well: Pinokio provides it, and the install needs
+  Bun 1.4.0 or newer — with an older Pinokio it stops with a message naming the Bun it found and asking you to update Pinokio.
 - **The Indonesian CCTV camera list is a local file, not part of the repository.** Put your copy at
   `.gev-data/cctv/indonesia_unofficial.json` (same format as before; or point `CCTV_INDONESIA_UNOFFICIAL_FILE` at it) and the
   Indonesian cameras appear as before. Without it the app starts normally and the CCTV layer shows the other cities;

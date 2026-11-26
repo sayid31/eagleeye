@@ -104,6 +104,8 @@ up** below.
 
 That is the whole thing. The launcher verifies Pinokio's runtime, installs the
 locked dependencies, finds a free local port, and opens the app.
+It needs a Pinokio release that provides Bun 1.4.0 or newer (Pinokio installs
+Bun itself; with an older one the install stops and asks you to update Pinokio).
 
 ### Path 2 — Terminal / coding agent
 
