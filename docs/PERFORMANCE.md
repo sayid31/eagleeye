@@ -9,7 +9,7 @@ results rather than defining a runnable benchmark.
 The 22 August 2026 capture below remains the record for that date and machine
 and is not re-run or revised. One part of this page *is* now runnable: the
 boot baseline in [Runnable boot baseline](#runnable-boot-baseline-28-october-2026)
-comes from `npm run qa:boot-timing`, which anyone can repeat against their own
+comes from `bun run qa:boot-timing`, which anyone can repeat against their own
 build. Everything above that section is still a recorded result only.
 
 ## Test context
@@ -131,9 +131,9 @@ said](#what-the-first-capture-said-and-what-changed). The cold path carries no
 share hash and is unaffected by that change.
 
 ```bash
-npm run build
-npm run preview                                   # the BUILT app is the target
-npm run qa:boot-timing -- --runs 5                # add --url if preview took another port
+bun run build
+bun run preview                                   # the BUILT app is the target
+bun run qa:boot-timing -- --runs 5                # add --url if preview took another port
 ```
 
 The app emits `performance.mark`/`measure` entries under a `boot:` prefix in

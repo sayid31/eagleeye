@@ -11,9 +11,10 @@ git clone https://github.com/bilawalsidhu/gods-eye-view.git
 cd gods-eye-view
 nvm install 24.14.0
 nvm use 24.14.0
-npm install
-npm run doctor
-./scripts/dev-fresh.sh        # or: npm run dev (keys are optional)
+curl -fsSL https://bun.sh/install | bash   # Bun = package manager; Node stays the runtime
+bun install
+bun run doctor
+./scripts/dev-fresh.sh        # or: bun run dev (keys are optional)
 ```
 
 No key is required to start: the app boots on keyless Esri World Imagery with
@@ -25,7 +26,7 @@ the Keychain; on any platform you can pass them as env vars or use a `.env`.
 People who only want to run the app can instead install the repository directly
 through Pinokio; the terminal path above remains the contributor path.
 
-Open `http://localhost:4173`. Before sending a PR run `npm run build`, `npm test`, and `npm run test:track` (dev server must be up) — **all three must stay green.**
+Open `http://localhost:4173`. Before sending a PR run `bun run build`, `bun run test`, and `bun run test:track` (dev server must be up) — **all three must stay green.**
 
 If your change adds a new GIF or PNG under `docs/media/` (demo captures,
 screenshots), install [Git LFS](https://git-lfs.com) first and run
@@ -60,7 +61,7 @@ The highest-leverage places to jump in:
 ## Pull requests
 
 1. Branch off `main`.
-2. Keep `npm run build`, `npm test`, and `npm run test:track` green and avoid new console errors.
+2. Keep `bun run build`, `bun run test`, and `bun run test:track` green and avoid new console errors.
 3. If you change runtime behavior, update `docs/CURRENT-STATE.md` and `CHANGELOG.md` in the same PR.
 4. If you add or change a data source, update [DATA_SOURCES.md](DATA_SOURCES.md) with its license and attribution. **Don't add data you don't have the right to redistribute** — fetch it at runtime instead.
 5. Describe what you changed and how you verified it (screenshots welcome for anything visual).

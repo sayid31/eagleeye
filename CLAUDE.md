@@ -19,19 +19,27 @@ WHY a value or behavior is what it is) → `docs/opensky-auth.md` →
 
 ## Commands
 
+Bun is the package manager and script runner (`bun.lock`, `bun install`,
+`bun run <script>`, `bunx` instead of `npx`); **Node stays the runtime** — every
+script is still `node scripts/…` / `vite` on Node, `engines.node` is unchanged,
+and tests stay on `node:test` (never `bun test`, never `--bun`; see
+`docs/DECISIONS.md` 2026-11-26). Exception: the Pinokio install path still runs
+`npm ci` (open decision, see `docs/CURRENT-STATE.md` → Auth + Launch).
+
 ```bash
-npm run doctor         # checks Node/npm + which provider keys are configured (no key values printed)
-npm run dev            # start Vite dev server (http://localhost:4173)
+bun install            # install locked dependencies (CI: bun install --frozen-lockfile)
+bun run doctor         # checks Node (runtime) + Bun (package manager) + which provider keys are configured (no key values printed)
+bun run dev            # start Vite dev server (http://localhost:4173)
 ./scripts/dev-fresh.sh # macOS: clears Vite cache, pulls keys from Keychain, starts keyless-capable
-npm run build          # production build — must stay green before any PR
-npm test               # full unit suite (see below)
-npm run test:track     # headless real-app tracking-invariant regression harness (needs dev server running, same .env)
-npm run qa:contrast     # token contrast gate of the React UI (light + dark)
-npm run qa:ui -- --only <page-id> --port <own port>  # axe + 390 px reflow + console + keyboard probes + isolation; full matrix ~10 min
-npm run auth:migrate   # create/upgrade the login tables in AUTH_DATABASE_FILE (server also does it at start)
+bun run build          # production build — must stay green before any PR
+bun run test           # full unit suite (see below)
+bun run test:track     # headless real-app tracking-invariant regression harness (needs dev server running, same .env)
+bun run qa:contrast     # token contrast gate of the React UI (light + dark)
+bun run qa:ui -- --only <page-id> --port <own port>  # axe + 390 px reflow + console + keyboard probes + isolation; full matrix ~10 min
+bun run auth:migrate   # create/upgrade the login tables in AUTH_DATABASE_FILE (server also does it at start)
 ```
 
-Before sending a PR, `npm run build`, `npm test`, and `npm run test:track`
+Before sending a PR, `bun run build`, `bun run test`, and `bun run test:track`
 must all be green, with no new console errors.
 
 ### Running a single test
@@ -43,14 +51,14 @@ Tests are `node:test` files colocated with their source as `*.test.mjs`
 node --test src/data/traffic.test.mjs
 ```
 
-`npm test` (`scripts/run-unit-tests.mjs`) auto-discovers every `src/**/*.test.mjs`,
+`bun run test` (`scripts/run-unit-tests.mjs`) auto-discovers every `src/**/*.test.mjs`,
 runs them in parallel, then runs two allocation microbenchmarks
 (`src/data/focusAllocations.test.mjs`, `src/overlays/worldOverlayAllocation.test.mjs`)
 serialized with `--expose-gc` — these are calibrated for Node 24 specifically
 and are skipped (with a warning) on other Node majors unless
 `GEV_REQUIRE_ALLOCATION_GATE=1` is set.
 
-`npm run test:track` drives the actual running app in headless Chromium via a
+`bun run test:track` drives the actual running app in headless Chromium via a
 `fetch` shim that injects synthetic aircraft/vessel data in real upstream
 payload shapes, then asserts tracking-camera invariants (no jitter between
 3D model position and detection/HUD position, no pull-out on target switch,
@@ -128,7 +136,7 @@ Read `docs/CURRENT-STATE.md` → "UI system" before touching them.
 - **Where things live.** Tokens `src/ui/tokens.css` (plain CSS, shared with the landing);
   Tailwind entry `src/ui/app.css` (imported **only** from `src/admin/main.jsx` and
   `src/login/main.jsx` — never from the map or the landing); generated shadcn components
-  `src/components/ui/` (JSX, `npx shadcn@latest add …`, the `shadcn` package is **not** a
+  `src/components/ui/` (JSX, `bunx shadcn@latest add …`, the `shadcn` package is **not** a
   dependency; keep their style, re-apply the patches listed in `sidebar.jsx`); product
   patterns `src/components/app/` (AppShell, DataTable, ConfirmDialog, FormField, …);
   theme `src/lib/theme.jsx` + `themeCore.js`; all UI strings `src/copy/en/` (glossary:
@@ -147,7 +155,7 @@ Read `docs/CURRENT-STATE.md` → "UI system" before touching them.
 - **More rules.** `copyLiterals.test.mjs` fails on literal UI text; no HUD ornaments; icons
   from `lucide-react`; one `<h1>` per page via `PageHeader`; status = icon + word, never
   colour alone.
-- **Gates.** `npm run qa:contrast` must stay green when touching `tokens.css`; `npm run qa:ui`
+- **Gates.** `bun run qa:contrast` must stay green when touching `tokens.css`; `bun run qa:ui`
   (axe, reflow, console, keyboard probes, build isolation — it fails if the map CSS changes
   or React reaches the map). Run `qa:ui --only <page-id>` for the page you change with your
   own `--port` (default 4461 collides when runs share a machine). JSX is tested through
@@ -196,7 +204,7 @@ rationale: `docs/DECISIONS.md` 2026-11-17 "Auth v2"; plan: `plan/auth/`.
   paths and non-allowlisted files (`assetAllowlist.mjs`) are 404.
 - **Roles:** `user` | `admin` | `super_admin` (`authRoles.mjs`; `homeFor`).
   super_admin = email in `SUPER_ADMIN_EMAILS` AND (Google OR a password set by
-  `npm run auth:set-password`). `ADMIN_EMAIL` is gone. User toggles
+  `bun run auth:set-password`). `ADMIN_EMAIL` is gone. User toggles
   `layers`/`ai`/`premium` (`authCapabilities.mjs`); admins hold all.
 - **Every `/api/*` route is mounted with `registerApiRoute(server, prefix, gate,
   handler)`** (`apiRouteRegistry.mjs`), gate `layers|ai|premium|open|admin|super`.
@@ -212,7 +220,7 @@ rationale: `docs/DECISIONS.md` 2026-11-17 "Auth v2"; plan: `plan/auth/`.
   throttle. **Data:** SQLite `.gev-data/auth.db` (`bun:sqlite`/`node:sqlite` —
   keep both working), migrations in `authMigrations.mjs` (`PRAGMA user_version`).
 - **Logging:** user ids only (emails masked/hashed), never passwords or tokens.
-- **Harnesses:** `npm run test:track` mints a real session for
+- **Harnesses:** `bun run test:track` mints a real session for
   `track-harness@example.invalid` (every toggle) via `scripts/authCheckout.mjs`,
   which also points the harness at `/app`; start the server from the same
   checkout/env. The other `scripts/qa-*.mjs` harnesses do not sign in yet.
@@ -224,7 +232,7 @@ app boots on keyless Esri World Imagery + keyless terrain, with automatic OSM
 fallback. Provider keys are runtime upgrades, set by a super_admin in
 `/dev` → API Keys (writes to `.env`, or `pinokio/ENVIRONMENT` under the
 Pinokio launcher — both made owner-only before a secret is written), or via
-`.env` / shell env / macOS Keychain for headless/scripted setups. `npm run doctor` reports what's configured and where, without ever
+`.env` / shell env / macOS Keychain for headless/scripted setups. `bun run doctor` reports what's configured and where, without ever
 printing credential values. Full key map and proxy-route ownership: `README.md`
 §API Keys, `docs/CURRENT-STATE.md` §Auth + Launch.
 

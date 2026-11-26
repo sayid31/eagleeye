@@ -60,7 +60,7 @@ every proxy, enforces it server-side:
   `admin`, or `super` (keys, voice settings, Server Log, System Health). A route
   without a gate fails at boot. A deactivated account loses every session.
 - super_admin comes only from `SUPER_ADMIN_EMAILS` plus Google sign-in or a
-  CLI-set password (`npm run auth:set-password`); an admin-created account is
+  CLI-set password (`bun run auth:set-password`); an admin-created account is
   never promoted by adding its email to env. Removing an email demotes the
   account and signs it out everywhere.
 - Brute force: five wrong passwords throttle the account (and unknown emails)

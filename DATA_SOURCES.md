@@ -50,7 +50,7 @@ the browser receives camera ids and same-origin proxy routes, never a stream
 URL. The URLs are public, but compiling them took real work, so they are not
 published with the code (`docs/DECISIONS.md` 2026-11-25). A checkout without
 the file starts normally and simply offers no Indonesian cameras;
-`npm run doctor` shows whether it is installed. The hosts below are named by
+`bun run doctor` shows whether it is installed. The hosts below are named by
 operator, as `<placeholder>`s, for the same reason.
 
 When installed, 2584 cameras stream real live

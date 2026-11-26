@@ -20,7 +20,7 @@ Photorealistic 3D globe. Live aircraft, ships, satellites, earthquakes, traffic,
 
 🏆 **#1 on GitHub Trending this past week — thank you.** You asked for a one-click install; it's here.
 
-⚡ **No provider keys, no data-provider signups, one login setup.** One click through [Pinokio](https://pinokio.computer/) — or `npm install && npm run dev` — set the login once (see *Sign in*, below), and the globe comes to life. Keys are power-ups you paste into the app later. **[→ Quick Start](#-quick-start)**
+⚡ **No provider keys, no data-provider signups, one login setup.** One click through [Pinokio](https://pinokio.computer/) — or `bun install && bun run dev` — set the login once (see *Sign in*, below), and the globe comes to life. Keys are power-ups you paste into the app later. **[→ Quick Start](#-quick-start)**
 
 </div>
 
@@ -107,13 +107,14 @@ locked dependencies, finds a free local port, and opens the app.
 
 ### Path 2 — Terminal / coding agent
 
-Requires Node.js 24.14.x or 26.x. Node 25 is usable but EOL; the setup doctor
-warns instead of blocking it.
+Requires Node.js 24.14.x or 26.x (the runtime) and [Bun](https://bun.sh)
+(the package manager and script runner; `bun run` scripts still run on Node).
+Node 25 is usable but EOL; the setup doctor warns instead of blocking it.
 
 ```bash
-npm install
-npm run doctor
-npm run dev
+bun install
+bun run doctor
+bun run dev
 ```
 
 Open **`http://localhost:4173/app`** (sign in first; `/` is the landing page). Cold start settles in under two seconds on a
@@ -145,7 +146,7 @@ self sign-up. One-time setup in `.env` (template in `.env.example`):
 First sign-in as the developer (without Google, or when Google is down):
 
 ```bash
-npm run auth:set-password -- --email you@example.com   # must be in SUPER_ADMIN_EMAILS; hidden prompt, 15+ characters
+bun run auth:set-password -- --email you@example.com   # must be in SUPER_ADMIN_EMAILS; hidden prompt, 15+ characters
 ```
 
 Then open `/login`, sign in, and create accounts in **`/admin` → Pengguna**
@@ -153,9 +154,9 @@ Then open `/login`, sign in, and create accounts in **`/admin` → Pengguna**
 `user` → `/app` (with the toggles *Layer data*, *Voice & AI*, *Peta premium &
 search*), `admin` → `/admin` (manages users), `super_admin` → `/dev` (system,
 keys, AI configuration, and everything in `/admin`). Five wrong passwords make
-the account wait 1–15 minutes; `npm run auth:unlock -- --email …` clears it.
+the account wait 1–15 minutes; `bun run auth:unlock -- --email …` clears it.
 The tables are created and upgraded at server start (or with
-`npm run auth:migrate`). `ADMIN_EMAIL` is no longer read.
+`bun run auth:migrate`). `ADMIN_EMAIL` is no longer read.
 
 ### Then power it up — from the owner dashboard
 
@@ -420,13 +421,13 @@ Six keys. Four have a free tier, and the two 🔴 ones are metered:
 
 All of them are worth getting. None of them are required to start.
 
-`npm run doctor` reports Node/npm readiness, the primary provider routes,
+`bun run doctor` reports Node (runtime) and Bun (package manager) readiness, the primary provider routes,
 where each configured provider was found, and login readiness (secret,
 `SUPER_ADMIN_EMAILS`, which super_admin emails can actually sign in, a warning
 when the server is public while admins use a password only) — all without
 printing credential values.
 On macOS its Keychain-aware result previews `./scripts/dev-fresh.sh`; plain
-`npm run dev` reads only explicit environment and Vite dotenv values. The
+`bun run dev` reads only explicit environment and Vite dotenv values. The
 OpenSky summary reports only OAuth client-pair presence, not the resolved
 runtime mode or credential validity; Basic and credentials-file modes remain
 advanced `dev-fresh.sh` configuration.
@@ -435,7 +436,7 @@ advanced `dev-fresh.sh` configuration.
 
 ```bash
 # Put keys in .env (see .env.example), or pass them as env vars:
-OPENAI_API_KEY="…" AISSTREAM_API_KEY="…" npm run dev -- --host localhost --port 4173
+OPENAI_API_KEY="…" AISSTREAM_API_KEY="…" bun run dev -- --host localhost --port 4173
 
 # On macOS, store any of them in the Keychain and dev-fresh.sh pulls them in:
 security add-generic-password -U -s "google-maps-api" -a "api-key" -w
@@ -472,7 +473,7 @@ Everything above is the deliberately cheap baseline — enough to get a real tas
 
 ### 🔒 Sharing an instance
 
-By default nobody else can reach your server — it binds to localhost. To share on your LAN, opt in explicitly (`npm run dev -- --host 0.0.0.0 --port 4173`, or `HOST=0.0.0.0 ./scripts/dev-fresh.sh` on macOS/Linux) — but know that ⚠️ **a LAN-visible server brokers your configured API keys to anyone who can reach it.** Set the per-IP throttles (`GEV_RATELIMIT_OPENAI_PER_MIN`, `GEV_RATELIMIT_GOOGLE_PER_MIN` — see `.env.example`) and, before anything else, **set provider-side budget caps** (Google Cloud budgets, OpenAI usage limits): the throttles are app-level guards, not billing caps. Full threat model in [SECURITY.md](SECURITY.md).
+By default nobody else can reach your server — it binds to localhost. To share on your LAN, opt in explicitly (`bun run dev -- --host 0.0.0.0 --port 4173`, or `HOST=0.0.0.0 ./scripts/dev-fresh.sh` on macOS/Linux) — but know that ⚠️ **a LAN-visible server brokers your configured API keys to anyone who can reach it.** Set the per-IP throttles (`GEV_RATELIMIT_OPENAI_PER_MIN`, `GEV_RATELIMIT_GOOGLE_PER_MIN` — see `.env.example`) and, before anything else, **set provider-side budget caps** (Google Cloud budgets, OpenAI usage limits): the throttles are app-level guards, not billing caps. Full threat model in [SECURITY.md](SECURITY.md).
 
 Everything but the landing page lives behind the login: every `/api/*` route
 declares a gate (a user toggle, or admin/super_admin), every write needs the

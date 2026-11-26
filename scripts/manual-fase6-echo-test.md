@@ -8,8 +8,8 @@ microphone/speaker acoustic path entirely, so it cannot exercise this.
 ## Prerequisites
 - Real speakers (not headphones) and a real microphone, in a normal room —
   the point is airborne sound actually reaching the mic.
-- Dev server running (`npm run dev` or already up at `http://localhost:4173`).
-- `OPENAI_API_KEY` configured (`npm run doctor` shows `[OK] OpenAI voice`).
+- Dev server running (`bun run dev` or already up at `http://localhost:4173`).
+- `OPENAI_API_KEY` configured (`bun run doctor` shows `[OK] OpenAI voice`).
 - Browser tab focused, mic permission granted when prompted.
 
 ## Steps

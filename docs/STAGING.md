@@ -6,7 +6,8 @@ voice working. Cost guards and login are deliberately deferred — read the
 
 ## Requirements
 
-- Node `>=24.14.0 <25` (or `>=26 <27`), matching `package.json` `engines`.
+- Node `>=24.14.0 <25` (or `>=26 <27`), matching `package.json` `engines` — the runtime.
+- Bun (the package manager; CI pins 1.4.4) to install from `bun.lock`.
 - pm2 installed globally (`npm i -g pm2`).
 - HTTPS in front of the server (reverse proxy or tunnel). The browser only
   grants the microphone (`getUserMedia`) on a secure context — over plain
@@ -16,7 +17,7 @@ voice working. Cost guards and login are deliberately deferred — read the
 
 ```bash
 git clone https://github.com/sayid31/eagleeye.git && cd eagleeye   # or git pull on main
-npm ci
+bun install --frozen-lockfile
 cp .env.example .env     # then fill OPENAI_API_KEY (and any other keys you use)
 chmod 600 .env
 mkdir -p logs            # pm2 writes logs/eagleeye-out.log and logs/eagleeye-err.log
@@ -43,6 +44,6 @@ are dev-server middleware and are not available under `vite preview`.
 ## Day-to-day
 
 ```bash
-git pull && npm ci && pm2 restart eagleeye
+git pull && bun install --frozen-lockfile && pm2 restart eagleeye
 pm2 logs eagleeye
 ```

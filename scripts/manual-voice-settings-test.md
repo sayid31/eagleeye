@@ -3,7 +3,7 @@
 Suara dan echo tidak bisa diuji headless; langkah ini dijalankan sendiri di browser.
 Jangan tempel API key ke mana pun saat melapor. Pakai headset bila echo mengganggu.
 
-Prasyarat: `npm run dev`, login di http://localhost:4173/admin, buka **AI Configuration → General** (batas biaya di **Usage & Cost**). Peta dibuka di tab lain; setelah menyimpan, kembali ke tab peta (pengaturan dibaca ulang saat tab terlihat lagi) dan mulai sesi baru.
+Prasyarat: `bun run dev`, login di http://localhost:4173/admin, buka **AI Configuration → General** (batas biaya di **Usage & Cost**). Peta dibuka di tab lain; setelah menyimpan, kembali ke tab peta (pengaturan dibaca ulang saat tab terlihat lagi) dan mulai sesi baru.
 
 ## A. Bawaan tidak berubah (belum pernah disimpan)
 Hapus `.gev-cache/voice-settings.json` jika ada, muat ulang.
