@@ -160,6 +160,38 @@ test('br is preferred, gzip next, identity otherwise; bytes decompress to the or
   assert.equal(geo.headers['content-encoding'], 'br');
 });
 
+test('compression runs off the event loop, once for concurrent first requests', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-static-big-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  // ~4 MB of varied, compressible JS: long enough that brotli outlasts one loop turn.
+  const big = Array.from({ length: 120000 }, (_, i) => `export const v${i} = ${(i * 7919) % 100003};`).join('\n');
+  fs.mkdirSync(path.join(tmp, 'cesium'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'cesium', 'Big.js'), big);
+
+  const original = zlib.brotliCompress;
+  let calls = 0;
+  const loopTurned = [];
+  zlib.brotliCompress = (bytes, options, done) => {
+    calls += 1;
+    let turned = false;
+    setImmediate(() => { turned = true; });
+    return original(bytes, options, (error, out) => { loopTurned.push(turned); done(error, out); });
+  };
+  t.after(() => { zlib.brotliCompress = original; });
+
+  const get = await serve(t, { source: diskAssetSource(tmp), env: {} });
+  const headers = { 'accept-encoding': 'br' };
+  const [first, second] = await Promise.all([get('/cesium/Big.js', { headers }), get('/cesium/Big.js', { headers })]);
+  assert.equal(calls, 1, 'two concurrent first requests share one compression');
+  assert.deepEqual(loopTurned, [true], 'a setImmediate tick fired while brotli ran');
+  for (const reply of [first, second]) {
+    assert.equal(reply.headers['content-encoding'], 'br');
+    assert.equal(zlib.brotliDecompressSync(reply.body).toString(), big);
+  }
+  await get('/cesium/Big.js', { headers });
+  assert.equal(calls, 1, 'a later request is served from the memo');
+});
+
 test('small files and non-compressible types are sent as-is, without Vary', async (t) => {
   const get = await diskApp(t);
   for (const url of ['/cesium/Widgets/widgets.css', '/logo.png', '/models/plane.glb']) {

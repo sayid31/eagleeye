@@ -13,8 +13,10 @@
  *   env (`globalThis.__GEV_CLIENT_ENV__`) injected on every request, from the
  *   live env, because keys can change while the server runs.
  * - br or gzip for compressible files of at least 1 KiB, `Vary:
- *   Accept-Encoding`; compressed bytes are memoized per file and encoding
- *   (html is compressed per request, since its body changes).
+ *   Accept-Encoding`; compression runs on zlib's thread pool (never blocking
+ *   the event loop), and its Promise is memoized per file and encoding, so
+ *   concurrent first requests share one compression (html is compressed per
+ *   request, since its body changes).
  *
  * @module server/staticAssetServer
  */
@@ -29,28 +31,34 @@ import {
 
 /**
  * Brotli quality for static files. The default (11) takes seconds on a
- * multi-MB bundle and runs synchronously on the first request; 5 keeps most
- * of the gain at a fraction of the cost.
+ * multi-MB bundle on the first request; 5 keeps most of the gain at a
+ * fraction of the cost.
  */
 export const BROTLI_QUALITY = 5;
 
+/**
+ * Async encoders (zlib's thread pool), so a multi-MB first request never
+ * blocks the event loop. `zlib.<fn>` is looked up per call, not bound at
+ * import, so tests can count calls.
+ */
 const ENCODERS = {
-  br: (bytes) => zlib.brotliCompressSync(bytes, {
+  br: (bytes, done) => zlib.brotliCompress(bytes, {
     params: {
       [zlib.constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY,
       [zlib.constants.BROTLI_PARAM_SIZE_HINT]: bytes.byteLength,
     },
-  }),
-  gzip: (bytes) => zlib.gzipSync(bytes),
+  }, done),
+  gzip: (bytes, done) => zlib.gzip(bytes, done),
 };
 
-/** Compress `bytes` with `encoding`, with the asset path in any error. */
+/** Compress `bytes` with `encoding` off the event loop, with the asset path in any error. */
 function encode(bytes, encoding, relPath) {
-  try {
-    return ENCODERS[encoding](bytes);
-  } catch (error) {
-    throw new Error(`Failed to ${encoding}-compress ${relPath}: ${error?.message ?? error}`, { cause: error });
-  }
+  return new Promise((resolve, reject) => {
+    ENCODERS[encoding](bytes, (error, out) => {
+      if (error) reject(new Error(`Failed to ${encoding}-compress ${relPath}: ${error?.message ?? error}`, { cause: error }));
+      else resolve(out);
+    });
+  });
 }
 
 /** Html with the client env for this page injected, as bytes. */
@@ -73,14 +81,22 @@ export function staticAssetServer({ source, env = process.env, compress = true }
   if (!source || typeof source.get !== 'function') throw new TypeError('staticAssetServer: source.get is required');
   const compressed = new Map();
 
-  /** Memoized compressed bytes of one file version. */
+  /**
+   * Memoized compression of one file version. The Promise itself is memoized,
+   * so concurrent first requests share one compression; a failed one is
+   * forgotten so the next request retries.
+   */
   const memoized = (relPath, asset, encoding) => {
     let entry = compressed.get(relPath);
     if (!entry || entry.etag !== asset.etag) {
       entry = { etag: asset.etag };
       compressed.set(relPath, entry);
     }
-    entry[encoding] ??= encode(asset.bytes, encoding, relPath);
+    if (!entry[encoding]) {
+      const pending = encode(asset.bytes, encoding, relPath);
+      entry[encoding] = pending;
+      pending.catch(() => { if (entry[encoding] === pending) delete entry[encoding]; });
+    }
     return entry[encoding];
   };
 
@@ -112,7 +128,7 @@ export function staticAssetServer({ source, env = process.env, compress = true }
 
     let payload = body;
     if (encoding !== 'identity') {
-      payload = html ? encode(body, encoding, relPath) : memoized(relPath, asset, encoding);
+      payload = await (html ? encode(body, encoding, relPath) : memoized(relPath, asset, encoding));
       res.setHeader('Content-Encoding', encoding);
     }
     res.statusCode = 200;
