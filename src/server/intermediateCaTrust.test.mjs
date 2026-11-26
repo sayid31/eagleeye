@@ -104,6 +104,22 @@ test('fetch TLS options: undefined before install, then defaults + intermediates
   assert.deepEqual(trust.fetchTlsOptions().ca, ['root-a', 'root-b', FAKE_PEM], 'a repeat install does not duplicate');
 });
 
+test('binary boot order: embedded certificates survive the later disk install cctvProxy() runs', () => {
+  // binaryEntry installs the embedded config/ca first; cctvProxy() then calls
+  // install() with the default cwd/config/ca, which in a binary's app root is
+  // usually missing (or empty) and must not clobber them.
+  const fake = fakeTls(['root-a']);
+  const trust = createIntermediateCaTrust();
+  assert.equal(trust.install({ certificates: [FAKE_PEM], tlsModule: fake }), 1);
+  const missingDir = path.join(os.tmpdir(), 'gev-no-such-ca-dir-boot');
+  const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gev-ca-empty-'));
+  assert.equal(trust.install({ dir: missingDir, tlsModule: fake }), 0);
+  assert.equal(trust.install({ dir: emptyDir, tlsModule: fake }), 0);
+  assert.deepEqual(fake.store, ['root-a', FAKE_PEM], 'the default list keeps the embedded certificate');
+  assert.deepEqual(trust.fetchTlsOptions(), { ca: ['root-a', FAKE_PEM] }, 'the fetch options keep it too');
+  fs.rmSync(emptyDir, { recursive: true });
+});
+
 test('installing the bundled intermediate adds it to the real default CA list and the shared fetch options', () => {
   const before = tls.getCACertificates('default').length;
   const added = installIntermediateCaTrust({ dir: BUNDLED_DIR });
