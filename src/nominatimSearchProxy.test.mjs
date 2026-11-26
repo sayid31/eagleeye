@@ -1,6 +1,6 @@
 // src/nominatimSearchProxy.test.mjs — the /api/nominatim/search proxy
 // (2026-09). Server-side because Nominatim's usage policy requires a custom
-// User-Agent, which browser fetch cannot set — see vite.config.js's
+// User-Agent, which browser fetch cannot set — see src/data/nominatimSearchProxy.mjs's
 // nominatimSearchProxy(). Follows googlePlacesKeyless.test.mjs's exact
 // route-registration + fake req/res template.
 import assert from 'node:assert/strict';

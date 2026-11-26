@@ -17,9 +17,9 @@
  * src/server/serverImportGraph.test.mjs enforces this.
  *
  * Conversely, `queuedNominatimFetch`, `fetchRegionalJson`, and
- * `NOMINATIM_HEADERS` are exported *from* here and imported back *into*
- * vite.config.js, because `nominatimSearchProxy()` (forward geocode search)
- * stays there but must keep sharing the same Nominatim request queue and
+ * `NOMINATIM_HEADERS` are exported *from* here and imported by
+ * src/data/nominatimSearchProxy.mjs, because `nominatimSearchProxy()`
+ * (forward geocode search) must keep sharing the same Nominatim request queue and
  * fetch helper as `fetchRegionalPlace` (reverse geocode, here) — splitting
  * that queue in two would silently double Nominatim's usage-policy request
  * rate.
@@ -167,9 +167,8 @@ export const NOMINATIM_HEADERS = {
  * Serialize one call through the shared Nominatim queue, honoring the ≥1100ms
  * gap Nominatim's usage policy requires between requests from one app. Both
  * `fetchRegionalPlace` (reverse-geocode, here) and `fetchNominatimSearch`
- * (forward search, in `nominatimSearchProxy()` — out of scope for this move,
- * stays in vite.config.js) share this single queue/throttle state, exactly
- * as before the split; vite.config.js imports this function back rather than
+ * (forward search, in src/data/nominatimSearchProxy.mjs) share this single
+ * queue/throttle state; that module imports this function rather than
  * keeping a second independent queue.
  */
 export function queuedNominatimFetch(fetchFn) {

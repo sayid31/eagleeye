@@ -154,7 +154,7 @@ async function fetchUnbiasedTopHit(query, signal) {
 
 /**
  * Geocode a place name via the server-side Nominatim proxy (/api/nominatim/
- * search — see vite.config.js's nominatimSearchProxy(), which owns the
+ * search — see src/data/nominatimSearchProxy.mjs, which owns the
  * required User-Agent header and the ≥1100ms request spacing Nominatim's
  * usage policy requires). No API key needed.
  */

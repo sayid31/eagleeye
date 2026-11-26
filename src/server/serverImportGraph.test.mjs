@@ -60,7 +60,7 @@ const SERVER_ENTRY_MODULES = [
   'src/server/proxyInfra.mjs',
   'src/data/terrainHeightsPlugin.mjs',
   'src/voice/openAiVoiceProxy.mjs',
-  'src/auth/apiRouteRegistry.mjs',
+  'src/data/nominatimSearchProxy.mjs',
 ];
 
 // Modules vite.config.js imports only for the Vite build/dev wiring; they are

@@ -1,0 +1,98 @@
+// src/data/nominatimSearchProxy.mjs
+/**
+ * `/api/nominatim/search` — forward geocode (place name -> candidates) via
+ * Nominatim, for the search box, voice fly-to and voice Radio (see
+ * src/geocodeProvider.js).
+ *
+ * Moved verbatim out of vite.config.js so the standalone server can mount it
+ * without Vite; vite.config.js re-exports `nominatimSearchProxy` for
+ * src/nominatimSearchProxy.test.mjs.
+ *
+ * Node-only, never bundled for the browser.
+ *
+ * @module data/nominatimSearchProxy
+ */
+
+import {
+  queuedNominatimFetch,
+  fetchRegionalJson,
+  NOMINATIM_HEADERS,
+} from './regionalProxyHandlers.mjs';
+import { nominatimSearchRateLimiter, enforceOptInRateLimit } from '../server/proxyInfra.mjs';
+import { registerApiRoute } from '../auth/apiRouteRegistry.mjs';
+
+/**
+ * Forward-search (place name -> candidates) via Nominatim, for
+ * `nominatimSearchProxy()` below. Only the top hit is used by callers
+ * (src/geocodeProvider.js), matching Google Geocoding's `results[0]`-only
+ * usage — so `limit=1`. Shares the same request queue/throttle as
+ * `fetchRegionalPlace` (reverse geocode, src/data/regionalProxyHandlers.mjs)
+ * via the imported `queuedNominatimFetch`/`fetchRegionalJson`/
+ * `NOMINATIM_HEADERS` — it must not spin up a second, independent Nominatim
+ * throttle.
+ */
+function fetchNominatimSearch(query, viewbox) {
+  return queuedNominatimFetch(async () => {
+    const params = new URLSearchParams({
+      q: query,
+      format: 'jsonv2',
+      addressdetails: '1',
+      limit: '1',
+    });
+    if (viewbox) params.set('viewbox', viewbox);
+    return fetchRegionalJson(`https://nominatim.openstreetmap.org/search?${params}`, {
+      headers: NOMINATIM_HEADERS,
+    });
+  });
+}
+
+/**
+ * Vite plugin: forward-geocode via Nominatim (search box, voice fly-to, voice
+ * Radio — see src/geocodeProvider.js). Server-side because Nominatim's usage
+ * policy requires a custom User-Agent, which browser `fetch` cannot set.
+ */
+export function nominatimSearchProxy() {
+  function install(middlewares) {
+    registerApiRoute(middlewares, '/api/nominatim/search', 'open', async (req, res) => {
+      if (req.method !== 'GET') {
+        res.statusCode = 405;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Method not allowed' }));
+        return;
+      }
+      if (!enforceOptInRateLimit(nominatimSearchRateLimiter(), req, res)) return;
+
+      const url = new URL(req.url || '', 'http://localhost');
+      const query = String(url.searchParams.get('q') || '').trim();
+      if (!query) {
+        res.statusCode = 400;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'A non-empty q is required' }));
+        return;
+      }
+      const viewbox = url.searchParams.get('viewbox') || null;
+
+      try {
+        const results = await fetchNominatimSearch(query, viewbox);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify(Array.isArray(results) ? results : []));
+      } catch {
+        res.statusCode = 502;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Nominatim search is temporarily unavailable' }));
+      }
+    });
+  }
+
+  return {
+    name: 'nominatim-search-proxy',
+    configureServer(server) {
+      install(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      install(server.middlewares);
+    },
+  };
+}

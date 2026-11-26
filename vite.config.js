@@ -48,8 +48,9 @@
  *     and the guard in front of every `/api/*` route, each registered with
  *     its gate via registerApiRoute (hence its early position).
  *
- * `nominatimSearchProxy()` (forward geocode) stays defined in this file —
- * see its own JSDoc for why it wasn't moved out with the rest.
+ *   - src/data/nominatimSearchProxy.mjs (`/api/nominatim/search`) —
+ *     forward geocode, sharing the Nominatim queue in
+ *     regionalProxyHandlers.mjs.
  *
  * A handful of names are re-exported below purely so
  * `src/data/regionalProxy.test.mjs` and `src/nominatimSearchProxy.test.mjs`
@@ -123,10 +124,9 @@ import {
   requiredFiniteQueryNumber,
   validRegionalPoint,
   regionalBriefHasAnySource,
-  queuedNominatimFetch,
-  fetchRegionalJson,
-  NOMINATIM_HEADERS,
 } from './src/data/regionalProxyHandlers.mjs';
+
+import { nominatimSearchProxy } from './src/data/nominatimSearchProxy.mjs';
 
 import { knownKeySetupEnvVars } from './src/keySetupCore.mjs';
 
@@ -142,8 +142,6 @@ import { systemHealthPlugin } from './src/admin/health/systemHealthPlugin.mjs';
 
 import {
   makeRateLimiter,
-  nominatimSearchRateLimiter,
-  enforceOptInRateLimit,
   clientKey,
   readResponseTextCapped,
   readResponseJsonCapped,
@@ -152,7 +150,6 @@ import {
 import { terrainHeightsProxy } from './src/data/terrainHeightsPlugin.mjs';
 
 import { openAiVoiceProxy } from './src/voice/openAiVoiceProxy.mjs';
-import { registerApiRoute } from './src/auth/apiRouteRegistry.mjs';
 
 
 /** Resolve __dirname for ESM context. */
@@ -249,81 +246,10 @@ export { validMilitaryInstallationBox };
 // it directly from this module.
 export { adsbLolFallbackAnchor };
 
-/**
- * Forward-search (place name -> candidates) via Nominatim, for
- * `nominatimSearchProxy()` below. Only the top hit is used by callers
- * (src/geocodeProvider.js), matching Google Geocoding's `results[0]`-only
- * usage — so `limit=1`. Shares the same request queue/throttle as
- * `fetchRegionalPlace` (reverse geocode, src/data/regionalProxyHandlers.mjs)
- * via the imported `queuedNominatimFetch`/`fetchRegionalJson`/
- * `NOMINATIM_HEADERS` — this stayed in vite.config.js (out of scope for that
- * move) but must not spin up a second, independent Nominatim throttle.
- */
-function fetchNominatimSearch(query, viewbox) {
-  return queuedNominatimFetch(async () => {
-    const params = new URLSearchParams({
-      q: query,
-      format: 'jsonv2',
-      addressdetails: '1',
-      limit: '1',
-    });
-    if (viewbox) params.set('viewbox', viewbox);
-    return fetchRegionalJson(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: NOMINATIM_HEADERS,
-    });
-  });
-}
-
-/**
- * Vite plugin: forward-geocode via Nominatim (search box, voice fly-to, voice
- * Radio — see src/geocodeProvider.js). Server-side because Nominatim's usage
- * policy requires a custom User-Agent, which browser `fetch` cannot set.
- */
-export function nominatimSearchProxy() {
-  function install(middlewares) {
-    registerApiRoute(middlewares, '/api/nominatim/search', 'open', async (req, res) => {
-      if (req.method !== 'GET') {
-        res.statusCode = 405;
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: 'Method not allowed' }));
-        return;
-      }
-      if (!enforceOptInRateLimit(nominatimSearchRateLimiter(), req, res)) return;
-
-      const url = new URL(req.url || '', 'http://localhost');
-      const query = String(url.searchParams.get('q') || '').trim();
-      if (!query) {
-        res.statusCode = 400;
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: 'A non-empty q is required' }));
-        return;
-      }
-      const viewbox = url.searchParams.get('viewbox') || null;
-
-      try {
-        const results = await fetchNominatimSearch(query, viewbox);
-        res.statusCode = 200;
-        res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(JSON.stringify(Array.isArray(results) ? results : []));
-      } catch {
-        res.statusCode = 502;
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: 'Nominatim search is temporarily unavailable' }));
-      }
-    });
-  }
-
-  return {
-    name: 'nominatim-search-proxy',
-    configureServer(server) {
-      install(server.middlewares);
-    },
-    configurePreviewServer(server) {
-      install(server.middlewares);
-    },
-  };
-}
+// `nominatimSearchProxy` now lives in src/data/nominatimSearchProxy.mjs
+// (imported above) — re-exported here because
+// src/nominatimSearchProxy.test.mjs imports it directly from this module.
+export { nominatimSearchProxy };
 
 /**
  * Main Vite configuration factory.
