@@ -17,11 +17,20 @@
  */
 
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { writeJsonFileAtomic } from '../../server/atomicJsonFile.mjs';
+import { runtimeCacheDir } from '../../server/runtimeRoot.mjs';
 import { mergeLogEvent, normalizeLogEvent, pruneLog, queryLog } from './serverLogCore.mjs';
 
-export const DEFAULT_SERVER_LOG_PATH = fileURLToPath(new URL('../../../.gev-cache/server-log.json', import.meta.url));
+/**
+ * Default location: `<cwd>/.gev-cache/server-log.json` (gitignored), resolved
+ * when called so a later `process.chdir` into the app root is honored.
+ * @param {{cwd?: string}} [options]
+ * @returns {string}
+ */
+export function defaultServerLogPath({ cwd = process.cwd() } = {}) {
+  return path.join(runtimeCacheDir({ cwd }), 'server-log.json');
+}
 export const DEFAULT_MAX_MB = 5;
 const FLUSH_DELAY_MS = 1500;
 const DAY_MS = 86_400_000;
@@ -48,7 +57,7 @@ export function capLogSize(entries, maxBytes) {
  *   setTimer?: (fn: Function, ms: number) => any}} [options]
  */
 export function createServerLog({
-  filePath = DEFAULT_SERVER_LOG_PATH, fileSystem = fs, now = () => Date.now(), env = process.env,
+  filePath = defaultServerLogPath(), fileSystem = fs, now = () => Date.now(), env = process.env,
   setTimer = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; },
 } = {}) {
   let entries = load();
@@ -138,7 +147,7 @@ function createMemoryServerLog() {
 export function getServerLog() {
   globalThis.__GEV_SERVER_LOG__ ??= process.env.NODE_TEST_CONTEXT
     ? createMemoryServerLog()
-    : createServerLog({ filePath: process.env.GEV_SERVER_LOG_PATH || DEFAULT_SERVER_LOG_PATH });
+    : createServerLog({ filePath: process.env.GEV_SERVER_LOG_PATH || defaultServerLogPath() });
   return globalThis.__GEV_SERVER_LOG__;
 }
 

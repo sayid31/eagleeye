@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { capLogSize, createServerLog, maxLogBytes } from './serverLogStore.mjs';
+import { capLogSize, createServerLog, defaultServerLogPath, maxLogBytes } from './serverLogStore.mjs';
 
 const T0 = Date.UTC(2026, 10, 6, 10);
 
@@ -47,4 +47,33 @@ test('store: a failed write is reported once as a log.write_failed entry, never 
     assert.deepEqual(store.query({ level: 'error' }).entries.map((e) => e.code), ['log.write_failed']);
   } finally { console.warn = warn; }
   assert.equal(warned.length, 1);
+});
+
+/** Run `fn(dir)` with cwd set to a fresh temp dir; restore cwd and remove the dir after. */
+function inTempCwd(fn) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gev-cwd-')));
+  const previous = process.cwd();
+  try {
+    process.chdir(dir);
+    return fn(dir);
+  } finally {
+    process.chdir(previous);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('default path follows the cwd at creation time, not the module location', () => {
+  const repoDefault = defaultServerLogPath();
+  assert.equal(repoDefault, path.join(process.cwd(), '.gev-cache', 'server-log.json'));
+  inTempCwd((dir) => {
+    const expected = path.join(dir, '.gev-cache', 'server-log.json');
+    assert.equal(defaultServerLogPath(), expected);
+    const timers = [];
+    const store = createServerLog({ now: () => T0, env: {}, setTimer: (fn) => timers.push(fn) });
+    assert.equal(store.filePath, expected);
+    store.record({ level: 'info', source: 'voice', code: 'voice.session_started' });
+    timers.shift()();
+    assert.equal(fs.statSync(expected).mode & 0o777, 0o600);
+  });
+  assert.equal(defaultServerLogPath(), repoDefault);
 });

@@ -8,19 +8,25 @@
  */
 
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { writeJsonFileAtomic } from '../server/atomicJsonFile.mjs';
+import { runtimeCacheDir } from '../server/runtimeRoot.mjs';
 import { addJudgeUsage, addUsage, emptyLedger, localDayKey, normalizeLedger } from './voiceUsageCore.mjs';
 
-/** Default location: `<repo>/.gev-cache/voice-usage.json` (gitignored). */
-export const DEFAULT_VOICE_USAGE_PATH = fileURLToPath(
-  new URL('../../.gev-cache/voice-usage.json', import.meta.url),
-);
+/**
+ * Default location: `<cwd>/.gev-cache/voice-usage.json` (gitignored), resolved
+ * when called so a later `process.chdir` into the app root is honored.
+ * @param {{cwd?: string}} [options]
+ * @returns {string}
+ */
+export function defaultVoiceUsagePath({ cwd = process.cwd() } = {}) {
+  return path.join(runtimeCacheDir({ cwd }), 'voice-usage.json');
+}
 
 /**
  * @param {{filePath?: string, fileSystem?: typeof fs, now?: () => Date}} [options]
  */
-export function createVoiceUsageStore({ filePath = DEFAULT_VOICE_USAGE_PATH, fileSystem = fs, now = () => new Date() } = {}) {
+export function createVoiceUsageStore({ filePath = defaultVoiceUsagePath(), fileSystem = fs, now = () => new Date() } = {}) {
   function read() {
     let text;
     try {

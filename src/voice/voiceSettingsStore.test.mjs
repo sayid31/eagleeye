@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createVoiceSettingsStore } from './voiceSettingsStore.mjs';
+import { createVoiceSettingsStore, defaultVoiceSettingsPath } from './voiceSettingsStore.mjs';
 import { defaultVoiceSettings, validateVoiceSettings } from './voiceSettingsCore.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gev-vs-'));
@@ -44,4 +44,32 @@ test('refuses to write through a symlink', () => {
   const store = createVoiceSettingsStore({ filePath: link });
   assert.throws(() => store.write(defaultVoiceSettings()), /symlink/);
   assert.equal(fs.readFileSync(target, 'utf8'), '{}');
+});
+
+/** Run `fn(dir)` with cwd set to a fresh temp dir; restore cwd and remove the dir after. */
+function inTempCwd(fn) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gev-cwd-')));
+  const previous = process.cwd();
+  try {
+    process.chdir(dir);
+    return fn(dir);
+  } finally {
+    process.chdir(previous);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('default path follows the cwd at creation time, not the module location', () => {
+  const repoDefault = defaultVoiceSettingsPath();
+  assert.equal(repoDefault, path.join(process.cwd(), '.gev-cache', 'voice-settings.json'));
+  inTempCwd((dir) => {
+    const expected = path.join(dir, '.gev-cache', 'voice-settings.json');
+    assert.equal(defaultVoiceSettingsPath(), expected);
+    const store = createVoiceSettingsStore();
+    assert.equal(store.filePath, expected);
+    store.write(defaultVoiceSettings());
+    assert.equal(fs.statSync(expected).mode & 0o777, 0o600);
+    assert.deepEqual(store.read().settings, defaultVoiceSettings());
+  });
+  assert.equal(defaultVoiceSettingsPath(), repoDefault);
 });

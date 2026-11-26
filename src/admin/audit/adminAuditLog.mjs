@@ -16,10 +16,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { runtimeCacheDir } from '../../server/runtimeRoot.mjs';
 
-/** Default location: `<repo>/.gev-cache/admin-audit.jsonl` (gitignored). */
-export const DEFAULT_ADMIN_AUDIT_PATH = fileURLToPath(new URL('../../../.gev-cache/admin-audit.jsonl', import.meta.url));
+/**
+ * Default location: `<cwd>/.gev-cache/admin-audit.jsonl` (gitignored), resolved
+ * when called so a later `process.chdir` into the app root is honored.
+ * @param {{cwd?: string}} [options]
+ * @returns {string}
+ */
+export function defaultAdminAuditPath({ cwd = process.cwd() } = {}) {
+  return path.join(runtimeCacheDir({ cwd }), 'admin-audit.jsonl');
+}
 /** Lines kept; older lines are dropped when the file grows past twice this. */
 export const AUDIT_MAX_LINES = 2000;
 
@@ -72,7 +79,7 @@ export function sanitizeAuditEntry(input, at) {
  *   entry (the Server Log mirrors audit events until the Audit Log page exists).
  */
 export function createAdminAuditLog({
-  filePath = DEFAULT_ADMIN_AUDIT_PATH, fileSystem = fs, now = () => new Date(), maxLines = AUDIT_MAX_LINES, onRecord,
+  filePath = defaultAdminAuditPath(), fileSystem = fs, now = () => new Date(), maxLines = AUDIT_MAX_LINES, onRecord,
 } = {}) {
   function trim() {
     const lines = fileSystem.readFileSync(filePath, 'utf8').split('\n').filter(Boolean);
