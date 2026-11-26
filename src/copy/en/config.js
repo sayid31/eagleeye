@@ -83,6 +83,10 @@ export const PROVIDERS_COPY = Object.freeze({
     title: 'Server is restarting',
     description: 'The server restarts so every feature uses the latest keys. This page reloads itself; wait a few seconds.',
   },
+  applied: {
+    title: 'Keys applied',
+    description: 'The server uses the latest keys now, without a restart. Reload any open map tab to pick up a changed Cesium ion token.',
+  },
   columns: { provider: 'Provider', status: 'Key status', test: 'Last connection test', actions: 'Actions' },
   status: { set: 'Key set', unset: 'Not set', rejected: 'Rejected' },
   tier: { metered: 'Paid account', free: 'Free' },

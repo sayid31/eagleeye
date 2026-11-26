@@ -122,6 +122,26 @@ export function buildKeyUpdate(key, values) {
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, updates };
 }
 
+/**
+ * What a successful save did, from the PUT reply. `restarting` unless the server says `restarting: false` (an older
+ * server that omits the flag always restarted); `applied` = the standalone server put the keys live without a restart.
+ * @param {{restarting?: boolean}} reply
+ * @returns {'restarting' | 'applied'}
+ */
+export const keySaveOutcome = (reply) => (reply?.restarting !== false ? 'restarting' : 'applied');
+
+/**
+ * Banner of a save outcome (null before any save). A restart keeps the controls off until the page reloads; applied
+ * keys leave them on.
+ * @param {'restarting' | 'applied' | null} outcome
+ * @returns {{id: 'restarting' | 'applied', title: string, description: string, busy: boolean} | null}
+ */
+export function keySaveNotice(outcome) {
+  if (outcome !== 'restarting' && outcome !== 'applied') return null;
+  const copy = COPY[outcome];
+  return { id: outcome, title: copy.title, description: copy.description, busy: outcome === 'restarting' };
+}
+
 /** PUT body that removes every variable of one provider. */
 export function buildKeyRemoval(key) {
   return Object.fromEntries(key.envVars.map((name) => [name, null]));

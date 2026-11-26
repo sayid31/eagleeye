@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildKeyRemoval, buildKeyUpdate, describeTestResult, fieldLabel, isEditable, keyOwner, keyStatus, providerRows, providersSummary,
+  buildKeyRemoval, buildKeyUpdate, describeTestResult, fieldLabel, isEditable, keyOwner, keySaveNotice, keySaveOutcome, keyStatus,
+  providerRows, providersSummary,
 } from './providerKeysView.js';
 
 const openai = { id: 'openai', title: 'OPENAI', envVars: ['OPENAI_API_KEY'], set: true, managed: 'file', tier: 'metered' };
@@ -79,4 +80,23 @@ test('test results read as words with a tone; the AIS hint only joins "tidak ter
   assert.doesNotMatch(describeTestResult({ result: 'unreachable' }, 'openai').text, /Vessels layer/);
   assert.equal(describeTestResult({ result: 'weird' }, 'x').label, 'Unknown');
   assert.doesNotMatch(describeTestResult({ result: 'rejected', httpStatus: 401, message: 'HTTP 401' }, 'x').text, /401/, 'no raw status');
+});
+
+test('save outcome: restarting unless the server says restarting false (standalone soft restart)', () => {
+  assert.equal(keySaveOutcome({ restarting: true }), 'restarting');
+  assert.equal(keySaveOutcome({}), 'restarting', 'a reply without the flag (older server) still means a restart');
+  assert.equal(keySaveOutcome({ restarting: false }), 'applied');
+});
+
+test('save notice: a restart keeps controls busy, applied keys leave them on, nothing before a save', () => {
+  const restarting = keySaveNotice('restarting');
+  assert.equal(restarting.title, 'Server is restarting');
+  assert.equal(restarting.busy, true);
+  const applied = keySaveNotice('applied');
+  assert.equal(applied.id, 'applied');
+  assert.equal(applied.title, 'Keys applied');
+  assert.equal(applied.busy, false);
+  assert.match(applied.description, /without a restart/);
+  assert.equal(keySaveNotice(null), null);
+  assert.equal(keySaveNotice('other'), null);
 });

@@ -1,13 +1,13 @@
 // src/admin/config/OpenAiKeyCard.jsx
 /**
  * The OpenAI key, managed in place on AI Provider: status, the visible Test connection button and the same side sheet as API Keys (set, replace,
- * test, delete). Key values are never shown. Saving restarts the server, so the buttons stay off afterwards.
+ * test, delete). Key values are never shown. When saving restarts the server the buttons stay off afterwards; keys applied
+ * live (standalone server) leave them on.
  */
 import { useState } from 'react';
-import { RotateCw } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AI_PROVIDER_COPY as T, PROVIDERS_COPY } from '@/copy/en/config';
 import { SettingsCard } from './GeneralSections.jsx';
+import { KeySaveNotice } from './KeySaveNotice.jsx';
 import { KeySheet } from './KeySheet.jsx';
 import { KeyStatusBadge, ProviderActions, TestCell } from './ProviderCells.jsx';
 import { AI_PROVIDER_PAGE_OWNER, providerRows } from './providerKeysView.js';
@@ -21,13 +21,7 @@ export function OpenAiKeyCard({ keys }) {
   return (
     <>
       <SettingsCard title={T.keyCard.title} description={T.keyCard.description}>
-        {keys.restarting ? (
-          <Alert role="status">
-            <RotateCw aria-hidden="true" />
-            <AlertTitle>{P.restarting.title}</AlertTitle>
-            <AlertDescription>{P.restarting.description}</AlertDescription>
-          </Alert>
-        ) : null}
+        <KeySaveNotice outcome={keys.saveOutcome} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <KeyStatusBadge status={row.status} />

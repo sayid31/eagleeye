@@ -45,7 +45,7 @@ test('provider table: caption, scoped headers, status words, a Test connection p
 
 test('OpenAI key card (AI Provider): status, a visible Test connection and a labelled Change key / Add key button in place, no link out', async () => {
   const { OpenAiKeyCard } = await load('OpenAiKeyCard');
-  const keys = (payload, extra = {}) => ({ payload, tests: {}, restarting: false, applySaved: noop, recordTest: noop, runTest: noop, testing: {}, ...extra });
+  const keys = (payload, extra = {}) => ({ payload, tests: {}, restarting: false, saveOutcome: null, applySaved: noop, recordTest: noop, runTest: noop, testing: {}, ...extra });
   const html = render(h(OpenAiKeyCard, { keys: keys(PAYLOAD) }));
   assert.match(html, /<h2[^>]*>OpenAI key<\/h2>|OpenAI key/);
   assert.match(html, /Key set/);
@@ -63,9 +63,14 @@ test('OpenAI key card (AI Provider): status, a visible Test connection and a lab
   const missing = render(h(OpenAiKeyCard, { keys: keys(unset) }));
   assert.match(missing, /aria-label="Add key for OpenAI"/);
   assert.match(missing, /There is no OpenAI key yet/);
-  const restarting = render(h(OpenAiKeyCard, { keys: keys(PAYLOAD, { restarting: true }) }));
-  assert.match(restarting, /Server is restarting/);
+  const restarting = render(h(OpenAiKeyCard, { keys: keys(PAYLOAD, { restarting: true, saveOutcome: 'restarting' }) }));
+  assert.match(restarting, /role="status"[\s\S]*lucide-rotate-cw[\s\S]*Server is restarting/, 'icon + words');
   assert.match(restarting, /aria-label="Change key for OpenAI"[^>]*disabled=""/);
+  const applied = render(h(OpenAiKeyCard, { keys: keys(PAYLOAD, { saveOutcome: 'applied' }) }));
+  assert.match(applied, /role="status"[\s\S]*lucide-circle-check[\s\S]*Keys applied/, 'icon + words');
+  assert.doesNotMatch(applied, /Server is restarting/);
+  assert.doesNotMatch(applied, /aria-label="Change key for OpenAI"[^>]*disabled=""/, 'controls stay on when no restart happens');
+  assert.doesNotMatch(html, /Server is restarting|Keys applied/, 'no banner before a save');
   assert.equal(render(h(OpenAiKeyCard, { keys: keys(null) })), '', 'nothing until the key list has loaded');
 });
 

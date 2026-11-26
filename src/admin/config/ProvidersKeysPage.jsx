@@ -3,10 +3,9 @@
  * /dev → API Keys: one row per provider (key present or not, last connection test) and a sheet to set, replace, test or remove a key. Key values are never shown, only sent.
  */
 import { useState } from 'react';
-import { RotateCw } from 'lucide-react';
 import { PageHeader } from '@/components/app/PageHeader.jsx';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PROVIDERS_COPY as T } from '@/copy/en/config';
+import { KeySaveNotice } from './KeySaveNotice.jsx';
 import { KeySheet } from './KeySheet.jsx';
 import { ProviderTable } from './ProviderTable.jsx';
 import { providerRows, providersSummary } from './providerKeysView.js';
@@ -22,13 +21,7 @@ export function ProvidersKeysPage() {
   return (
     <>
       <PageHeader title={T.title} description={keys.payload ? providersSummary(keys.payload) : T.keysDescription} />
-      {keys.restarting ? (
-        <Alert className="mb-4" role="status">
-          <RotateCw aria-hidden="true" />
-          <AlertTitle>{T.restarting.title}</AlertTitle>
-          <AlertDescription>{T.restarting.description}</AlertDescription>
-        </Alert>
-      ) : null}
+      <KeySaveNotice outcome={keys.saveOutcome} className="mb-4" />
       <ProviderTable rows={rows} loading={keys.loading} error={keys.payload ? null : keys.error} onRetry={keys.reload} busy={keys.restarting} onOpen={setOpenId} onTest={keys.runTest} testing={keys.testing} />
       <KeySheet row={sheetRow} onOpenChange={(open) => { if (!open) setOpenId(null); }} onSaved={keys.applySaved} onTested={keys.recordTest} />
     </>
