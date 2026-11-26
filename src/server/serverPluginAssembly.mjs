@@ -60,10 +60,12 @@ import { systemHealthPlugin } from '../admin/health/systemHealthPlugin.mjs';
  * @param {import('../config/bootProvenance.mjs').BootProvenance} options.provenance From `captureBootProvenance`.
  * @param {Record<string, string|undefined>} [options.env=process.env] Live env the login guard and key store read.
  * @param {boolean} [options.includeAdminKeys=true] Mount /api/admin/keys (the binary's `GEV_ADMIN_KEYS=0` turns it off).
+ * @param {(server: object) => boolean} [options.adminKeysRestart] Passed to `adminKeysPlugin` as `restart`
+ *   only when given; without it Vite keeps `server.restart` and a shim without one gets the soft restart.
  * @returns {object[]} Vite-shaped plugin objects.
  */
 export function createServerPlugins({
-  rootDir, appVersion, provenance, env = process.env, includeAdminKeys = true,
+  rootDir, appVersion, provenance, env = process.env, includeAdminKeys = true, adminKeysRestart,
 } = {}) {
   if (typeof rootDir !== 'string' || rootDir === '') {
     throw new TypeError('createServerPlugins: rootDir must be a non-empty path');
@@ -118,7 +120,12 @@ export function createServerPlugins({
     nominatimSearchProxy(),
     // Provider keys are managed only from /admin → API Keys.
     ...(includeAdminKeys
-      ? [adminKeysPlugin({ store: providerKeyStore, audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence })]
+      ? [adminKeysPlugin({
+        store: providerKeyStore,
+        audit: adminAudit,
+        aisFeedEvidence: aisStreamKeyEvidence,
+        ...(adminKeysRestart ? { restart: adminKeysRestart } : {}),
+      })]
       : []),
     systemHealthPlugin({ keyStore: providerKeyStore, audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence, appVersion }),
   ];
@@ -134,11 +141,11 @@ export function createServerPlugins({
  *   still mount. Hooks run in list order and are awaited, as Vite does.
  * - A function a hook returns is a post hook; all of them run after every
  *   plugin is installed, in the same order.
- * - `apply` is ignored. The standalone server is neither `vite dev` nor
- *   `vite preview`, so Vite's command filter has no meaning there; the only
- *   plugin that sets it (adminKeys: dev server only, because it needs
- *   `server.restart()`) is included or left out by `createServerPlugins`'s
- *   `includeAdminKeys`, and the shim supplies `restart`.
+ * - `apply` is ignored, so adminKeys (whose `apply` keeps it to `vite dev`)
+ *   is installed too. The standalone server is neither `vite dev` nor
+ *   `vite preview`, so Vite's command filter has no meaning there; whether
+ *   adminKeys is mounted is decided by `createServerPlugins`'s
+ *   `includeAdminKeys`, and without `server.restart` it soft-restarts.
  * - Plugins with neither hook (none today) are skipped.
  *
  * @param {object} server Shim with `middlewares.use`, `httpServer`, `config` and `restart`.
