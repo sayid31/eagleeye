@@ -139,8 +139,9 @@ export function createProviderKeyStore({
 
   /**
    * Validate and persist `{ENV_VAR: value | null}` (null = remove), then make
-   * the values live on `env` for the server-side proxies. The caller restarts
-   * the dev server so the client-exposed defines re-inject.
+   * the values live on `env` for the server-side proxies. Under Vite the caller
+   * restarts the dev server so the client-exposed defines re-inject; the
+   * standalone server needs no restart (`softKeysRestart`).
    *
    * @param {unknown} body Parsed JSON request body.
    * @returns {{ok: true, saved: string[], removed: string[]} | {ok: false, httpStatus: number, error: string}}
@@ -184,6 +185,7 @@ export function createProviderKeyStore({
  * One deliberate dev-server restart, after the response has flushed. Vite's
  * own .env watcher may fire too; a second queued restart is harmless.
  * @param {{restart: () => Promise<void>}} server
+ * @returns {true} A restart was scheduled.
  */
 export function scheduleDevServerRestart(server, delayMs = 250) {
   setTimeout(() => {
@@ -191,4 +193,15 @@ export function scheduleDevServerRestart(server, delayMs = 250) {
       console.warn('[KeySetup] Dev-server restart failed:', error?.message || error);
     });
   }, delayMs);
+  return true;
+}
+
+/**
+ * The standalone server's "restart": nothing restarts. `applyUpdates` has already
+ * put the values on `process.env`, the proxies read it per request and the page
+ * shell injects the browser-exposed token per request, so the keys are in use now.
+ * @returns {false} No restart happened.
+ */
+export function softKeysRestart() {
+  return false;
 }

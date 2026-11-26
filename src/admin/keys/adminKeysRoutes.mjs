@@ -5,8 +5,10 @@
  *  - GET  /api/admin/keys       → registry + presence + source ('file' editable,
  *    'external' read-only) + which store this launch writes + test notes.
  *  - PUT  /api/admin/keys       → {ENV_VAR: value|null} (null = remove), same
- *    validation and external-key protection (`providerKeyStore.mjs`); then the dev server
- *    restarts so browser-exposed keys re-inject (the page reloads itself).
+ *    validation and external-key protection (`providerKeyStore.mjs`); the reply's
+ *    `restarting` says whether the injected restart ran: true under Vite (the dev
+ *    server restarts so browser-exposed keys re-inject; the page reloads itself),
+ *    false for the standalone server's soft restart (keys are live already).
  *  - POST /api/admin/keys/test  → {id} → connection test with the key the
  *    server holds (`keyConnectionTests.mjs`).
  *
@@ -20,7 +22,7 @@ import { KEY_SETUP_KEYS } from '../../keySetupCore.mjs';
 import { requireActor } from '../../auth/requireActor.mjs';
 import { readSmallBody, respondNoStore, summarize } from './keyHttp.mjs';
 import { KEY_TEST_NOTES, testProviderKey } from './keyConnectionTests.mjs';
-import { scheduleDevServerRestart } from './providerKeyStore.mjs';
+import { scheduleDevServerRestart, softKeysRestart } from './providerKeyStore.mjs';
 import { logServerEvent } from '../log/serverLogStore.mjs';
 import { registerApiRoute } from '../../auth/apiRouteRegistry.mjs';
 
@@ -57,7 +59,7 @@ const statusPayload = (store) => ({ ...store.status(), testNotes: KEY_TEST_NOTES
  * @param {import('connect').Server} middlewares
  * @param {object} deps
  * @param {ReturnType<import('./providerKeyStore.mjs').createProviderKeyStore>} deps.store
- * @param {() => void} deps.restart
+ * @param {() => boolean} deps.restart Called after a successful save; true = a restart was scheduled.
  * @param {{record: (entry: object) => boolean}} deps.audit
  * @param {(req: any) => {ok: boolean, status?: number, error?: string}} [deps.guard]
  * @param {(entry: object) => Promise<object>} [deps.testKey]
@@ -93,25 +95,35 @@ export function installAdminKeysRoutes(middlewares, {
     const result = store.applyUpdates(body.value);
     audit.record({ event: result.ok ? 'keys.changed' : 'keys.change_failed', source: 'admin', actor: admitted.actorId, ...summarize(result) });
     if (!result.ok) return respondNoStore(res, result.httpStatus, { error: result.error });
-    respondNoStore(res, 200, { ok: true, saved: result.saved, removed: result.removed, status: statusPayload(store), restarting: true });
-    return restart();
+    // Ask first so the reply says what actually happens; a real restart is
+    // deferred (scheduleDevServerRestart), so the response still flushes first.
+    const restarting = restart() === true;
+    return respondNoStore(res, 200, { ok: true, saved: result.saved, removed: result.removed, status: statusPayload(store), restarting });
   });
 }
 
 /**
- * Vite plugin wrapper. Dev server only: the store and restart exist only under `vite dev`.
+ * Server plugin wrapper. Under Vite, `apply` keeps it to `vite dev` (not preview) and
+ * saving restarts the dev server. A standalone host calls `configureServer` with a shim
+ * that needs only `middlewares` (and optionally `restart`); pass `restart: softKeysRestart`
+ * there, or omit both and the soft restart is the default.
  * `aisFeedEvidence` lets the AISStream test read the running vessel feed
  * instead of opening a second connection on the same key.
+ *
+ * @param {object} options
+ * @param {(server: object) => boolean} [options.restart] Returns whether a restart happened.
  */
-export function adminKeysPlugin({ store, audit, aisFeedEvidence }) {
+export function adminKeysPlugin({ store, audit, aisFeedEvidence, restart }) {
   return {
     name: 'gev-admin-keys',
     apply: (_config, { command, isPreview }) => command === 'serve' && !isPreview,
     configureServer(server) {
+      const restartFor = restart
+        ?? (typeof server.restart === 'function' ? scheduleDevServerRestart : softKeysRestart);
       installAdminKeysRoutes(server.middlewares, {
         store,
         audit,
-        restart: () => scheduleDevServerRestart(server),
+        restart: () => restartFor(server),
         testKey: (entry) => testProviderKey(entry, { aisFeedEvidence }),
       });
     },

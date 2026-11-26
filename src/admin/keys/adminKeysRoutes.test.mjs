@@ -35,13 +35,13 @@ function request(handler, { method = 'GET', url = '/', body, headers = {}, remot
   });
 }
 
-function adminSetup({ guard = () => ({ ok: true, actorId: 'user-super-1' }), testKey } = {}) {
+function adminSetup({ guard = () => ({ ok: true, actorId: 'user-super-1' }), testKey, restarted = true } = {}) {
   const { store, env, envPath } = makeStore();
   const audit = { entries: [], record(e) { this.entries.push(e); return true; } };
   let restarts = 0;
   let handler;
   installAdminKeysRoutes({ use: (_p, h) => { handler = h; } }, {
-    store, audit, guard, restart: () => { restarts += 1; }, ...(testKey ? { testKey } : {}),
+    store, audit, guard, restart: () => { restarts += 1; return restarted; }, ...(testKey ? { testKey } : {}),
   });
   return { call: (opts) => request(handler, opts), store, env, envPath, audit, restarts: () => restarts };
 }
@@ -76,6 +76,42 @@ test('admin keys: PUT saves, restarts once, audits names only, echoes no value',
   assert.equal(restarts(), 1);
   assert.deepEqual(audit.entries, [{ event: 'keys.changed', source: 'admin', actor: 'user-super-1', saved: ['OPENAI_API_KEY'], removed: [] }]);
   assert.ok(!JSON.stringify(audit.entries).includes(FAKE));
+});
+
+test('admin keys: a soft restart (standalone server) reports restarting false and the key is live', async () => {
+  const { call, env, restarts } = adminSetup({ restarted: false });
+  const saved = await call({ method: 'PUT', body: { OPENAI_API_KEY: FAKE } });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.json.restarting, false);
+  assert.equal(env.OPENAI_API_KEY, FAKE, 'applied to the live environment without a restart');
+  const removed = await call({ method: 'PUT', body: { OPENAI_API_KEY: null } });
+  assert.deepEqual(removed.json.removed, ['OPENAI_API_KEY']);
+  assert.equal(removed.json.restarting, false);
+  assert.equal(env.OPENAI_API_KEY, '');
+  assert.equal(restarts(), 2, 'the injected restart is still asked once per save');
+});
+
+test('admin keys plugin: Vite server restarts (true), a shim without restart gets the soft restart (false)', async () => {
+  const { adminKeysPlugin } = await import('./adminKeysRoutes.mjs');
+  const { store } = makeStore();
+  const audit = { record: () => true };
+  const mount = (server, options = {}) => {
+    let handler;
+    adminKeysPlugin({ store, audit, ...options }).configureServer({ ...server, middlewares: { use: (_p, h) => { handler = h; } } });
+    return handler;
+  };
+  const viteRestarts = [];
+  const vite = mount({ restart: async () => { viteRestarts.push('restart'); } });
+  // The default guard reads req.gevActor (set by the login guard); a super_admin is admitted.
+  const asSuper = (handler) => (req, res) => { req.gevActor = { user: { id: 'user-super-1' }, role: 'super_admin' }; return handler(req, res); };
+  const put = (handler) => request(asSuper(handler), { method: 'PUT', body: { OPENAI_API_KEY: FAKE } });
+  assert.equal((await put(vite)).json.restarting, true);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(viteRestarts, ['restart'], 'the Vite restart is scheduled once after the reply');
+  assert.equal((await put(mount({}))).json.restarting, false, 'shim with middlewares only → soft restart');
+  let explicit = 0;
+  assert.equal((await put(mount({ restart: async () => { throw new Error('must not run'); } }, { restart: () => { explicit += 1; return false; } }))).json.restarting, false);
+  assert.equal(explicit, 1, 'an explicit restart option wins over server.restart');
 });
 
 test('admin keys: invalid bodies are refused without a restart and audited as failures', async () => {
