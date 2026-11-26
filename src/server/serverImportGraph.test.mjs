@@ -28,6 +28,7 @@ const VITE_CONFIG = path.join(REPO_ROOT, 'vite.config.js');
 // Keep in sync with vite.config.js — the classification test below fails when
 // vite.config.js imports a src/ module that is in neither list.
 const SERVER_ENTRY_MODULES = [
+  'src/server/serverPluginAssembly.mjs',
   'src/config/dotenvPrecedence.mjs',
   'src/data/overpassProxy.mjs',
   'src/data/celestrakProxy.mjs',
