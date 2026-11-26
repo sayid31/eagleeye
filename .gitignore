@@ -1,5 +1,7 @@
 node_modules
 dist
+# Single-file binaries + their staged client build (bun run build:binary).
+/dist-bin/
 .env
 .env.*
 !.env.example
