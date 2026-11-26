@@ -23,13 +23,16 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const VITE_CONFIG = path.join(REPO_ROOT, 'vite.config.js');
 
-// Server modules vite.config.js imports for its server plugins (and the
-// helpers it calls to build them): the entry points of the standalone server.
-// Keep in sync with vite.config.js — the classification test below fails when
+// Server modules: serverPluginAssembly.mjs (every server plugin the standalone
+// server mounts), the config helpers vite.config.js and the binary share, and
+// the plugin modules themselves (also reachable through the assembly; listed
+// so each stays an explicit entry). The classification test below fails when
 // vite.config.js imports a src/ module that is in neither list.
 const SERVER_ENTRY_MODULES = [
   'src/server/serverPluginAssembly.mjs',
   'src/config/dotenvPrecedence.mjs',
+  'src/config/bootProvenance.mjs',
+  'src/config/clientEnv.mjs',
   'src/data/overpassProxy.mjs',
   'src/data/celestrakProxy.mjs',
   'src/data/tomtomProxy.mjs',
@@ -160,7 +163,7 @@ test('every src/ module vite.config.js imports is classified as server entry or 
     .filter((specifier) => specifier.startsWith('./src/'))
     .map((specifier) => specifier.slice(2));
   const classified = new Set([...SERVER_ENTRY_MODULES, ...BUILD_ONLY_MODULES]);
-  assert.ok(imported.length >= SERVER_ENTRY_MODULES.length, 'vite.config.js imports were not found');
+  assert.ok(imported.includes('src/server/serverPluginAssembly.mjs'), 'vite.config.js imports were not found');
   assert.deepEqual(imported.filter((file) => !classified.has(file)), []);
 });
 

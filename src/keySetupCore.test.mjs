@@ -19,11 +19,14 @@ test('the boot provenance snapshot survives in-process Vite config re-evaluation
   // panel save has already set its values live on process.env. A recomputed
   // snapshot would classify the panel's own keys as external (read-only) until
   // a full process relaunch, so the first evaluation's snapshot must win.
-  const source = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
-  assert.match(
-    source,
-    /const PROVIDER_ENV_AT_BOOT = globalThis\.__GEV_PROVIDER_ENV_AT_BOOT \?\?= Object\.freeze\(/,
-  );
+  // The memo lives in src/config/bootProvenance.mjs, and vite.config.js must
+  // capture it at module load, before its config factory loads dotenv files.
+  const memo = readFileSync(new URL('./config/bootProvenance.mjs', import.meta.url), 'utf8');
+  assert.match(memo, /globalThis\.__GEV_PROVIDER_ENV_AT_BOOT \?\?= Object\.freeze\(/);
+  const config = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
+  const capture = config.search(/^const BOOT_PROVENANCE = captureBootProvenance\(process\.env\);$/m);
+  assert.ok(capture > 0, 'vite.config.js captures the boot provenance at the top level');
+  assert.ok(capture < config.indexOf('loadCheckoutEnv({'), 'the capture runs before the dotenv files are loaded');
 });
 
 test('external ownership uses boot provenance even when store and shell values match', () => {

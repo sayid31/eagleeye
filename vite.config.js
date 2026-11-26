@@ -1,260 +1,86 @@
 /**
  * Vite configuration for EagleEye View — a cinematic geospatial app.
  *
- * Assembles the dev/preview-server proxy plugins that bypass CORS and add
- * caching/auth for upstream APIs, plus the `import.meta.env.*` defines the
- * client bundle needs (the Cesium ion token, and only a BOOLEAN for whether a
- * server-side Google key exists — the Google key itself never ships). Each
- * proxy is a self-contained Vite plugin factory imported from its own
- * module (see the `plugins:` array in `defineConfig()` below for the
- * exact registration order) rather than defined inline here:
+ * Wires three shared modules into Vite:
  *
- *   - src/data/celestrakProxy.mjs, tomtomProxy.mjs, firmsProxy.mjs,
- *     adsbdbProxy.mjs, gbfsProxy.mjs — isolated single-upstream proxies.
- *   - src/data/openSkyProxy.mjs, adsbLolProxy.mjs, trackBackfillProxies.mjs
- *     — aircraft state vectors + track-history backfill (share one OAuth2
- *     token via openSkyProxy.mjs's exported `getOpenSkyToken()`).
- *   - src/data/aisLiveProxy.mjs — AISStream websocket-backed live vessel
- *     positions and per-MMSI recent-path buffers.
- *   - src/data/overpassCore.mjs (shared fetch/cache machinery) +
- *     src/data/overpassDiskCache.mjs (the disk layer of that cache) +
- *     src/data/overpassProxy.mjs (`/api/overpass`) +
- *     src/data/osrmRouteProxy.mjs (`/api/route`) +
- *     src/data/militaryInstallationsProxy.mjs (bounded OSM installation
- *     context, also built on overpassCore.mjs).
- *   - src/data/regionalProxyHandlers.mjs — regional briefing + weather
- *     effects (imports rate-limit/cache helpers back from this file; see
- *     that module's header for why).
- *   - src/data/cctvProxy.mjs — traffic-camera frames, media streams, and
- *     fallback SVG (catalog assembly lives in cctvSourceCatalog.mjs,
- *     live packs in cctvOpenDataSources.mjs).
- *   - src/data/radioBrowserProxy.mjs, rocketLaunchesProxy.mjs,
- *     googlePlacesContextProxy.mjs — station directory, launch metadata,
- *     keyless place context.
- *   - src/data/googleTilesProxy.mjs (`/api/google/3dtiles/*`, path allowlist
- *     in googleTilesUpstream.mjs) + googleGeocodeProxy.mjs
- *     (`/api/google/geocode`) — Google Photorealistic 3D Tiles and Geocoding
- *     with GOOGLE_MAPS_API_KEY added server-side.
- *   - src/voice/openAiVoiceProxy.mjs — GPT-Live voice session, screenshot
- *     reader and HUD-summary proxies.
- *   - src/data/terrainHeightsPlugin.mjs (`/api/terrain/heights`) +
- *     terrainHeightsProxy.js (pure helpers) — Re:Earth ellipsoidal
- *     point-height lookups.
+ *   - src/server/serverPluginAssembly.mjs — `createServerPlugins()`, the
+ *     ordered SERVER plugins (login guard, admin routes, every upstream
+ *     proxy). The standalone binary server mounts the same list without
+ *     Vite, so read that module for the registration order and for which
+ *     module owns each `/api/*` route.
+ *   - src/config/clientEnv.mjs — `clientEnvDefines()`, the
+ *     `import.meta.env.*` defines: the Cesium ion token, and only a BOOLEAN
+ *     for whether a server-side Google key exists (the Google key itself
+ *     never ships). `GEV_CLIENT_ENV=runtime` turns the two env-derived values
+ *     into reads of `globalThis.__GEV_CLIENT_ENV__` (the binary build).
+ *   - src/config/bootProvenance.mjs — `captureBootProvenance()`, which must
+ *     run when THIS module first loads (before the dotenv files are copied
+ *     into process.env), so it is called at the top level below.
  *
- *   - src/admin/keys/ — the provider-key store behind /admin → API Keys. Its boot-time provenance snapshots stay in this file because
- *     they must be captured when THIS module first loads.
- *   - src/auth/authPlugin.mjs — the email+password login (Better Auth +
- *     SQLite): `/api/auth/*`, `/api/me`, the page route table (src/auth/pageRoutes.mjs)
- *     and the guard in front of every `/api/*` route, each registered with
- *     its gate via registerApiRoute (hence its early position).
- *
- *   - src/data/nominatimSearchProxy.mjs (`/api/nominatim/search`) —
- *     forward geocode, sharing the Nominatim queue in
- *     regionalProxyHandlers.mjs.
+ * The build-only plugins (open-in-editor block, Cesium, React, Tailwind) and
+ * the dev-server settings (host, fs.deny, framing headers) stay here.
  *
  * A handful of names are re-exported below purely so
  * `src/data/regionalProxy.test.mjs` and `src/nominatimSearchProxy.test.mjs`
- * keep working without a test-file edit; see the comment above each
- * `export { ... }` for which module now owns the real implementation.
+ * keep working without a test-file edit; each comes from the module that
+ * owns the real implementation. Server code never imports this file.
  *
  * @module vite.config
  */
 
-import fs from 'node:fs';
-
 import path from 'node:path';
-import { loadCheckoutEnv } from './src/config/dotenvPrecedence.mjs';
-import { devServerFsDeny, blockOpenInEditor } from './src/server/devServerExposure.mjs';
-
-import { overpassProxy } from './src/data/overpassProxy.mjs';
-import { celestrakProxy } from './src/data/celestrakProxy.mjs';
-
-import { tomtomProxy } from './src/data/tomtomProxy.mjs';
-
-import { firmsProxy } from './src/data/firmsProxy.mjs';
-
-import { myMapsProxy } from './src/data/myMapsProxy.mjs';
-
-import { adsbdbProxy } from './src/data/adsbdbProxy.mjs';
-
-import { gbfsProxy } from './src/data/gbfsProxy.mjs';
-
-import { rocketLaunchesProxy, LL2_CACHE_TTL_MS, launchLibraryRequestHeaders } from './src/data/rocketLaunchesProxy.mjs';
-
-import { googlePlacesContextProxy, keylessGooglePlacesResponse } from './src/data/googlePlacesContextProxy.mjs';
-
-import { googleTilesProxy } from './src/data/googleTilesProxy.mjs';
-
-import { googleGeocodeProxy } from './src/data/googleGeocodeProxy.mjs';
-
-import { cctvProxy } from './src/data/cctvProxy.mjs';
-
-import { osrmRouteProxy } from './src/data/osrmRouteProxy.mjs';
-
-import { openSkyProxy, adsbLolFallbackAnchor } from './src/data/openSkyProxy.mjs';
-
-import { adsbLolProxy } from './src/data/adsbLolProxy.mjs';
-
-import { trackBackfillProxies } from './src/data/trackBackfillProxies.mjs';
-
-import { aisLiveProxy, aisStreamKeyEvidence } from './src/data/aisLiveProxy.mjs';
-
-import {
-  militaryInstallationsProxy,
-  validMilitaryInstallationBox,
-} from './src/data/militaryInstallationsProxy.mjs';
-
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig, loadEnv } from 'vite';
-
 import cesium from 'vite-plugin-cesium';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+
+import { loadCheckoutEnv } from './src/config/dotenvPrecedence.mjs';
+import { captureBootProvenance, readAppVersion } from './src/config/bootProvenance.mjs';
+import { clientEnvDefines } from './src/config/clientEnv.mjs';
+import { devServerFsDeny, blockOpenInEditor } from './src/server/devServerExposure.mjs';
 import { skipOnReactPages } from './src/admin/adminRoute.mjs';
+import { createServerPlugins } from './src/server/serverPluginAssembly.mjs';
 
-import { authPlugin } from './src/auth/authPlugin.mjs';
-import { adminUsersPlugin } from './src/admin/users/adminUsersPlugin.mjs';
-
-import { radioBrowserProxy } from './src/data/radioBrowserProxy.mjs';
-
-import {
-  regionalBriefProxy,
-  weatherEffectsProxy,
+// Re-exported for src/data/regionalProxy.test.mjs.
+export {
   requiredFiniteQueryNumber,
   validRegionalPoint,
   regionalBriefHasAnySource,
 } from './src/data/regionalProxyHandlers.mjs';
-
-import { nominatimSearchProxy } from './src/data/nominatimSearchProxy.mjs';
-
-import { knownKeySetupEnvVars } from './src/keySetupCore.mjs';
-
-import { createProviderKeyStore } from './src/admin/keys/providerKeyStore.mjs';
-
-import { adminKeysPlugin } from './src/admin/keys/adminKeysRoutes.mjs';
-
-import { createAdminAuditLog } from './src/admin/audit/adminAuditLog.mjs';
-
-import { serverLogPlugin, serverLogWatchPlugin } from './src/admin/log/serverLogPlugin.mjs';
-
-import { systemHealthPlugin } from './src/admin/health/systemHealthPlugin.mjs';
-
-import {
+export {
   makeRateLimiter,
   clientKey,
-  readResponseTextCapped,
   readResponseJsonCapped,
+  readResponseTextCapped,
   coalesceProxyRequest,
 } from './src/server/proxyInfra.mjs';
-import { terrainHeightsProxy } from './src/data/terrainHeightsPlugin.mjs';
-
-import { openAiVoiceProxy } from './src/voice/openAiVoiceProxy.mjs';
-
+export { LL2_CACHE_TTL_MS, launchLibraryRequestHeaders } from './src/data/rocketLaunchesProxy.mjs';
+export { keylessGooglePlacesResponse } from './src/data/googlePlacesContextProxy.mjs';
+export { validMilitaryInstallationBox } from './src/data/militaryInstallationsProxy.mjs';
+export { adsbLolFallbackAnchor } from './src/data/openSkyProxy.mjs';
+// Re-exported for src/nominatimSearchProxy.test.mjs.
+export { nominatimSearchProxy } from './src/data/nominatimSearchProxy.mjs';
 
 /** Resolve __dirname for ESM context. */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Which launcher started this process, captured at MODULE LOAD — before the
- * config factory's loadEnv() copies dotenv files into process.env. Provider
- * Settings uses this to decide which credential store it owns, so it must
- * reflect the real launcher (scripts/pinokio-start.mjs sets it) and never a
- * value a project `.env` could inject.
+ * Launcher + provider values captured at MODULE LOAD, before the config
+ * factory's loadEnv() copies dotenv files into process.env. Memoized per
+ * process on globalThis, so server.restart()'s in-process re-evaluation of
+ * this config cannot reclassify the panel's own keys as external.
  */
-const LAUNCHER_AT_BOOT = process.env.GEV_LAUNCHER;
-
-/**
- * Provider values present before Vite loads the checkout's dotenv files.
- * Memoized on globalThis: a panel save sets its values live on process.env and
- * then calls server.restart(), which re-evaluates this config IN-PROCESS.
- * Recomputing the snapshot there would classify the panel's own keys as
- * external (read-only) until the whole process is relaunched.
- */
-const PROVIDER_ENV_AT_BOOT = globalThis.__GEV_PROVIDER_ENV_AT_BOOT ??= Object.freeze(Object.fromEntries(
-  [...knownKeySetupEnvVars()].map((name) => [name, String(process.env[name] ?? '').trim()]),
-));
-
-/**
- * `dev-fresh.sh` resolves dotenv and Keychain values before it starts Vite, so
- * it supplies an explicit names-only provenance marker for values inherited
- * from its parent shell. Plain Vite launches use the raw boot snapshot above;
- * Pinokio deliberately treats its app-scoped ENVIRONMENT as authoritative.
- */
-const DEV_FRESH_EXTERNAL_KEYS_AT_BOOT = new Set(
-  String(process.env.GEV_KEY_SETUP_EXTERNAL_KEYS ?? '')
-    .split(',')
-    .map((name) => name.trim())
-    .filter((name) => knownKeySetupEnvVars().has(name)),
-);
+const BOOT_PROVENANCE = captureBootProvenance(process.env);
 
 /** package.json version, for the browser Server Log entries. */
-const APP_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
-
-/** Owner audit trail, shown on /admin → Audit Log (names and codes only, never values). */
-const adminAudit = createAdminAuditLog();
-
-/**
- * The provider-key store behind /admin → API Keys
- * (src/admin/keys/providerKeyStore.mjs). It is handed the BOOT snapshots
- * above so a restart's re-evaluation cannot reclassify keys.
- */
-const providerKeyStore = createProviderKeyStore({
-  rootDir: __dirname,
-  launcherAtBoot: LAUNCHER_AT_BOOT,
-  providerEnvAtBoot: PROVIDER_ENV_AT_BOOT,
-  devFreshExternalAtBoot: DEV_FRESH_EXTERNAL_KEYS_AT_BOOT,
-});
-
-
-// ---------------------------------------------------------------------------
-// Regional cockpit briefing proxy + weather effects proxy
-// ---------------------------------------------------------------------------
-// Moved to src/data/regionalProxyHandlers.mjs — a mechanical relocation, not
-// a redesign (see that file's header). `requiredFiniteQueryNumber` and
-// `validRegionalPoint` are re-exported here because
-// src/data/regionalProxy.test.mjs imports them directly from this module.
-export { requiredFiniteQueryNumber, validRegionalPoint, regionalBriefHasAnySource };
-
-// `makeRateLimiter`, `clientKey`, `readResponseJsonCapped`,
-// `readResponseTextCapped`, and `coalesceProxyRequest` now live in
-// src/server/proxyInfra.mjs (generic proxy infra, imported above) —
-// re-exported here because src/data/regionalProxy.test.mjs imports them
-// directly from this module. Server code imports them from proxyInfra.mjs.
-export { makeRateLimiter, clientKey, readResponseJsonCapped, readResponseTextCapped, coalesceProxyRequest };
-
-// `LL2_CACHE_TTL_MS` and `launchLibraryRequestHeaders` now live in
-// src/data/rocketLaunchesProxy.mjs (imported above) — re-exported here
-// because src/data/regionalProxy.test.mjs imports them directly from this
-// module.
-export { LL2_CACHE_TTL_MS, launchLibraryRequestHeaders };
-
-// `keylessGooglePlacesResponse` now lives in
-// src/data/googlePlacesContextProxy.mjs (imported above) — re-exported here
-// because src/data/regionalProxy.test.mjs imports it directly from this
-// module.
-export { keylessGooglePlacesResponse };
-
-// `validMilitaryInstallationBox` now lives in
-// src/data/militaryInstallationsProxy.mjs (imported above) — re-exported
-// here because src/data/regionalProxy.test.mjs imports it directly from
-// this module.
-export { validMilitaryInstallationBox };
-
-// `adsbLolFallbackAnchor` now lives in src/data/openSkyProxy.mjs (imported
-// above) — re-exported here because src/data/regionalProxy.test.mjs imports
-// it directly from this module.
-export { adsbLolFallbackAnchor };
-
-// `nominatimSearchProxy` now lives in src/data/nominatimSearchProxy.mjs
-// (imported above) — re-exported here because
-// src/nominatimSearchProxy.test.mjs imports it directly from this module.
-export { nominatimSearchProxy };
+const APP_VERSION = readAppVersion(__dirname);
 
 /**
  * Main Vite configuration factory.
  *
- * Loads .env files via Vite's loadEnv, registers Cesium + local proxy
+ * Loads .env files via Vite's loadEnv, registers Cesium + the shared server
  * plugins, configures the dev server host/port, and exposes the Cesium ion
  * token plus non-secret flags to the client as import.meta.env defines.
  */
@@ -273,40 +99,8 @@ export default defineConfig(({ mode }) => {
       // React is for the /admin dashboard and /login only; the map app stays plain JS.
       react({ include: /src\/(admin|login|components|lib)\/.*\.jsx$/ }),
       tailwindcss(), // processes only CSS that imports it (src/ui/app.css); the map's CSS never does
-      // First of the server plugins: its watches must see every /api response,
-      // including the login guard's 401/403.
-      serverLogWatchPlugin(),
-      // Login guard: before every page rewrite, route and proxy below.
-      authPlugin({ rootDir: __dirname }),
-      adminUsersPlugin(), // /api/admin/users, login-log, audit (account) — before serverLogPlugin's legacy audit
-      serverLogPlugin({ audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence }),
-      openSkyProxy(),
-      celestrakProxy(),
-      tomtomProxy(),
-      firmsProxy(),
-      myMapsProxy(),
-      rocketLaunchesProxy(),
-      terrainHeightsProxy(),
-      adsbdbProxy(),
-      overpassProxy(),
-      osrmRouteProxy(),
-      militaryInstallationsProxy(),
-      regionalBriefProxy(),
-      weatherEffectsProxy(),
-      cctvProxy(),
-      radioBrowserProxy(),
-      gbfsProxy(),
-      adsbLolProxy(),
-      aisLiveProxy(),
-      trackBackfillProxies(),
-      openAiVoiceProxy({ audit: adminAudit }),
-      googlePlacesContextProxy(),
-      googleTilesProxy(),
-      googleGeocodeProxy(),
-      nominatimSearchProxy(),
-      // Provider keys are managed only from /admin → API Keys (dev server only).
-      adminKeysPlugin({ store: providerKeyStore, audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence }),
-      systemHealthPlugin({ keyStore: providerKeyStore, audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence, appVersion: APP_VERSION }),
+      // Login guard, admin routes and every upstream proxy, in registration order.
+      ...createServerPlugins({ rootDir: __dirname, appVersion: APP_VERSION, provenance: BOOT_PROVENANCE }),
     ],
     server: {
       host: env.HOST || 'localhost',
@@ -331,16 +125,13 @@ export default defineConfig(({ mode }) => {
         'Content-Security-Policy': "frame-ancestors 'none'",
       },
     },
-    // Browser-visible values via import.meta.env.*. GOOGLE_MAPS_API_KEY is
-    // deliberately absent: Google 3D Tiles and Geocoding go through the
-    // /api/google/* proxies, so the browser only learns that a key exists.
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
-    define: {
-      'import.meta.env.GOOGLE_MAPS_PROXY_AVAILABLE': JSON.stringify(Boolean(String(env.GOOGLE_MAPS_API_KEY ?? '').trim())),
-      'import.meta.env.CESIUM_ION_TOKEN': JSON.stringify(env.CESIUM_ION_TOKEN),
-      // App version stamped on browser Server Log entries (to reproduce a bug).
-      'import.meta.env.GEV_APP_VERSION': JSON.stringify(APP_VERSION),
-    },
+    // Browser-visible values via import.meta.env.* (src/config/clientEnv.mjs).
+    // GOOGLE_MAPS_API_KEY is deliberately absent: Google 3D Tiles and
+    // Geocoding go through the /api/google/* proxies, so the browser only
+    // learns that a key exists. The app version is stamped on browser Server
+    // Log entries (to reproduce a bug).
+    define: clientEnvDefines(env, { runtime: process.env.GEV_CLIENT_ENV === 'runtime', appVersion: APP_VERSION }),
     build: {
       // The Cesium engine bundle is inherently large; raise the warning ceiling
       // so the build log isn't dominated by an expected chunk-size notice.

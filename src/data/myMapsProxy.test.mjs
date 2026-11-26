@@ -88,6 +88,6 @@ test('the layer URL, proxy registration and layer-state entry stay wired togethe
   const { readFileSync } = await import('node:fs');
   const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
   assert.match(read('./localLayers.js'), /url: '\/api\/mymaps\/sumbar-tsunami'/);
-  assert.match(read('../../vite.config.js'), /myMapsProxy\(\),/);
+  assert.match(read('../server/serverPluginAssembly.mjs'), /myMapsProxy\(\),/);
   assert.match(read('./layerState.js'), /id: 'local-sumbar-tsunami', token: 'k'/);
 });
