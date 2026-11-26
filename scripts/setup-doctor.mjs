@@ -75,10 +75,30 @@ export function hasRequiredDependencies(rootDir = ROOT) {
   }
 }
 
-/** Return the npm command and spawn mode required by the target platform. */
+/** Return the npm command and spawn mode required by the target platform (Pinokio install path). */
 export function npmProcessSpec(platform = process.platform) {
   const windows = platform === 'win32';
   return { command: windows ? 'npm.cmd' : 'npm', shell: windows };
+}
+
+/** Return the Bun command and spawn mode; a Windows shell resolves bun.exe and npm-installed bun.cmd alike. */
+export function bunProcessSpec(platform = process.platform) {
+  return { command: 'bun', shell: platform === 'win32' };
+}
+
+/** Probe a package manager with `--version`; `spawn` is injectable so tests need no real binary. */
+export function inspectPackageManager(name, spec, spawn = spawnSync) {
+  const result = spawn(spec.command, ['--version'], { encoding: 'utf8', shell: spec.shell });
+  return result.status === 0
+    ? { name, available: true, version: String(result.stdout || '').trim() }
+    : { name, available: false, version: null };
+}
+
+function packageManagerLine(manager) {
+  if (manager.name === 'npm') return manager.available ? `[OK] npm ${manager.version}` : '[ERROR] npm was not found';
+  return manager.available
+    ? `[OK] Bun ${manager.version} (package manager; Node stays the runtime)`
+    : '[ERROR] Bun was not found. It installs dependencies and runs the scripts (Node stays the runtime); install it from https://bun.sh';
 }
 
 /** Read one key from Vite's dotenv file ladder without depending on Vite. */
@@ -170,24 +190,21 @@ export function inspectLocalCctvPacks({ environment = process.env, rootDir = ROO
   });
 }
 
-export function inspectSetup({ includeKeychain = true, authoritativeEnvironment = false } = {}) {
+/** Diagnose the runtime, package manager (Bun by default; the Pinokio install passes 'npm'), deps and keys. */
+export function inspectSetup({ includeKeychain = true, authoritativeEnvironment = false, packageManager = 'bun' } = {}) {
   const node = classifyNodeVersion();
-  const npm = npmProcessSpec();
-  const npmResult = spawnSync(npm.command, ['--version'], {
-    encoding: 'utf8',
-    shell: npm.shell,
-  });
+  const manager = packageManager === 'npm'
+    ? inspectPackageManager('npm', npmProcessSpec())
+    : inspectPackageManager('bun', bunProcessSpec());
   const credentials = Object.fromEntries(CREDENTIALS.map((spec) => [
     spec.name,
     resolveCredential(spec, { includeKeychain, authoritativeEnvironment }),
   ]));
   const dependenciesInstalled = hasRequiredDependencies();
   return {
-    ready: node.level !== 'error' && npmResult.status === 0 && dependenciesInstalled,
+    ready: node.level !== 'error' && manager.available && dependenciesInstalled,
     node: { version: process.versions.node, ...node },
-    npm: npmResult.status === 0
-      ? { available: true, version: String(npmResult.stdout || '').trim() }
-      : { available: false, version: null },
+    packageManager: manager,
     dependenciesInstalled,
     credentials,
     capabilities: buildCapabilitySummary(credentials),
@@ -202,17 +219,18 @@ function symbol(level) {
 }
 
 export function formatSetupReport(report, { readyMessage } = {}) {
+  const manager = report.packageManager;
   const hasKeychainSource = Object.values(report.credentials || {})
     .some((credential) => credential?.source === 'macOS Keychain');
   const resolvedReadyMessage = readyMessage || (hasKeychainSource
     ? 'Ready. Run ./scripts/dev-fresh.sh, then open http://localhost:4173.'
-    : 'Ready. Run npm run dev, then open http://localhost:4173.');
+    : `Ready. Run ${manager.name} run dev, then open http://localhost:4173.`);
   const lines = [
     "EagleEye View setup doctor",
     '',
     `[${symbol(report.node.level)}] Node ${report.node.version}: ${report.node.summary}`,
-    report.npm.available ? `[OK] npm ${report.npm.version}` : '[ERROR] npm was not found',
-    report.dependenciesInstalled ? '[OK] dependencies installed' : '[WARN] dependencies missing; run npm install',
+    packageManagerLine(manager),
+    report.dependenciesInstalled ? '[OK] dependencies installed' : `[WARN] dependencies missing; run ${manager.name} install`,
     '',
     `Map:     ${report.capabilities.map}`,
     `Flights: ${report.capabilities.flights}`,

@@ -36,6 +36,8 @@ export function installPinokioDependencies() {
     // shadows Vite's dotenv ladder, so diagnosis must stop there instead of
     // claiming a dotenv-only value will reach the launched app.
     authoritativeEnvironment: true,
+    // This path still installs with `npm ci` above, so it checks npm, not Bun.
+    packageManager: 'npm',
   });
   console.log(`\n${formatSetupReport(report, {
     readyMessage: 'Ready. Return to Pinokio and choose Start.',

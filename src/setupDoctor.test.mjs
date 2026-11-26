@@ -4,12 +4,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  bunProcessSpec,
   buildCapabilitySummary,
   CREDENTIALS,
   classifyNodeVersion,
   formatSetupReport,
   hasRequiredDependencies,
   inspectLocalCctvPacks,
+  inspectPackageManager,
   isConfiguredValue,
   npmProcessSpec,
   readDoctorDotenvValue,
@@ -17,6 +19,8 @@ import {
 } from '../scripts/setup-doctor.mjs';
 
 const credential = (name) => CREDENTIALS.find((spec) => spec.name === name);
+const BUN_OK = Object.freeze({ name: 'bun', available: true, version: '1.4.4' });
+const noCredentials = () => Object.fromEntries(CREDENTIALS.map((spec) => [spec.name, { configured: false, source: null }]));
 
 test('doctor distinguishes supported, usable EOL, and unsupported Node versions', () => {
   assert.equal(classifyNodeVersion('24.14.0').level, 'ok');
@@ -62,6 +66,74 @@ test('doctor selects a Windows-safe npm process without changing Unix behavior',
   assert.deepEqual(npmProcessSpec('win32'), { command: 'npm.cmd', shell: true });
   assert.deepEqual(npmProcessSpec('darwin'), { command: 'npm', shell: false });
   assert.deepEqual(npmProcessSpec('linux'), { command: 'npm', shell: false });
+});
+
+test('doctor runs bun directly on Unix and through the shell on Windows', () => {
+  assert.deepEqual(bunProcessSpec('win32'), { command: 'bun', shell: true });
+  assert.deepEqual(bunProcessSpec('darwin'), { command: 'bun', shell: false });
+  assert.deepEqual(bunProcessSpec('linux'), { command: 'bun', shell: false });
+});
+
+test('doctor reports the Bun version when bun answers --version', () => {
+  const calls = [];
+  const spawn = (command, args, options) => {
+    calls.push({ command, args, shell: options.shell });
+    return { status: 0, stdout: '1.4.4\n' };
+  };
+  assert.deepEqual(
+    inspectPackageManager('bun', bunProcessSpec('linux'), spawn),
+    { name: 'bun', available: true, version: '1.4.4' },
+  );
+  assert.deepEqual(calls, [{ command: 'bun', args: ['--version'], shell: false }]);
+});
+
+test('doctor treats a missing bun as not ready and says how to fix it', () => {
+  // spawnSync reports ENOENT as status null plus an error, never a throw.
+  const spawn = () => ({ status: null, stdout: null, error: new Error('spawnSync bun ENOENT') });
+  const missing = inspectPackageManager('bun', bunProcessSpec('linux'), spawn);
+  assert.deepEqual(missing, { name: 'bun', available: false, version: null });
+
+  const output = formatSetupReport({
+    ready: false,
+    node: { level: 'ok', version: '26.6.0', summary: 'supported runtime' },
+    packageManager: missing,
+    dependenciesInstalled: false,
+    credentials: noCredentials(),
+    capabilities: buildCapabilitySummary({}),
+  });
+  assert.match(output, /\[ERROR\] Bun was not found/);
+  assert.match(output, /install it from https:\/\/bun\.sh/);
+  assert.match(output, /Node stays the runtime/);
+  assert.match(output, /dependencies missing; run bun install/);
+  assert.match(output, /Setup needs attention/);
+  assert.doesNotMatch(output, /npm/);
+});
+
+test('doctor names Bun as package manager and Node as runtime when both are present', () => {
+  const output = formatSetupReport({
+    ready: true,
+    node: { level: 'ok', version: '26.6.0', summary: 'supported runtime' },
+    packageManager: BUN_OK,
+    dependenciesInstalled: true,
+    credentials: noCredentials(),
+    capabilities: buildCapabilitySummary({}),
+  });
+  assert.match(output, /\[OK\] Node 26\.6\.0: supported runtime/);
+  assert.match(output, /\[OK\] Bun 1\.4\.4 \(package manager; Node stays the runtime\)/);
+  assert.match(output, /Ready\. Run bun run dev, then open/);
+});
+
+test('the Pinokio install report still checks npm, which that path installs with', () => {
+  const output = formatSetupReport({
+    ready: true,
+    node: { level: 'ok', version: '24.14.0', summary: 'supported' },
+    packageManager: { name: 'npm', available: true, version: '11.0.0' },
+    dependenciesInstalled: true,
+    credentials: noCredentials(),
+    capabilities: buildCapabilitySummary({}),
+  }, { readyMessage: 'Ready. Return to Pinokio and choose Start.' });
+  assert.match(output, /\[OK\] npm 11\.0\.0/);
+  assert.doesNotMatch(output, /Bun/);
 });
 
 test('doctor recognizes every OpenSky OAuth keychain alias used by dev-fresh', () => {
@@ -168,7 +240,7 @@ test('doctor describes the credential ladder without exposing values', () => {
   const report = formatSetupReport({
     ready: true,
     node: { version: '25.6.1', level: 'warn', summary: 'usable but EOL' },
-    npm: { available: true, version: '11.0.0' },
+    packageManager: BUN_OK,
     dependenciesInstalled: true,
     credentials,
     capabilities,
@@ -180,13 +252,13 @@ test('doctor describes the credential ladder without exposing values', () => {
   const pinokioReport = formatSetupReport({
     ready: true,
     node: { version: '24.14.0', level: 'ok', summary: 'supported' },
-    npm: { available: true, version: '11.0.0' },
+    packageManager: BUN_OK,
     dependenciesInstalled: true,
     credentials,
     capabilities,
   }, { readyMessage: 'Ready. Return to Pinokio and choose Start.' });
   assert.match(pinokioReport, /Return to Pinokio and choose Start/);
-  assert.doesNotMatch(pinokioReport, /npm run dev/);
+  assert.doesNotMatch(pinokioReport, /bun run dev/);
 });
 
 test('doctor sends Keychain-backed reports to dev-fresh and describes OpenSky as presence only', () => {
@@ -208,13 +280,13 @@ test('doctor sends Keychain-backed reports to dev-fresh and describes OpenSky as
   const output = formatSetupReport({
     ready: true,
     node: { level: 'ok', version: '24.14.0', summary: 'supported' },
-    npm: { available: true, version: '11.0.0' },
+    packageManager: BUN_OK,
     dependenciesInstalled: true,
     capabilities,
     credentials,
   });
   assert.match(output, /Run \.\/scripts\/dev-fresh\.sh/);
-  assert.doesNotMatch(output, /Run npm run dev/);
+  assert.doesNotMatch(output, /Run bun run dev/);
   assert.match(capabilities.flights, /credentials present/);
   assert.match(capabilities.flights, /runtime mode and validity not verified/);
   assert.doesNotMatch(capabilities.flights, /polling/);
@@ -235,12 +307,12 @@ test('doctor never calls a dependency-missing setup ready', () => {
   const output = formatSetupReport({
     ready: false,
     node: { level: 'ok', version: '24.14.0', summary: 'supported' },
-    npm: { available: true, version: '11.0.0' },
+    packageManager: BUN_OK,
     dependenciesInstalled: false,
     capabilities: buildCapabilitySummary(credentials),
     credentials,
   });
-  assert.match(output, /dependencies missing; run npm install/);
+  assert.match(output, /dependencies missing; run bun install/);
   assert.match(output, /Setup needs attention/);
   assert.doesNotMatch(output, /Ready\. Run/);
 });
@@ -261,7 +333,7 @@ test('doctor reports the local Indonesia CCTV pack by path and count, never its 
     const report = formatSetupReport({
       ready: true,
       node: { version: '24.14.0', level: 'ok', summary: 'supported' },
-      npm: { available: true, version: '11.0.0' },
+      packageManager: BUN_OK,
       dependenciesInstalled: true,
       credentials: Object.fromEntries(CREDENTIALS.map((spec) => [spec.name, { configured: false, source: null }])),
       capabilities: buildCapabilitySummary({}),
