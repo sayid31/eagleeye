@@ -5,8 +5,26 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Added
+
+- **Single-file binaries.** `bun run build:binary` builds one self-contained `eagleeye` executable per platform (macOS Intel, Linux x64 and
+  macOS Apple Silicon; `--target darwin-x64|linux-x64|darwin-arm64` builds just one) into `dist-bin/<target>/eagleeye`, with a
+  `SHA256SUMS` file. The map and its certificates are inside the file; keys and data stay in the `.env`, `.gev-data/` and `.gev-cache/` next to
+  it (`--root <dir>` or `GEV_HOME` points elsewhere). It listens on `127.0.0.1:4173` unless `--host`, `--port`, `HOST` or `PORT` say otherwise.
+  The build fails, naming the variable, if a configured key value would end up in the client or the binary. Steps and flags are in
+  `docs/CURRENT-STATE.md` ("Single-file binary").
+- **`bun run smoke:binary`** starts a built binary in a throwaway folder and checks the pages, sign-in, caching, compression and shutdown
+  (`--docker` runs the Linux binary in a container, `--online` adds upstream routes).
+
 ### Changed
 
+- **Saving API keys no longer restarts the server in the single-file binary.** The API Keys and AI Provider pages show "Keys applied"
+  instead of "Server is restarting"; the new keys work at once, and a changed Cesium ion token reaches the map on its next page load.
+  Under `bun run dev` the page still says "Server is restarting".
+- **`.env` files are read the same way everywhere.** The API Keys store and the binary read them with a parser that matches the dev server's (dotenv), so a
+  line such as `KEY: value`, a quoted value with a trailing comment or a Windows line ending means the same in each.
+- **CCTV cameras behind an incomplete certificate chain also load on Bun** (the binary's runtime); before, only Node trusted the bundled
+  intermediate certificates.
 - **Bun is now the package manager and script runner; Node remains the runtime.** Install with `bun install` (the lockfile is
   `bun.lock`; `package-lock.json` is gone) and run every command as `bun run …` — `bun run dev`, `bun run doctor`,
   `bun run test`, `bun run build`. The app, its scripts and its tests still run on Node 24.14+/26, so nothing changes at
