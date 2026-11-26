@@ -10,7 +10,8 @@
  * 3. `<root>/.env*` (mode `GEV_MODE`, default `production`) into process.env,
  *    real shell values winning;
  * 4. the embedded intermediate CAs, the asset source, and only then the
- *    server itself (dynamic import).
+ *    server itself (dynamic import). A compiled binary reports the version it
+ *    was built from (`binaryEmbedded.mjs`).
  *
  * Static imports are node builtins and import-safe config modules only.
  * Deployment (pm2) passes `HOST=0.0.0.0 PORT=4005` in the env.
@@ -18,13 +19,13 @@
  * @module server/binaryEntry
  */
 
-import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import packageJson from '../../package.json' with { type: 'json' };
-import { captureBootProvenance, readAppVersion } from '../config/bootProvenance.mjs';
+import { captureBootProvenance } from '../config/bootProvenance.mjs';
 import { loadDotenvFiles } from '../config/dotenvFiles.mjs';
 import { loadCheckoutEnv } from '../config/dotenvPrecedence.mjs';
+import { binaryAppVersion, createAssetSource, embeddedFiles, hasEmbeddedDist, installEmbeddedCaTrust } from './binaryEmbedded.mjs';
 import { resolveAppRoot } from './runtimeRoot.mjs';
 
 const DEFAULT_PORT = 4173;
@@ -72,43 +73,14 @@ function resolvePort(flag, env) {
   return port;
 }
 
-/** Version of the running code: the root's package.json when it has one, else the bundled one. */
-function appVersion(appRoot) {
-  try {
-    return readAppVersion(appRoot);
-  } catch (error) {
-    // No package.json in a binary's app root is the normal case; anything else is a real fault.
-    if (error?.cause?.code === 'ENOENT') return packageJson.version;
-    throw error;
-  }
-}
-
-/** Embedded blobs (`Bun.embeddedFiles`); empty when not running as a compiled binary. */
-const embeddedFiles = () => [...(globalThis.Bun?.embeddedFiles ?? [])];
-
-/** Install the intermediate CAs embedded from `config/ca` (`ca/*.crt`); returns how many were found. */
-async function installEmbeddedCaTrust() {
-  const blobs = embeddedFiles().filter((blob) => /^ca\/[^/]+\.crt$/.test(String(blob.name)));
-  // Not compiled: cctvProxy() installs from <root>/config/ca as in dev.
-  if (blobs.length === 0) return 0;
-  const certificates = await Promise.all(blobs.map((blob) => blob.text()));
-  const { installIntermediateCaTrust } = await import('./intermediateCaTrust.mjs');
-  installIntermediateCaTrust({ certificates });
-  return blobs.length;
-}
-
-/** Embedded `dist/` when the binary carries one, else `<root>/dist` on disk. */
-async function createAssetSource(appRoot) {
-  const { embeddedAssetSource, diskAssetSource } = await import('./assetSource.mjs');
-  const embedded = embeddedFiles().some((blob) => String(blob.name).startsWith('dist/'));
-  return embedded ? embeddedAssetSource() : diskAssetSource(path.join(appRoot, 'dist'));
-}
-
 async function main() {
   const args = parseCommandLine(process.argv.slice(2));
   if (args.help) { console.log(USAGE); return; }
   const appRoot = resolveAppRoot({ argv: args.root === undefined ? [] : ['--root', args.root] });
-  if (args.version) { console.log(appVersion(appRoot)); return; }
+  const blobs = embeddedFiles();
+  const compiled = hasEmbeddedDist(blobs);
+  const version = binaryAppVersion({ appRoot, compiled, bundledVersion: packageJson.version });
+  if (args.version) { console.log(version); return; }
 
   try {
     process.chdir(appRoot);
@@ -118,12 +90,10 @@ async function main() {
   const provenance = captureBootProvenance(process.env, { launcher: 'binary' });
   loadCheckoutEnv({ target: process.env, loadEnv: loadDotenvFiles, mode: process.env.GEV_MODE || 'production', dir: appRoot });
 
-  await installEmbeddedCaTrust();
-  const assetSource = await createAssetSource(appRoot);
+  await installEmbeddedCaTrust(blobs);
+  const assetSource = await createAssetSource(appRoot, compiled);
   const port = resolvePort(args.port, process.env);
   const host = firstSet(args.host, process.env.HOST) ?? DEFAULT_HOST;
-
-  const version = appVersion(appRoot);
 
   const { startStandaloneServer } = await import('./standaloneServer.mjs');
   const app = await startStandaloneServer({ appRoot, port, host, env: process.env, provenance, assetSource, appVersion: version });

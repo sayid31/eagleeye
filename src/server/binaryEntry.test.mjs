@@ -59,6 +59,15 @@ test('--version prints the package version and exits 0', { skip: SKIP }, () => {
   assert.equal(result.stdout.trim(), packageJson.version);
 });
 
+test('unbundled (no embedded dist/), --version reads the root package.json', { skip: SKIP }, () => {
+  // A compiled binary reports its bundled version instead (binaryEmbedded.test.mjs, smoke:binary).
+  const root = fs.mkdtempSync(path.join(ROOT, 'versioned-'));
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.0.0-root-checkout' }));
+  const result = spawnSync(BUN, [ENTRY, '--root', root, '--version'], { env: CHILD_ENV, encoding: 'utf8' });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '0.0.0-root-checkout');
+});
+
 test('an unknown flag fails with exit 1 and a usage hint', { skip: SKIP }, () => {
   const result = spawnSync(BUN, [ENTRY, '--root', ROOT, '--no-such-flag'], { env: CHILD_ENV, encoding: 'utf8' });
   assert.equal(result.status, 1);
