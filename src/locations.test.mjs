@@ -2,7 +2,7 @@
 // parks/lakes/campuses and streets are NOT precise POIs — flying to "Zilker Park" at
 // building range (250 m) lands on a random rooftop. Pure mapping tests, no network.
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

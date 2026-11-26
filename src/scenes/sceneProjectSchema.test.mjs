@@ -1,5 +1,5 @@
 // Pure project-schema normalization/migration extracted from scenes/director.js.
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

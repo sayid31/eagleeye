@@ -8,7 +8,7 @@
 //
 // Pure test: the manager only calls the layer module's lifecycle methods and (when
 // a toggle container is present) DOM refresh. We pass no container, so it stays
-// headless. Run with: npm test
+// headless. Run with: bun run test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DataLayerManager, layerFeedState } from './manager.js';

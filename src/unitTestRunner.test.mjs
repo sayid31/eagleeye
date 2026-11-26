@@ -52,8 +52,8 @@ test('allocation runtime calibration is explicit and pinned to Node 24', () => {
   assert.equal(isCalibratedAllocationRuntime('26.3.0'), false);
 });
 
-test('npm test stays green on every supported engine, not only the calibrated one', () => {
-  // package.json wiring: `npm test` must invoke this runner, and the engines
+test('bun run test stays green on every supported engine, not only the calibrated one', () => {
+  // package.json wiring: `bun run test` must invoke this runner, and the engines
   // range it advertises must not be narrower than what the runner tolerates.
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.scripts.test, 'node scripts/run-unit-tests.mjs');

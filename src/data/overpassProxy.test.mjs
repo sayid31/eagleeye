@@ -5,7 +5,7 @@
 // boundary-class queries (is_in / pivot) get a longer disk TTL — boundaries change
 // ≈never. Pure-function tests, no network.
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveOverpassPreflight } from './overpassCore.mjs';

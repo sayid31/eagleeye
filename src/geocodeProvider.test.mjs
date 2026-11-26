@@ -5,7 +5,7 @@
 // GEOCODE_PROVIDER=google reversion path (proves the switch-back still
 // works), and the pure taxonomy/bounding-box adapters in isolation.
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

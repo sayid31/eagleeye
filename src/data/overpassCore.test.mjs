@@ -7,7 +7,7 @@
 // a whole-sweep ceiling or one hanging host (measured: 60 s, zero bytes) would
 // strand a request for minutes. Pure-function tests, no network or timers.
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { overpassAttemptTimeoutMs } from './overpassCore.mjs';

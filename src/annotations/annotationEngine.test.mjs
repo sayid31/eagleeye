@@ -9,7 +9,7 @@
 //      and "California, United States" dedupe while their outlines are pending
 //      (identity is GEOMETRY once resolved; targetKey is only the pending stand-in).
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

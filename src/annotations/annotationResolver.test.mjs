@@ -8,7 +8,7 @@
 // everything because `nameOverlap * 1000` paid +1000 for the single word
 // "Austin" — the monument itself is an OSM node and never even a candidate.
 //
-// Run with: npm test   (node --test)
+// Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

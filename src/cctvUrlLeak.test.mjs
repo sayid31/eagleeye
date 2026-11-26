@@ -128,7 +128,7 @@ test('no tracked file names a host from the installed local Indonesia pack', { s
 
 const DIST = path.join(ROOT, 'dist');
 
-test('the built bundle (dist/) carries no pack host: the list is server-side only', { skip: existsSync(DIST) ? false : 'no dist/ (run npm run build first)' }, () => {
+test('the built bundle (dist/) carries no pack host: the list is server-side only', { skip: existsSync(DIST) ? false : 'no dist/ (run bun run build first)' }, () => {
   const fixture = JSON.parse(readFileSync(path.join(ROOT, 'src/data/fixtures/cctv-indonesia-pack.sample.json'), 'utf8'));
   const hosts = new Set([...packHosts(fixture), ...(localPack.status === 'loaded' ? packHosts(localPack.rows) : [])]);
   const hostRe = hostPattern(hosts);

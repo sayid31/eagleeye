@@ -48,7 +48,7 @@ test('tokens.css has both themes, flat opaque custom properties and nothing Tail
   assert.doesNotMatch(tokensCss.replace(/\/\*[\s\S]*?\*\//g, ''), /@apply|@import|@theme|@layer|oklch\([^)]*\/[^)]*\)/);
 });
 
-test('every required pair passes in both themes with the shipped tokens (the npm run qa:contrast gate)', () => {
+test('every required pair passes in both themes with the shipped tokens (the bun run qa:contrast gate)', () => {
   const { light, dark } = parseTokens(tokensCss);
   const rows = [...evaluatePairs(light, 'light'), ...evaluatePairs(dark, 'dark')];
   assert.equal(rows.length, REQUIRED_PAIRS.length * 2);

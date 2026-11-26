@@ -1,7 +1,7 @@
 // CCTV camera picker listbox — the native `<select>`'s replacement. These
 // tests pin the render/sync split (rebuild only on set/order change, cheap
 // per-tick sync otherwise) and the pure keyboard-action mapping, all without
-// a real DOM. Run with: npm test
+// a real DOM. Run with: bun run test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
