@@ -216,23 +216,33 @@ test('DIFFERENCE: NODE_ENV/BROWSER reach the output without writing process.env'
   assert.equal(ours.VITE_USER_NODE_ENV, 'test-node-env');
 });
 
-const RUNTIME = process.versions.bun ? 'bun' : 'node';
-
-// Lines only dotenv 16's regex understands. `node:util.parseEnv` is the parser
-// by design; these are the known gaps, per runtime (Bun's parseEnv is closer).
-const PARSE_DIFFERENCES = [
-  { name: 'text after a closing quote', src: 'T_A="abc" junk\n', ours: 'abc', vite: '"abc" junk', on: ['node', 'bun'] },
-  { name: 'colon separator', src: 'T_A: test-value-1\n', ours: undefined, vite: 'test-value-1', on: ['node'] },
-  { name: 'escaped inner double quote', src: 'T_A="say \\"hi\\""\n', ours: 'say \\', vite: 'say \\"hi\\"', on: ['node'] },
-  { name: '\\r escape in double quotes', src: 'T_A="a\\rb"\n', ours: 'a\\rb', vite: 'a\rb', on: ['node'] },
+// Lines where `node:util.parseEnv` (the previous parser) differed from dotenv
+// 16, on Node, on Bun or on both, plus other dotenv-specific forms. Each one
+// must now give Vite's exact value on every runtime; `vite` pins that value so
+// a Vite/dotenv upgrade that changes it fails loudly here too.
+const PARSE_PARITY = [
+  { name: 'text after a closing quote', src: 'T_A="abc" junk\n', vite: '"abc" junk' },
+  { name: 'colon separator', src: 'T_A: test-value-1\n', vite: 'test-value-1' },
+  { name: 'escaped inner double quote', src: 'T_A="say \\"hi\\""\n', vite: 'say \\"hi\\"' },
+  { name: '\\r escape in double quotes', src: 'T_A="a\\rb"\n', vite: 'a\rb' },
+  { name: '\\r and \\n stay literal in single quotes', src: "T_A='a\\rb\\nc'\n", vite: 'a\\rb\\nc' },
+  { name: 'escaped newline stays literal in backticks', src: 'T_A=`a\\nb`\n', vite: 'a\\nb' },
+  { name: 'backticks may hold both quote kinds', src: 'T_A=`it\'s "x"`\n', vite: 'it\'s "x"' },
+  { name: '# inside single quotes and backticks', src: "T_A='a # b'\nT_B=`c # d` # e\n", vite: 'a # b' },
+  { name: 'double-escaped \\\\n in double quotes', src: 'T_A="a\\\\nb"\n', vite: 'a\\\nb' },
+  { name: 'unterminated double quote', src: 'T_A="abc\nT_B=test-value-2\n', vite: '"abc' },
+  { name: 'empty value swallows a quoted next line', src: "T_A=\n'test-value-1'\n", vite: 'test-value-1' },
+  { name: 'whitespace inside quotes kept, outside trimmed', src: 'T_A=  "  pad  "  \n', vite: '  pad  ' },
+  { name: 'export with a tab and a colon', src: 'export\tT_A: test-value-1\n', vite: 'test-value-1' },
+  { name: 'CRLF and lone CR line endings', src: 'T_B=test-value-2\rT_A="x\r\ny"\r\n', vite: 'x\ny' },
+  { name: 'BOM before an exported key', src: '﻿export T_A=test-value-1\n', vite: 'test-value-1' },
+  { name: 'empty double quotes after a colon', src: 'T_A: ""\n', vite: '' },
 ];
 
-for (const diff of PARSE_DIFFERENCES) {
-  test(`DIFFERENCE (${RUNTIME}): ${diff.name}`, (t) => {
-    const dir = fixtureDir(t, { '.env': diff.src });
-    assert.equal(loadEnv('production', dir, 'T_').T_A, diff.vite);
-    const ours = loadDotenvFiles('production', dir, 'T_').T_A;
-    if (diff.on.includes(RUNTIME)) assert.equal(ours, diff.ours);
-    else assert.equal(ours, diff.vite, `${RUNTIME} parses this like Vite`);
+for (const fixture of PARSE_PARITY) {
+  test(`parses like Vite on ${process.versions.bun ? 'bun' : 'node'}: ${fixture.name}`, (t) => {
+    const dir = fixtureDir(t, { '.env': fixture.src });
+    assert.equal(loadEnv('production', dir, 'T_').T_A, fixture.vite, 'Vite still parses this fixture this way');
+    assertParity('production', dir);
   });
 }

@@ -9,7 +9,9 @@
  * - files `.env`, `.env.local`, `.env.<mode>`, `.env.<mode>.local`, later files
  *   winning; a missing path or a directory is skipped. `.env.local` is read in
  *   every mode (Vite 6.4.3 does not skip it for `test`); mode `local` throws.
- *   A leading UTF-8 BOM is ignored, as dotenv's `\s` does.
+ * - parsing: dotenv 16's `parse`, ported in ./dotenvParse.mjs, so every line
+ *   form (quotes, `K: v`, escapes, text after a closing quote, CRLF, a BOM)
+ *   parses as Vite does, identically on Node and Bun.
  * - `NODE_ENV` / `BROWSER` / `BROWSER_ARGS` from the files reach the output as
  *   `VITE_USER_NODE_ENV` / `BROWSER` / `BROWSER_ARGS` when the shell lacks them.
  * - Vite's patched dotenv-expand: `${VAR}`, `$VAR`, `${VAR:-default}`,
@@ -24,17 +26,12 @@
  * - process.env is never written. Vite sets `VITE_USER_NODE_ENV` / `BROWSER` /
  *   `BROWSER_ARGS` on it as a side effect; here they only appear in the output.
  *   Through `loadCheckoutEnv` the end state of process.env is the same.
- * - Parsing is `node:util.parseEnv`, not dotenv 16's regex. Lines that need a
- *   dotenv-only form parse differently: text after a closing quote
- *   (`K="a" junk`) on Node and Bun; on Node only also `K: v` lines, `\"` inside
- *   double quotes and the `\r` escape. Plain, quoted, commented, empty, export,
- *   multiline and CRLF lines match.
  *
  * @module config/dotenvFiles
  */
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { parseEnv } from 'node:util';
+import { parseDotenv } from './dotenvParse.mjs';
 
 /** File keys Vite promotes into the env it overlays (file key → env key). */
 const VITE_PROMOTED_KEYS = [['NODE_ENV', 'VITE_USER_NODE_ENV'], ['BROWSER', 'BROWSER'], ['BROWSER_ARGS', 'BROWSER_ARGS']];
@@ -66,9 +63,7 @@ function readDotenvFile(filePath) {
   }
   if (!stat?.isFile()) return {};
   try {
-    // dotenv's line regex skips a UTF-8 BOM through `\s`; parseEnv would keep
-    // it as part of the first key name.
-    return parseEnv(readFileSync(filePath, 'utf8').replace(/^﻿/, ''));
+    return parseDotenv(readFileSync(filePath, 'utf8'));
   } catch (error) {
     throw new Error(`Failed to read dotenv file ${filePath}: ${error.message}`, { cause: error });
   }
