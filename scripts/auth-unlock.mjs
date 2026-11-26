@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/auth-unlock.mjs — `npm run auth:unlock -- --email <address>`
+// scripts/auth-unlock.mjs — `bun run auth:unlock -- --email <address>`
 /**
  * Clears the sign-in throttle of an email (the account's counter and the
  * unknown-email counter), audited as `auth.unlock`. The throttle also expires
@@ -11,7 +11,7 @@ import { emailArgument } from './authPrompt.mjs';
 
 const email = emailArgument(process.argv);
 if (!email) {
-  console.error('[auth:unlock] usage: npm run auth:unlock -- --email <address>');
+  console.error('[auth:unlock] usage: bun run auth:unlock -- --email <address>');
   process.exit(2);
 }
 try {

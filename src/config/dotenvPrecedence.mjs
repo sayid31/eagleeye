@@ -25,7 +25,7 @@
  * launcher that exports every known key whether or not it resolved one) is
  * absence, not an override. Treating it as an override is indistinguishable
  * from a missing key to everything downstream: `/api/live/session` answered
- * 503 "OPENAI_API_KEY is not set" under `npm run dev` with a perfectly good
+ * 503 "OPENAI_API_KEY is not set" under `bun run dev` with a perfectly good
  * 164-char key in `.env`. Whitespace counts as empty for the same reason — a
  * key that is all spaces cannot authenticate either.
  *

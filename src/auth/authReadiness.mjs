@@ -1,6 +1,6 @@
 // src/auth/authReadiness.mjs
 /**
- * Auth readiness checks shown by `npm run doctor` and `/dev` → Ringkasan
+ * Auth readiness checks shown by `bun run doctor` and `/dev` → Ringkasan
  * sistem (plan/auth/06 §Operasional). Pure: input is the environment plus
  * COUNTS read from the auth database (authReadinessFacts.mjs); output is a
  * list of `{id, level, params}` — never a secret, an email or a key value.
@@ -93,7 +93,7 @@ export const READINESS_MESSAGES_EN = Object.freeze({
   'auth.database': ({ problem }) => (problem === 'missing' ? 'auth database not created yet (created on first server start)'
     : problem ? `auth database unreadable (${problem})` : 'auth database readable'),
   'auth.superAdminAccess': ({ envEmails, ready, noAccount, blocked }) => (!noAccount && !blocked ? `${ready} of ${envEmails} super_admin email(s) can sign in (Google or CLI password)`
-    : `${ready} of ${envEmails} super_admin email(s) can sign in; ${noAccount} without an account (run npm run auth:set-password), ${blocked} with an admin-set password only (not promoted)`),
+    : `${ready} of ${envEmails} super_admin email(s) can sign in; ${noAccount} without an account (run bun run auth:set-password), ${blocked} with an admin-set password only (not promoted)`),
   'auth.reconcileBlocked': ({ count }) => `${count} role.reconcile.blocked audit entr${count === 1 ? 'y' : 'ies'}: an env email was refused super_admin (see /dev → Audit)`,
   'auth.exposure': ({ exposed, via, passwordOnlyAdmins }) => (!exposed ? 'server bound to this machine only'
     : passwordOnlyAdmins === 0 ? `reachable beyond localhost (${via === 'host' ? 'HOST' : 'BETTER_AUTH_URL'}); no password-only admin`

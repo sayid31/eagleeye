@@ -74,7 +74,7 @@ export const OVERVIEW_COPY = Object.freeze({
     title: 'Readiness warnings',
     description: 'The same login checks as the terminal command.',
     none: 'No warnings. Login is ready to use.',
-    hint: 'For the full check, run npm run doctor in the terminal.',
+    hint: 'For the full check, run bun run doctor in the terminal.',
     count: (n) => `Warnings: ${n}`,
   }),
 });
@@ -108,7 +108,7 @@ export const DOCTOR_COPY = Object.freeze({
   'auth.superAdminAccess': Object.freeze({
     title: 'Super admin access',
     text: ({ envEmails, ready, noAccount, blocked }) => `${ready} of ${envEmails} super admin emails can already sign in. `
-      + `${noAccount} have no account yet (run npm run auth:set-password); ${blocked} only have an admin-created password and so are not made super admin.`,
+      + `${noAccount} have no account yet (run bun run auth:set-password); ${blocked} only have an admin-created password and so are not made super admin.`,
   }),
   'auth.reconcileBlocked': Object.freeze({
     title: 'Super admin email denied',

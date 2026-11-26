@@ -80,7 +80,7 @@ function displayPath(file, cwd) {
 }
 
 /**
- * One-line, contents-free status of a pack read, for the server log and `npm run doctor`.
+ * One-line, contents-free status of a pack read, for the server log and `bun run doctor`.
  *
  * @param {ReturnType<typeof readLocalPack>} pack
  * @param {{cwd?: string}} [options]

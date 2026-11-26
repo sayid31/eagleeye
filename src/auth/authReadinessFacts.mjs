@@ -47,7 +47,7 @@ export function readinessFactsFromDb(db, superAdminEmails) {
 }
 
 /**
- * CLI path (`npm run doctor`): open the database file read-only under Node,
+ * CLI path (`bun run doctor`): open the database file read-only under Node,
  * read the counts, close. A missing or unreadable file is a fact, not a crash.
  * @param {string} file Absolute path of the auth database.
  * @param {string | undefined} superAdminEmailsRaw SUPER_ADMIN_EMAILS as configured.

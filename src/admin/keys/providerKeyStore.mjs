@@ -41,7 +41,7 @@ export function createProviderKeyStore({
 }) {
   // The launcher marker comes from the BOOT environment: a stray
   // `GEV_LAUNCHER=pinokio` line in someone's .env must never redirect a plain
-  // `npm run dev` to write the Pinokio store it never loaded.
+  // `bun run dev` to write the Pinokio store it never loaded.
   const pinokioManaged = () => launcherAtBoot === 'pinokio';
   const storeName = () => (pinokioManaged() ? 'pinokio-environment' : 'env-file');
   const storePath = () => path.join(rootDir, ...(pinokioManaged() ? ['pinokio', 'ENVIRONMENT'] : ['.env']));

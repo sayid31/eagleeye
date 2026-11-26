@@ -8,7 +8,7 @@
  *  3. the build isolation check (Tailwind never reaches the map) on a throwaway build;
  *  4. the token contrast gate (scripts/ui-contrast.mjs).
  *
- * Usage: npm run qa:ui -- [--only id,id] [--theme light|dark] [--viewport desktop|mobile] [--all-roles] [--port 4461]
+ * Usage: bun run qa:ui -- [--only id,id] [--theme light|dark] [--viewport desktop|mobile] [--all-roles] [--port 4461]
  *        [--skip-build]
  *        [--no-axe] [--compare] [--update-baseline] [--update-isolation-baseline] [--keep-run-dir]
  * Exit code 1 when anything blocking fails (expected failures of pages not yet migrated are listed, not hidden).

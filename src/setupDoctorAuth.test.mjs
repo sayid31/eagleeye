@@ -35,7 +35,7 @@ test('inspectAuthReadiness reads facts from the configured database file and for
   const text = formatAuthReadiness(checks);
   assert.match(text, /^Login \(auth\) readiness:/);
   assert.match(text, /\[OK\] BETTER_AUTH_SECRET present \(length ok\)/);
-  assert.match(text, /\[WARN\] 0 of 1 super_admin email\(s\) can sign in; 1 without an account \(run npm run auth:set-password\)/);
+  assert.match(text, /\[WARN\] 0 of 1 super_admin email\(s\) can sign in; 1 without an account \(run bun run auth:set-password\)/);
   assert.match(text, /\[WARN\] 1 role\.reconcile\.blocked audit entry/);
   assert.match(text, /\[WARN\] reachable beyond localhost \(HOST\) while 1 admin\(s\).*reverse proxy/);
   assert.ok(!text.includes(SECRET) && !text.includes(EMAIL), 'no secret or email printed');

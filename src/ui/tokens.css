@@ -5,7 +5,7 @@
  * The map console (style.css) does NOT use these tokens.
  *
  * Overrides of the stock shadcn neutral values (why: docs/DECISIONS.md, "UI tokens"). Every pair is gated by
- * `npm run qa:contrast` (scripts/ui-contrast.mjs), so edit values there-and-here together:
+ * `bun run qa:contrast` (scripts/ui-contrast.mjs), so edit values there-and-here together:
  *   - --primary / --ring / --sidebar-primary: one restrained blue (hue 262) instead of near-black/white.
  *   - --input: raised until a control border reaches 3:1 on the page and on cards (WCAG 1.4.11; stock = 1.8-2.1:1).
  *   - --border: slightly raised, still decorative (cards, dividers). Control borders use --input.

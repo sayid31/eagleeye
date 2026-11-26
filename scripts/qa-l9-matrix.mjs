@@ -565,10 +565,10 @@ check({
 });
 
 check({
-  id: 'A2', group: 'A', desc: 'npm test — unit suite green',
+  id: 'A2', group: 'A', desc: 'bun run test — unit suite green',
   heavy: false,
   run: async () => {
-    const r = await sh('npm', ['test'], { timeoutMs: 600000 });
+    const r = await sh('bun', ['run', 'test'], { timeoutMs: 600000 });
     const m = /ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/.exec(r.out) || /pass (\d+)[\s\S]*?fail (\d+)/.exec(r.out);
     if (!m) return fail(`could not parse test output (exit ${r.code}): ${tail(r.err) || tail(r.out)}`);
     const [, p, f] = m;
@@ -581,13 +581,14 @@ check({
 check({
   id: 'A3', group: 'A', desc: 'Allocation microbenchmarks actually EXECUTE (they silently skip off Node 24)',
   run: async () => {
-    // npm test prints "[unit] SKIPPED n allocation microbenchmarks" and still
+    // bun run test prints "[unit] SKIPPED n allocation microbenchmarks" and still
     // exits 0 when the runtime is not Node 24. A green suite is therefore NOT
     // proof the gate ran. Force it, under Node 24 when one is discoverable.
     //
-    // ALWAYS invoke the Node 24 BINARY directly — never `npm test`. npm
-    // re-resolves the interpreter from PATH and can land back on the system
-    // Node even when THIS process is already 24: running the whole matrix under
+    // ALWAYS invoke the Node 24 BINARY directly — never `bun run test` (or
+    // npm's test script). A package-manager shell-out re-resolves the
+    // interpreter from PATH and can land back on the system Node even when
+    // THIS process is already 24: running the whole matrix under
     // `mise exec node@24.19.0 --`, the npm shell-out still re-execed system
     // Node 25 and the forced gate refused with "received 25.6.1", which the
     // check then reported as a product failure. That silent re-resolution is
@@ -618,9 +619,9 @@ check({
 });
 
 check({
-  id: 'A4', group: 'A', desc: 'npm run build — production build clean',
+  id: 'A4', group: 'A', desc: 'bun run build — production build clean',
   run: async () => {
-    const r = await sh('npm', ['run', 'build'], { timeoutMs: 900000 });
+    const r = await sh('bun', ['run', 'build'], { timeoutMs: 900000 });
     return r.code === 0 ? pass('build succeeded') : fail(`build failed: ${tail(r.err) || tail(r.out)}`);
   },
 });

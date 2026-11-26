@@ -1,7 +1,7 @@
 /**
  * Opens this checkout's auth database the way the dev server does (same
  * dotenv precedence, same AUTH_DATABASE_FILE, same secret, same migration),
- * for scripts: `npm run auth:migrate|auth:set-password|auth:unlock` and the
+ * for scripts: `bun run auth:migrate|auth:set-password|auth:unlock` and the
  * `test:track` harness session. Prints nothing; callers report env var NAMES only.
  */
 

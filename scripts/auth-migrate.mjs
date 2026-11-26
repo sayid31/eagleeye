@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/auth-migrate.mjs — `npm run auth:migrate`
+// scripts/auth-migrate.mjs — `bun run auth:migrate`
 /**
  * Creates or upgrades the auth database (Better Auth core + login_log,
  * login_throttle, audit_log) and runs the idempotent data migration

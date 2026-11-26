@@ -1,7 +1,7 @@
 // src/admin/dev/UiKitPage.jsx
 /**
  * /dev/ui-kit — gallery of the shared components in the current theme (hidden from the menu; super_admin only like
- * the rest of /dev). It is where the keyboard/axe probes of `npm run qa:ui` exercise dialogs, menus, tables and
+ * the rest of /dev). It is where the keyboard/axe probes of `bun run qa:ui` exercise dialogs, menus, tables and
  * toasts in a real browser. Strings here are developer-facing sample text, not product copy.
  */
 import { useState } from 'react';

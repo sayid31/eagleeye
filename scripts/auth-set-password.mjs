@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/auth-set-password.mjs — `npm run auth:set-password -- --email <address>`
+// scripts/auth-set-password.mjs — `bun run auth:set-password -- --email <address>`
 /**
  * Emergency/bootstrap path for a super_admin (plan/auth/03 §Jalur darurat):
  * the email must be in SUPER_ADMIN_EMAILS; the password is typed twice at a
@@ -13,7 +13,7 @@ import { emailArgument, promptHidden } from './authPrompt.mjs';
 
 const email = emailArgument(process.argv);
 if (!email) {
-  console.error('[auth:set-password] usage: npm run auth:set-password -- --email <address listed in SUPER_ADMIN_EMAILS>');
+  console.error('[auth:set-password] usage: bun run auth:set-password -- --email <address listed in SUPER_ADMIN_EMAILS>');
   process.exit(2);
 }
 try {

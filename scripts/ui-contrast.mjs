@@ -2,7 +2,7 @@
 // scripts/ui-contrast.mjs
 /**
  * WCAG contrast gate for the design tokens (src/ui/tokens.css): every pair in scripts/ui-contrast/pairs.mjs must
- * meet its threshold in the light AND dark theme. Prints a table, exits 1 on any failure. `npm run qa:contrast`.
+ * meet its threshold in the light AND dark theme. Prints a table, exits 1 on any failure. `bun run qa:contrast`.
  * Usage: node scripts/ui-contrast.mjs [--quiet] [--css path/to/tokens.css]
  */
 import fs from 'node:fs';

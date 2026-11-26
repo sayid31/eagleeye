@@ -54,7 +54,7 @@ export function apiDecision({ method, pathname, gates, actor, headers = {}, trus
 }
 
 /**
- * `/api/me` v2 (plan/auth/04). Never lists missing env names (those are for `npm run doctor`).
+ * `/api/me` v2 (plan/auth/04). Never lists missing env names (those are for `bun run doctor`).
  * @param {{configured: boolean, googleSignIn?: boolean,
  *   actor?: {user: {id: string, name: string, email: string}, role: string, mustChangePassword: boolean,
  *   capabilities: {layers: boolean, ai: boolean, premium: boolean}} | null}} input

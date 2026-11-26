@@ -1,7 +1,7 @@
 // src/auth/accountBootstrap.mjs
 /**
- * Owner-only operations run from the CLI (`npm run auth:set-password`,
- * `npm run auth:unlock`), i.e. by whoever controls the server's files — the
+ * Owner-only operations run from the CLI (`bun run auth:set-password`,
+ * `bun run auth:unlock`), i.e. by whoever controls the server's files — the
  * emergency path when Google sign-in is not configured or unreachable.
  *
  * `setSuperAdminPassword` is the only way a password-signing-in super_admin

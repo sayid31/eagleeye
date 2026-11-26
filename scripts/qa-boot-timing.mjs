@@ -13,7 +13,7 @@
  * are. Grafting an N-repeat reporting run onto it would invalidate that
  * reasoning. Different job, different script.
  *
- * THE TARGET IS THE BUILT APP (`npm run preview`, port 4173). On `npm run dev`
+ * THE TARGET IS THE BUILT APP (`bun run preview`, port 4173). On `bun run dev`
  * Vite serves Cesium as a module graph instead of the single parser-blocking
  * `/cesium/Cesium.js` that `dist/index.html` carries, so the single largest
  * cost under investigation is INVISIBLE in dev. The harness therefore refuses
@@ -271,7 +271,7 @@ async function main() {
     args: ['--no-sandbox', '--disable-backgrounding-occluded-windows', '--window-size=1280,800'],
   });
 
-  let source = 'built app (npm run preview)';
+  let source = 'built app (bun run preview)';
   try {
     const probePage = await browser.newPage();
     await probePage.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: BOOT_SETTLE_TIMEOUT_MS });
@@ -282,7 +282,7 @@ async function main() {
       console.log('  [\x1b[31mREFUSED\x1b[0m] target is a Vite dev server.');
       console.log('    Dev serves Cesium as a module graph, so the parser-blocking');
       console.log('    /cesium/Cesium.js cost that dominates a real boot is invisible.');
-      console.log('    Run `npm run build && npm run preview`, or pass --allow-dev to');
+      console.log('    Run `bun run build && bun run preview`, or pass --allow-dev to');
       console.log('    capture a report explicitly labelled partial.\n');
       process.exitCode = 2;
       return;

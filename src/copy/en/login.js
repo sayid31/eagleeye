@@ -15,7 +15,7 @@ export const LOGIN_COPY = Object.freeze({
   checking: 'Checking session…',
   notConfiguredTitle: 'Login not configured',
   notConfiguredBody: 'The server has not set up login yet. The server owner can run',
-  notConfiguredCommand: 'npm run doctor',
+  notConfiguredCommand: 'bun run doctor',
   sessionCheckFailed: 'The session could not be checked. Reload this page.',
   email: 'Email',
   emailRequired: 'Enter your email.',
