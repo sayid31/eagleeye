@@ -76,12 +76,12 @@ jobs:
         with:
           bun-version: 1.4.4
 
-      # Still `npm ci`: the Pinokio launcher is not migrated to Bun yet.
+      # The Pinokio install path needs Bun >= 1.4.0 (bun.lock v2); setup-bun stands in for Pinokio's bun module.
       - name: Run the Pinokio install path
         run: node scripts/pinokio-install.mjs
 
       - name: Run focused onboarding tests
-        run: node --test src/setupDoctor.test.mjs src/pinokioEnvironment.test.mjs src/pinokioPreflight.test.mjs src/pinokioLauncherContract.test.mjs src/mapStartup.test.mjs src/hudSummaryResponse.test.mjs
+        run: node --test src/setupDoctor.test.mjs src/pinokioBunVersion.test.mjs src/pinokioEnvironment.test.mjs src/pinokioPreflight.test.mjs src/pinokioLauncherContract.test.mjs src/mapStartup.test.mjs src/hudSummaryResponse.test.mjs
 
       - name: Build production bundle
         run: bun run build
