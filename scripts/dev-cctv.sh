@@ -11,8 +11,8 @@ CCTV_PREFER_AUSTIN="${CCTV_PREFER_AUSTIN:-1}"
 CCTV_AUSTIN_MAX_SOURCES="${CCTV_AUSTIN_MAX_SOURCES:-36}"
 CCTV_MAX_SOURCES="${CCTV_MAX_SOURCES:-48}"
 
-if ! command -v npm >/dev/null 2>&1; then
-  echo "error: npm not found"
+if ! command -v bun >/dev/null 2>&1; then
+  echo "error: bun not found (install Bun from https://bun.sh)"
   exit 1
 fi
 
@@ -211,4 +211,4 @@ OPENSKY_CLIENT_ID="${OPENSKY_CLIENT_ID}" \
 OPENSKY_CLIENT_SECRET="${OPENSKY_CLIENT_SECRET}" \
 OPENSKY_USERNAME="${OPENSKY_USERNAME}" \
 OPENSKY_PASSWORD="${OPENSKY_PASSWORD}" \
-npm run dev -- --host "${HOST}" --port "${PORT}" --force
+bun run dev -- --host "${HOST}" --port "${PORT}" --force

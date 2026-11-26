@@ -26,7 +26,8 @@ module.exports = {
     {
       name: 'eagleeye',
       cwd: __dirname,
-      script: 'npx',
+      // bunx honours vite's `#!/usr/bin/env node` shebang: Node stays the runtime.
+      script: 'bunx',
       args: 'vite --host 0.0.0.0 --port 4005',
       env: {
         HOST: '0.0.0.0',
@@ -40,7 +41,7 @@ module.exports = {
       // Keys (OPENAI_API_KEY, AISSTREAM_API_KEY, TOMTOM_API_KEY, FIRMS_MAP_KEY,
       // OPENSKY_*, CESIUM_ION_TOKEN, GOOGLE_MAPS_API_KEY, ...) are read from
       // this project's .env via Vite's loadEnv — set them there rather than
-      // here, so `npm run doctor` and the in-app POWER UP panel stay in sync
+      // here, so `bun run doctor` and the in-app POWER UP panel stay in sync
       // with what's actually configured.
       autorestart: true,
       max_restarts: 10,

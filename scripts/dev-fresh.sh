@@ -40,12 +40,13 @@ KEY_SETUP_EXTERNAL_KEYS=()
 [[ -n "${LL2_API_TOKEN:-}" ]] && KEY_SETUP_EXTERNAL_KEYS+=(LL2_API_TOKEN)
 KEY_SETUP_EXTERNAL_KEYS_CSV="$(IFS=,; printf '%s' "${KEY_SETUP_EXTERNAL_KEYS[*]:-}")"
 
-if command -v npm >/dev/null 2>&1; then
-  DEV_COMMAND=(npm run dev --)
+# Bun runs the script; the dev server itself stays on Node (vite's shebang).
+if command -v bun >/dev/null 2>&1; then
+  DEV_COMMAND=(bun run dev --)
 elif command -v pnpm >/dev/null 2>&1; then
   DEV_COMMAND=(pnpm run dev)
 else
-  echo "error: neither npm nor pnpm found"
+  echo "error: neither bun nor pnpm found (install Bun from https://bun.sh)"
   exit 1
 fi
 
