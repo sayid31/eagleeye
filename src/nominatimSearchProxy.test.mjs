@@ -187,12 +187,41 @@ test('an empty Nominatim response resolves to an empty array, not a crash', asyn
   assert.deepEqual(response.body, []);
 });
 
-test('an upstream failure surfaces as 502, not an unhandled rejection', async () => {
+/** Run `fn` with console.error captured; returns [result, lines]. */
+async function captureConsoleError(fn) {
+  const lines = [];
+  const original = console.error;
+  console.error = (...args) => { lines.push(args.map(String).join(' ')); };
+  try {
+    return [await fn(), lines];
+  } finally {
+    console.error = original;
+  }
+}
+
+test('an upstream failure surfaces as 502, not an unhandled rejection, and is logged with context', async () => {
   const routes = installNominatimRoutes();
   const search = routes.get('/api/nominatim/search');
-  const response = await withFetchStub(
+  const [response, lines] = await captureConsoleError(() => withFetchStub(
     async () => jsonResponse({}, { ok: false }),
     () => invokeRoute(search, { url: '/?q=austin', remoteAddress: '10.0.0.5' }),
-  );
+  ));
   assert.equal(response.statusCode, 502);
+  assert.deepEqual(response.body, { error: 'Nominatim search is temporarily unavailable' });
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /\[nominatim\] GET \/api\/nominatim\/search upstream failed: /);
+  assert.ok(!lines[0].includes('austin'), 'the searched place is never logged');
+});
+
+test('a network error naming the upstream URL is logged without its query', async () => {
+  const routes = installNominatimRoutes();
+  const search = routes.get('/api/nominatim/search');
+  const [response, lines] = await captureConsoleError(() => withFetchStub(
+    async (url) => { throw new TypeError(`fetch failed for ${url}`); },
+    () => invokeRoute(search, { url: '/?q=springfield%20gorge', remoteAddress: '10.0.0.6' }),
+  ));
+  assert.equal(response.statusCode, 502);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /fetch failed for https:\/\/nominatim\.openstreetmap\.org\/search\?…/);
+  assert.ok(!/springfield/i.test(lines[0]), 'the query string never reaches the log');
 });

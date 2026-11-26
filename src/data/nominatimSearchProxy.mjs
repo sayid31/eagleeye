@@ -47,6 +47,17 @@ function fetchNominatimSearch(query, viewbox) {
 }
 
 /**
+ * An upstream error message safe to log: any URL query (which would carry the
+ * searched place) is cut, and the text is capped.
+ * @param {unknown} error
+ * @returns {string}
+ */
+function upstreamReason(error) {
+  const message = String(error?.message ?? error ?? 'unknown error');
+  return message.replace(/\?[^\s'"]*/g, '?…').slice(0, 200);
+}
+
+/**
  * Vite plugin: forward-geocode via Nominatim (search box, voice fly-to, voice
  * Radio — see src/geocodeProvider.js). Server-side because Nominatim's usage
  * policy requires a custom User-Agent, which browser `fetch` cannot set.
@@ -78,7 +89,9 @@ export function nominatimSearchProxy() {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify(Array.isArray(results) ? results : []));
-      } catch {
+      } catch (error) {
+        // Route + upstream reason only: the query is place text a person typed or spoke.
+        console.error(`[nominatim] GET /api/nominatim/search upstream failed: ${upstreamReason(error)}`);
         res.statusCode = 502;
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ error: 'Nominatim search is temporarily unavailable' }));
