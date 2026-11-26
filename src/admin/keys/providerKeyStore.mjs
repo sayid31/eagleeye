@@ -18,7 +18,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { parseEnv as parseDotenvText } from 'node:util';
+// The same parser loadDotenvFiles uses (dotenv 16, as Vite's loadEnv), so the
+// store reads `.env` exactly as the running server loaded it, on Node and Bun.
+import { parseDotenv as parseDotenvText } from '../../config/dotenvParse.mjs';
 import { readEnvironmentSource as readPinokioEnvironmentSource } from '../../../scripts/pinokio-environment.mjs';
 import {
   isKeySetupExternallyManaged, keySetupStatus, upsertDotenvValues, validateKeySetupUpdates,

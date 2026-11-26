@@ -109,3 +109,14 @@ test('a Pinokio launch owns pinokio/ENVIRONMENT, never the repo .env', () => {
   assert.match(fs.readFileSync(path.join(rootDir, 'pinokio', 'ENVIRONMENT'), 'utf8'), /OPENAI_API_KEY=/);
   assert.equal(fs.existsSync(path.join(rootDir, '.env')), false);
 });
+
+test('the store reads .env like Vite and the binary (shared dotenv parser)', () => {
+  // test-only value. dotenv keeps `\"` inside a double-quoted value as-is, so
+  // the live value Vite loaded is `test-only-a\"b`; node:util.parseEnv would
+  // cut it at the escaped quote and call the panel's own key external.
+  const live = 'test-only-a\\"b';
+  const { store } = setup({ envFile: 'OPENAI_API_KEY="test-only-a\\"b"\n', env: { OPENAI_API_KEY: live } });
+  const openai = store.status().keys.find((key) => key.id === 'openai');
+  assert.equal(openai.set, true);
+  assert.equal(openai.managed, 'file');
+});
