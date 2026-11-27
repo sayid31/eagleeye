@@ -229,3 +229,37 @@ test('an action recorded without an origin reads as user, or as voice while a vo
   const resets = posts[0].body.events.filter((e) => e.action === 'globe_reset');
   assert.deepEqual(resets.map((e) => [e.origin, e.cause]), [['user', undefined], ['voice', voice.id], ['user', undefined]]);
 });
+
+test('after a 401 or 403 the log stops posting, drops its queue and warns once', async () => {
+  for (const status of [401, 403]) {
+    const warnings = [];
+    const original = console.warn;
+    console.warn = (...args) => warnings.push(args.join(' '));
+    try {
+      let calls = 0;
+      const { log } = harness({ fetchImpl: async () => { calls += 1; return { ok: false, status }; } });
+      layer(log, 1);
+      layer(log, 2);
+      assert.equal(await log.flush(), false);
+      assert.equal(calls, 1);
+      layer(log, 3);
+      assert.equal(log.pending(), 0, 'later events are not queued');
+      await log.flush();
+      assert.equal(calls, 1, 'no second request');
+      assert.equal(warnings.length, 1);
+      assert.match(warnings[0], new RegExp(`HTTP ${status}`));
+    } finally {
+      console.warn = original;
+    }
+  }
+});
+
+test('other failures (500) keep retrying and do not pause the log', async () => {
+  let calls = 0;
+  const { log } = harness({ fetchImpl: async () => { calls += 1; return { ok: false, status: 500 }; } });
+  layer(log, 1);
+  await log.flush();
+  layer(log, 2);
+  await log.flush();
+  assert.equal(calls, 2);
+});

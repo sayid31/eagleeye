@@ -40,3 +40,14 @@ test('mePayload: shape v2, no env names when unconfigured', () => {
     user: { id: '7', name: 'A', email: 'a@example.test', role: 'admin', mustChangePassword: false, capabilities: { layers: true, ai: true, premium: true } },
   });
 });
+
+test('a map keepalive POST is admitted only when the page origin is the trusted origin (action-log 403 root cause)', () => {
+  const headers = { host: 'localhost:4591', origin: 'http://localhost:4591', 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' };
+  const actor = { role: 'user', capabilities: { layers: true, ai: true, premium: true } };
+  const base = { method: 'POST', pathname: '/api/actions', gates: ['open'], actor, headers };
+  assert.deepEqual(apiDecision({ ...base, trustedOrigin: 'http://localhost:4591' }), { action: 'next' });
+  // BETTER_AUTH_URL still pointing at another port: every non-GET /api call from this page is refused.
+  const refused = apiDecision({ ...base, trustedOrigin: 'http://localhost:4173' });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.code, 'ORIGIN_NOT_ALLOWED');
+});

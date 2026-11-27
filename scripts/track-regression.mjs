@@ -291,6 +291,13 @@ async function main() {
         request.respond({ status: 200, contentType: 'application/json', body: '{"accepted":0,"dropped":0}' });
         return;
       }
+      // Same launch quirk as above: the Action Log posts (/api/actions) would
+      // reach the auth guard without an Origin header and get 403. Add the
+      // header a normal browser sends so the REAL route is exercised.
+      if (url.origin === APP_ORIGIN && url.pathname === '/api/actions' && request.method() === 'POST') {
+        request.continue({ headers: { ...request.headers(), origin: APP_ORIGIN } });
+        return;
+      }
       request.continue();
     });
 
