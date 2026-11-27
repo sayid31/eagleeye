@@ -20,6 +20,7 @@ import { clearProjectionOverlay } from './cctvProjectionPlane.js';
 import { ensureProjectionRuntime, startProjectionLoop } from './cctvProjectionRuntime.js';
 import { notifyListeners } from './cctvPublicState.js';
 import { S } from './cctvState.js';
+import { recordAction } from '../log/actionLog.js';
 
 /**
  * Lazily creates the calibration gizmo controller. The gizmo sees the layer
@@ -160,6 +161,7 @@ export function setActiveCamera(cameraId) {
     return CCTV_ACTIVATION_RESULT.UNCHANGED;
   }
   S._activeCameraId = cameraId;
+  recordAction('cctv', 'select', { args: { cameraId, layerId: 'cctv' } }); // id is truncated by the allowlist
   S._defaultCameraPending = false;
   S._autoHopSuspended = false;
   // A real activation creates projection work — wake the self-stopping loop.

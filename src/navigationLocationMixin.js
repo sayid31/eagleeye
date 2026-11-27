@@ -9,6 +9,7 @@ import {
   runExplicitNavigation,
 } from './navigationPolicy.js';
 import { suspendDetection, resumeDetection } from './data/detection.js';
+import { beginAction } from './log/actionLog.js';
 
 /** Display labels shown in the mini-status readout for each active style. */
 const STYLE_STATUS_LABELS = {
@@ -290,6 +291,7 @@ export const navigationLocationMixin = {
           return;
         }
         this._activeLocationSearchGeneration = generation;
+        const act = beginAction('nav', 'search', { query }, { origin: 'user', awaitPose: true });
         this._locationSearch.classList.add('searching');
         try {
           const destination = await searchAndFlyTo(this.viewer, query, {
@@ -310,18 +312,22 @@ export const navigationLocationMixin = {
             // refresh already sees the destination — the readout never blinks
             // through "Location: --" on the way to the searched place.
             this._searchedLocationLabel = destination.label || query;
+            act.end({ label: this._searchedLocationLabel });
             this._setActiveLocation(null);
             this._currentPoi = null;
             this._collapsePOIRow();
             this._updateLocationMiniStatus();
           } else {
+            act.fail('not found');
             this._showToast('Location not found');
           }
         } catch (err) {
           console.error('[Search] Geocoding failed:', err);
+          act.fail(err);
           if (this._disposed || generation !== this._navigationGeneration) return;
           this._showToast('Search failed');
         } finally {
+          act.cancel('superseded'); // no-op once the search ended or failed above
           this._settleLocationSearchUi(generation);
         }
       }
@@ -406,8 +412,10 @@ export const navigationLocationMixin = {
     }
 
     const isCityChanged = this._activeLocationId && this._activeLocationId !== cityId;
+    const act = beginAction('nav', 'city', { locationId: cityId }, { origin: 'user', awaitPose: true });
     const result = this._flyWithTransition(!!isCityChanged, (hooks) => flyToPresetLocation(this.viewer, cityId, hooks));
-    if (result === false) return;
+    if (result === false) { act.cancel('blocked'); return; }
+    act.end({ label: CITY_POIS[cityId].name });
     this._expandPOIRow(cityId);
     this._setActiveLocation(cityId);
     this._activePoiIndex = 0;
@@ -430,8 +438,10 @@ export const navigationLocationMixin = {
    */
   _onPoiClick(cityId, poiIndex) {
     const isCityChanged = this._activeLocationId && this._activeLocationId !== cityId;
+    const act = beginAction('nav', 'poi', { kind: cityId, id: String(poiIndex) }, { origin: 'user', awaitPose: true });
     const result = this._flyWithTransition(!!isCityChanged, (hooks) => flyToPOI(this.viewer, cityId, poiIndex, hooks));
-    if (result === false) return;
+    if (result === false) { act.cancel('blocked'); return; }
+    act.end({ label: CITY_POIS[cityId].pois[poiIndex]?.name });
     this._setActiveLocation(cityId);
     this._activePoiIndex = poiIndex;
     this._updatePoiHighlight();

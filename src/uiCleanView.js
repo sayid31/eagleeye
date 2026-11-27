@@ -2,6 +2,7 @@
 import * as Cesium from 'cesium';
 import { GLOBE_VIEW, flyToGlobeView } from './locations.js';
 import { interruptCameraMotion } from './cameraVerbs.js';
+import { recordAction } from './log/actionLog.js';
 
 export const cleanViewMixin = {
 /**
@@ -108,6 +109,7 @@ export const cleanViewMixin = {
   resetToGlobeView() {
     if (this._globeResetPromise) return this._globeResetPromise;
     this._stampNavigation();
+    recordAction('ui', 'globe_reset');
     interruptCameraMotion('reset-globe');
     this._stopOrbit();
     this.cockpitView?.exit({ restoreTracking: false });

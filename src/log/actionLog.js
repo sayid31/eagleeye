@@ -59,6 +59,11 @@ export function createActionLog({
   let lastNav = null;
   const recent = new Map();
 
+  const recentId = (feature, graceMs = 1500) => {
+    const r = recent.get(feature);
+    return r && (r.end === null || now() - r.end <= graceMs) ? r.id : null;
+  };
+
   // Letters only: ids must survive the allowlist's digit-run masking.
   const nextId = () => `${prefix}${letterCount(counter++)}`;
 
@@ -93,6 +98,12 @@ export function createActionLog({
 
   /** Record one finished action; returns its id. */
   function recordAction(feature, action, { args, result, outcome = 'ok', ms, origin, pose, cause, error, id = nextId() } = {}) {
+    if (origin === undefined && cause === undefined) {
+      // Choke-point callers do not know who asked: a voice tool running right now did.
+      const voice = feature === 'voice' ? null : recentId('voice', 1500);
+      origin = voice ? 'voice' : 'user';
+      cause = voice ?? undefined;
+    }
     recent.set(feature, { id, end: now() });
     enqueue({ id, feature, action, outcome, ms, origin, args, result, pose, cause, error: errorText(error) }, now());
     return id;
@@ -189,10 +200,7 @@ export function createActionLog({
     attachViewer: (v) => { viewer = v; },
     lastNavigationActionId: () => lastNav,
     /** Id of a `feature` action still running or finished within `graceMs` (links effects to their cause). */
-    recentActionId: (feature, graceMs = 1500) => {
-      const r = recent.get(feature);
-      return r && (r.end === null || now() - r.end <= graceMs) ? r.id : null;
-    },
+    recentActionId: recentId,
   };
 }
 

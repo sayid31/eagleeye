@@ -11,6 +11,7 @@ import {
 } from './scopeMask.js';
 import { isExplicitLayerStateOrigin } from './data/layerState.js';
 import { setSplitFlapText } from './splitFlap.js';
+import { recordAction } from './log/actionLog.js';
 import { shareableDetectionState } from './contactsDetectionPolicy.js';
 
 export const shareStateMixin = {
@@ -272,6 +273,7 @@ _handleShareTrackingRestoreStatus(result) {
   _initShareButton() {
     this._shareBtn.addEventListener('click', async () => {
       const success = await this.shareLinkManager.copyLink();
+      recordAction('share', 'link_copied', { outcome: success ? 'ok' : 'fail', args: { layerCount: this._dataManager?.getAll?.().filter((l) => l.enabled).length } });
       this._showToast(success ? 'Link copied!' : 'Copy failed');
     });
   },
