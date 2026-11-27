@@ -203,3 +203,11 @@ test('unknown kinds and missing viewers issue no flight', () => {
   assert.equal(flyToWorldTarget(null, { kind: 'vessel', position: POSITION }), false);
   assert.equal(camera.calls.flights.length, 0);
 });
+
+test('a focus transfer from an upside-down live heading lands upright, on the same line of sight', () => {
+  const camera = stubCamera();
+  camera.heading = Cesium.Math.toRadians(200);
+  assert.equal(flyToWorldTarget({ camera }, { kind: 'vessel', id: '123', position: POSITION }), true);
+  const { options } = camera.calls.flights[0];
+  assert.ok(Math.abs(Cesium.Math.toDegrees(options.offset.heading) - 20) < 1e-9);
+});

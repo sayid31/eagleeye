@@ -182,3 +182,25 @@ test('the shown button follows the pitch the camera actually settled at', async 
   assert.equal(cameraAngleShownForCamera(-82, 152_880), 'samping');
   assert.equal(cameraAngleShownForCamera(Number.NaN, 20_000), null);
 });
+
+test('the tilt keeps a readable live heading and lands an upside-down one upright', () => {
+  const base = { mode: CAMERA_ANGLE_MODES.SAMPING, altitudeM: 20000, currentPitchDeg: -90, targetDistanceM: 20000 };
+  const readable = planTiltInPlace({ ...base, currentHeadingRad: Math.PI / 4 });
+  assert.equal(readable.headingRad, Math.PI / 4);
+  const south = planTiltInPlace({ ...base, currentHeadingRad: Math.PI });
+  assert.ok(Math.abs(south.headingRad) < 1e-12, 'heading 180° tilts facing north');
+  const ssw = planTiltInPlace({ ...base, currentHeadingRad: (200 * Math.PI) / 180 });
+  assert.ok(Math.abs(ssw.headingRad - (20 * Math.PI) / 180) < 1e-12, '200° → 20°, same line of sight');
+});
+
+test('a nadir camera whose heading reads as 180° or unknown still tilts upright', () => {
+  // At nadir Cesium derives the heading from the up vector; whatever it reports,
+  // the tilt must never turn it into a south-facing oblique.
+  for (const currentHeadingRad of [Math.PI, -Math.PI, Math.PI * 0.99, Number.NaN, undefined]) {
+    const plan = planTiltInPlace({
+      mode: CAMERA_ANGLE_MODES.SAMPING, altitudeM: 45950, currentPitchDeg: -89.6, targetDistanceM: 45950, currentHeadingRad,
+    });
+    assert.equal(plan.tilt, true);
+    assert.ok(Math.abs(plan.headingRad) <= Math.PI / 2 + 1e-12, `${currentHeadingRad} → ${plan.headingRad}`);
+  }
+});

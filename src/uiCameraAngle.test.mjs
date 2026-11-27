@@ -19,6 +19,7 @@ import {
   _resetCameraAngleModeForTest,
 } from './cameraAngleMode.js';
 import { MIN_TILT_RANGE_M } from './cameraAngleTilt.js';
+import { uprightHeading } from './cameraUpright.js';
 
 const uiSource = fs.readFileSync(new URL('./ui.js', import.meta.url), 'utf8');
 const presetsSource = fs.readFileSync(new URL('./uiPresets.js', import.meta.url), 'utf8');
@@ -103,6 +104,20 @@ function tiltPitchDeg(target, index = 0) {
   return Cesium.Math.toDegrees(target.flights[index].offset.pitch);
 }
 
+test('the tilt from an upside-down heading (135° in the stub) lands upright on the same line of sight', () => {
+  _resetCameraAngleModeForTest();
+  const target = host({ pitchDeg: -35, altitudeM: 3000 });
+  try {
+    target.setCameraAngle(CAMERA_ANGLE_MODES.ATAS);
+    const flight = target.flights[0];
+    assert.equal(flight.offset.heading, uprightHeading(target.viewer.camera.heading));
+    assert.ok(Math.abs(Cesium.Math.toDegrees(flight.offset.heading) + 45) < 1e-9, '135° → -45°');
+  } finally {
+    target.restoreDocument();
+    _resetCameraAngleModeForTest();
+  }
+});
+
 test('clicking Atas re-aims the live camera instead of only setting a preference', () => {
   _resetCameraAngleModeForTest();
   const target = host({ pitchDeg: -35 });
@@ -120,17 +135,18 @@ test('clicking Atas re-aims the live camera instead of only setting a preference
   }
 });
 
-test('the tilt keeps the heading and the standoff, so the target stays centered', () => {
+test('the tilt keeps a readable heading and the standoff, so the target stays centered', () => {
   _resetCameraAngleModeForTest();
   const target = host({ pitchDeg: -35, altitudeM: 3000 });
   try {
+    target.viewer.camera.heading = Cesium.Math.toRadians(45);
     const result = target.setCameraAngle(CAMERA_ANGLE_MODES.ATAS);
     assert.equal(result.ok, true);
     assert.equal(result.tilted, true);
     assert.equal(result.tiltReason, 'tilt');
     const flight = target.flights[0];
     assert.equal(flight.offset.heading, target.viewer.camera.heading,
-      'a tilt is not a turn: the heading the operator chose survives');
+      'a tilt is not a turn: a readable heading the operator chose survives');
     assert.ok(flight.offset.range >= MIN_TILT_RANGE_M);
     assert.ok(flight.duration > 0, 'the move is animated, not a snap');
     assert.equal(flight.sphere.radius, 0,
