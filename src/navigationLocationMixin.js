@@ -414,7 +414,7 @@ export const navigationLocationMixin = {
     const isCityChanged = this._activeLocationId && this._activeLocationId !== cityId;
     const act = beginAction('nav', 'city', { locationId: cityId }, { origin: 'user', awaitPose: true });
     const result = this._flyWithTransition(!!isCityChanged, (hooks) => flyToPresetLocation(this.viewer, cityId, hooks));
-    if (result === false) { act.cancel('blocked'); return; }
+    if (result === false) return;
     act.end({ label: CITY_POIS[cityId].name });
     this._expandPOIRow(cityId);
     this._setActiveLocation(cityId);
@@ -440,7 +440,7 @@ export const navigationLocationMixin = {
     const isCityChanged = this._activeLocationId && this._activeLocationId !== cityId;
     const act = beginAction('nav', 'poi', { kind: cityId, id: String(poiIndex) }, { origin: 'user', awaitPose: true });
     const result = this._flyWithTransition(!!isCityChanged, (hooks) => flyToPOI(this.viewer, cityId, poiIndex, hooks));
-    if (result === false) { act.cancel('blocked'); return; }
+    if (result === false) return;
     act.end({ label: CITY_POIS[cityId].pois[poiIndex]?.name });
     this._setActiveLocation(cityId);
     this._activePoiIndex = poiIndex;
