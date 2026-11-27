@@ -57,6 +57,14 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 - **The landing hero is now a slowly rotating dot-matrix globe**, with thin arcs between cities and pulsing markers. It follows the
   light/dark theme and stays still when the device asks for reduced motion. The "Data layers" legend card is gone.
 
+### Fixed
+
+- **The map no longer ends up upside-down after the app moves the camera.** Flying somewhere by voice, search or the Locations
+  menu, switching 2D/3D, or clicking a vessel or fire used to be able to land facing south (for example "fly to Surabaya" put
+  Madura below the city and every map label upside-down). The camera now always lands facing somewhere between east and west
+  through north; a landmark that was framed from the north side is shown from the south side instead, still centred. Turning
+  the map yourself, a voice "rotate"/"orbit", the cockpit, aircraft follow and the CCTV view still point wherever they point.
+
 ### Added
 
 - **Password sementara tampil sekali** dan harus dikonfirmasi sudah disalin sebelum dialog bisa ditutup; tombol "Salin pesan"

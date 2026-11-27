@@ -6,6 +6,15 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-11-27 — System camera poses land upright: |heading| <= 90°, flip by 180° (owner request)
+
+Field report: "fly the camera to Surabaya" by voice landed facing south (heading 180°) with every label upside-down. Root cause, measured with a headless probe: the voice/preset close path frames `CITY_POIS.surabaya.pois[0]` (Tugu Pahlawan, curated `heading: 180`), and `flyToLandmark` flew any curated heading verbatim; in 3D (the default mode) that lands at h=180 p=-28, and the 2D/3D tilt then keeps it. The overview path and the near-nadir tilt were not the cause (they measured h=0 from every prior heading). The owner asked for no button: the camera must simply never end up upside-down after the system moves it. Current behavior: `docs/CURRENT-STATE.md` → "System camera poses land upright".
+
+- **Range |heading| <= 90°, not north-up only.** North-up only would throw away every curated oblique (Golden Gate at 45°, Statue of Liberty at 315°) and make a vessel focus spin back to north. At ±90° burned-in labels read sideways, which is still legible; past 90° they are closer to upside-down than upright, so 90° is the natural boundary. Edges are inclusive so the many curated 90°/270° framings stay untouched.
+- **Flip by 180°, not mirror (180° − h) or clamp to ±90°.** A flip keeps the line of sight: a framing that looks down Malioboro or along a bridge still looks along it, from the other end, and the landmark stays centred because `flyToLandmark` frames a bounding sphere. A mirror keeps the east/west component but rotates the view axis (225° → 315° is a 90° turn of the composition); a clamp collapses every bad heading onto east or west.
+- **Normalize at flight time, keep the curated data.** The helper sits in the seams (`flyToLandmark`, the tilt planner, the heading-inheriting focus flights), so one rule covers every caller, including any future POI or geocode heading, instead of relying on data hygiene. The one built-in recipe keyframe outside the range (NYC 102°) was changed to 90°, because recipes replay through `SceneDirector`, which also plays recorded user scenes and is deliberately not normalized.
+- **Inherited headings are kept when readable.** Focus transfer, frame-overhead, annotation framing and the globe/rocket/cable flights reuse the live heading so they do not spin the operator; they now flip only an unreadable one. User motion, voice rotate/orbit (including its stop), cockpit, tracking-follow and CCTV keep their heading, because a person or a device chose it.
+
 ## 2026-11-26 — Single-file Bun binary
 
 `bun run build:binary` produces one executable per target (macOS Intel, Linux x64, macOS Apple Silicon) that serves the app with its client embedded; the current behavior is in `docs/CURRENT-STATE.md` → "Single-file binary". The runtime inside the binary is Bun, while `bun run dev`, the tests and the build's Vite step stay on Node.
