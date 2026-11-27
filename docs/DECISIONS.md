@@ -6,6 +6,23 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-11-27 — Action Log: a separate, super_admin-only store of what people and the system did (owner request)
+
+**Need.** Tracing an incident ("fly to Surabaya" ended upside down) needs one record per action with its arguments and the camera pose it ended on. The Server Log cannot carry that.
+
+**Decisions and why.**
+
+- **A separate store, not the Server Log.** The Server Log merges identical entries by code within 60 min, which destroys a sequence of actions; its 120 events/min budget is shared by all clients, so a busy session would starve error reporting; and it rewrites its whole file on each change, which is wrong for a high-rate append stream. The Action Log never merges, has its own budgets (600/min per actor, 3000/min overall), and appends JSON lines (rotated, 10 MB default).
+- **super_admin only, 14 days.** Args can hold place queries and ids, so it is a developer tool, not an admin page; 14 days covers an incident report cycle without keeping a movement history. Both are overridable (`GEV_ACTION_LOG_RETENTION_DAYS`, `GEV_ACTION_LOG_MAX_MB`).
+- **The `tab` id.** Several page loads (and users) act at once, so a trace needs a way to group one page load's actions. A random 6-character id made in the browser does that without becoming an identifier: it is not derived from the cookie, session or login and changes on every reload.
+- **Digit masking.** Place queries stay (they are what makes a trace readable), but runs of 3+ digits become `#`: street numbers like "31" survive, postcodes, phone numbers and ID numbers do not. The mask applies to every string, so ids are letters only: a digit in an action id or `cause` would be corrupted by it and break the link between records.
+- **Admin audit mirror.** One place to read a timeline that includes who changed keys or accounts. Only the audit action code and target type are mirrored, never target ids, emails or details; the Audit pages and their stores are unchanged.
+- **Origin and cause by inference within 1.5 s of a voice call.** Layer toggles, style changes and selections come from shared code paths that do not know who asked. An effect that appears within 1.5 s of a voice tool call is attributed to it (`origin:'voice'`, `cause` = the call id). The window is a heuristic: a user click in that window can be mislabelled; a slow effect after it is labelled `user`.
+- **Pause after 401/403.** A signed-out session or a refused origin cannot recover without a reload, so retrying every 5 s only spams the server and the console. The client stops posting until the page reloads.
+- **The track harness sends `Origin`.** `POST /api/*` is refused without a matching `Origin`, and the harness's headless Chromium runs with `--disable-web-security`, which strips it; the harness adds the header itself. Likewise a dev server on a port other than the one in `BETTER_AUTH_URL` rejects non-GET `/api/*` (403), so gate runs on a private port set `BETTER_AUTH_URL` to match.
+
+**Cost.** Up to 10 MB (+ one rotated file) of disk and 20,000 records of memory; the client adds a queue and one POST per 5 s while the user acts.
+
 ## 2026-11-27 — System camera poses land upright: |heading| <= 90°, flip by 180° (owner request)
 
 Field report: "fly the camera to Surabaya" by voice landed facing south (heading 180°) with every label upside-down. Root cause, measured with a headless probe: the voice/preset close path frames `CITY_POIS.surabaya.pois[0]` (Tugu Pahlawan, curated `heading: 180`), and `flyToLandmark` flew any curated heading verbatim; in 3D (the default mode) that lands at h=180 p=-28, and the 2D/3D tilt then keeps it. The overview path and the near-nadir tilt were not the cause (they measured h=0 from every prior heading). The owner asked for no button: the camera must simply never end up upside-down after the system moves it. Current behavior: `docs/CURRENT-STATE.md` → "System camera poses land upright".
