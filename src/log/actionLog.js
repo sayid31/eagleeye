@@ -57,6 +57,7 @@ export function createActionLog({
   let warned = false;
   let viewer = null;
   let lastNav = null;
+  const recent = new Map();
 
   // Letters only: ids must survive the allowlist's digit-run masking.
   const nextId = () => `${prefix}${letterCount(counter++)}`;
@@ -92,6 +93,7 @@ export function createActionLog({
 
   /** Record one finished action; returns its id. */
   function recordAction(feature, action, { args, result, outcome = 'ok', ms, origin, pose, cause, error, id = nextId() } = {}) {
+    recent.set(feature, { id, end: now() });
     enqueue({ id, feature, action, outcome, ms, origin, args, result, pose, cause, error: errorText(error) }, now());
     return id;
   }
@@ -105,6 +107,8 @@ export function createActionLog({
     const id = nextId();
     const t0 = now();
     if (awaitPose || feature === 'nav') lastNav = id;
+    const open = { id, end: null };
+    recent.set(feature, open);
     let settler = null;
     if (awaitPose && viewer?.camera) {
       try {
@@ -118,6 +122,7 @@ export function createActionLog({
       if (done) return id;
       done = true;
       const ms = now() - t0;
+      open.end = t0 + ms;
       const emit = (pose) => enqueue({ id, feature, action, outcome, ms, origin, args, result, pose, cause, error: errorText(error) }, t0 + ms);
       if (!settler) emit(undefined);
       else settler.settle({ timeoutMs }).then(emit, () => emit(undefined));
@@ -183,6 +188,11 @@ export function createActionLog({
     pending: () => queue.length,
     attachViewer: (v) => { viewer = v; },
     lastNavigationActionId: () => lastNav,
+    /** Id of a `feature` action still running or finished within `graceMs` (links effects to their cause). */
+    recentActionId: (feature, graceMs = 1500) => {
+      const r = recent.get(feature);
+      return r && (r.end === null || now() - r.end <= graceMs) ? r.id : null;
+    },
   };
 }
 
@@ -224,6 +234,9 @@ export function attachActionViewer(viewer) { shared?.attachViewer(viewer); }
 
 /** Id of the most recent navigation action, or null. */
 export function lastNavigationActionId() { return shared?.lastNavigationActionId() ?? null; }
+
+/** Id of a `feature` action running now or finished within `graceMs`, or null. */
+export function recentActionId(feature, graceMs) { return shared?.recentActionId(feature, graceMs) ?? null; }
 
 /** The page load's 6-character tab id, or null before install. */
 export function getActionTab() { return shared?.tab ?? null; }

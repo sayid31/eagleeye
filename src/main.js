@@ -28,6 +28,8 @@ import { runStorageKeyMigrations } from './storageKeyMigration.js';
 import { waitForFirstFrame, composeSplashReadiness } from './splashGate.js';
 import { BOOT_MARKS, finalizeBootTiming, markBoot } from './bootTiming.js';
 import { installClientLog } from './log/clientLog.js';
+import { installActionLog } from './log/actionLog.js';
+import { installActionLogging } from './log/actionListeners.js';
 import { installLayerHealthLog } from './log/layerHealthLog.js';
 import { applyAccountLocks, mountAccountChrome, resolveAccountAccess } from './auth/accountChrome.js';
 import './auth/accountChrome.css';
@@ -41,6 +43,7 @@ markBoot(BOOT_MARKS.MODULE_EVAL);
 
 // Uncaught errors and app events go to the owner's Server Log (/admin).
 installClientLog({ version: import.meta.env.GEV_APP_VERSION });
+installActionLog({ client: { version: import.meta.env.GEV_APP_VERSION } });
 
 // One-time carry-forward of pre-rebrand `godsEyeView.*` localStorage keys
 // onto the current `gev:*` convention — must run before any layer/panel
@@ -340,6 +343,7 @@ async function init() {
 
     // Initialize the voice "whiteboard" annotation engine (world-space renderer)
     const annotations = initAnnotations({ viewer, tileset });
+    installActionLogging({ viewer, dataManager, styleManager, sceneDirector, annotations });
 
     // Keep startup chrome truthful: the cover lifts once the shared camera and
     // visual/panel restore have finished — ANDed with the scene's actual first
