@@ -20,6 +20,7 @@ import { createLiveRadioBridge } from './gevLiveRadio.js';
 import { DEFAULT_VOICE_CONFIG, loadVoiceConfig, reportVoiceUsage } from './voiceConfigClient.js';
 import { createLiveVoiceLog } from './liveVoiceLog.js';
 import { logClientEvent } from '../log/clientLog.js';
+import { attachActionViewer, beginAction } from '../log/actionLog.js';
 
 /** Mic detail line when the owner switched voice off. */
 export const VOICE_DISABLED_MESSAGE = 'Voice is turned off in /admin > AI Configuration > General.';
@@ -62,8 +63,10 @@ export function initGevLiveVoice({
 
   // Server Log: session/tool events + finished turns for the off-topic judge.
   // `--mic-level` is the live meter's own output (0..1); absent = no meter.
+  attachActionViewer(viewer);
   const voiceLog = createLiveVoiceLog({
     log: logClientEvent,
+    beginAction,
     readMicLevel: () => {
       const raw = ui.root?.dataset?.meter === 'live' ? ui.root.style.getPropertyValue('--mic-level') : '';
       return raw === '' ? null : Number(raw);

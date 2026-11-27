@@ -12,6 +12,7 @@
  */
 
 import { createTurnObserver, shouldJudgeTurn } from './liveTurnObserver.js';
+import { POSE_ROUTE_TIMEOUT_MS } from '../log/actionCameraPose.js';
 
 export const JUDGE_URL = '/api/voice/judge';
 /** A tool still running after this long is logged as slow (it keeps running). */
@@ -22,6 +23,11 @@ export const LAYER_EMPTY_CHECK_MS = 30_000;
 export const MIC_SILENT_LEVEL = 0.02;
 export const MIC_SILENT_WINDOW_MS = 30_000;
 const MIC_SAMPLE_MS = 1000;
+/** Tools that move the camera: their Action Log record carries the settled pose. */
+export const POSE_TOOLS = Object.freeze(new Set([
+  'fly_to_location', 'zoom_to_globe', 'adjust_camera_zoom', 'move_camera', 'fly_route', 'track_entity',
+  'frame_overhead', 'select_nearest_aircraft', 'control_scene', 'control_cctv',
+]));
 const INVALID_ARGS = /unknown|invalid|missing|must be|required|out of range|not a valid/i;
 
 /** Status transition → Server Log event, or null. Pure. */
@@ -35,14 +41,21 @@ export function voiceStatusEvent(previous, next, detail = '') {
 }
 
 /** Tool result → Server Log event, or null when it succeeded. Pure. */
-export function toolResultEvent(name, result) {
+export function toolResultEvent(name, result, actionId) {
   if (result?.ok !== false) return null;
   const error = String(result.error ?? 'failed');
-  const detail = { tool: name };
+  const detail = actionId ? { tool: name, actionId } : { tool: name };
   if (name === 'read_screen') return { level: 'warn', source: 'voice', code: 'voice.read_screen_failed', message: error, detail };
   if (result.cancelled || /superseded/i.test(error)) return { level: 'info', source: 'voice', code: 'voice.tool_superseded', message: `${name}: ${error}`, detail };
   if (INVALID_ARGS.test(error)) return { level: 'warn', source: 'voice', code: 'voice.tool_invalid_args', message: `${name}: ${error}`, detail };
   return { level: 'warn', source: 'voice', code: 'voice.tool_failed', message: `${name}: ${error}`, detail };
+}
+
+/** Close one Action Log handle from a tool result: ok, cancelled (superseded) or fail. */
+function settleAction(act, result) {
+  if (result?.ok !== false) { act.end(result); return; }
+  if (result.cancelled || /superseded/i.test(String(result.error ?? ''))) act.cancel(result.error);
+  else act.fail(result.error ?? 'failed', result);
 }
 
 /**
@@ -54,12 +67,16 @@ export function toolResultEvent(name, result) {
  * @param {() => number | null} [deps.readMicLevel] Current mic level 0..1, null when there is no live meter.
  * @param {(fn: Function, ms: number) => any} [deps.setIntervalFn]
  * @param {(id: any) => void} [deps.clearIntervalFn]
+ * @param {typeof import('../log/actionLog.js').beginAction} [deps.beginAction] Action Log: one record per tool call.
  */
 export function createLiveVoiceLog({
   log, fetchImpl, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id),
   readMicLevel, setIntervalFn = (fn, ms) => setInterval(fn, ms), clearIntervalFn = (id) => clearInterval(id),
+  beginAction,
 }) {
   let status = 'idle';
+  /** Latest Action Log id per tool name, so the matching Server Log row can name it. */
+  const actionIds = new Map();
   let micWatch = null;
 
   // Samples the mic for the first window of a session; one entry if it never moves.
@@ -105,7 +122,7 @@ export function createLiveVoiceLog({
     onTool: (name) => turns.onTool(name),
     onToolResult(name, result) {
       turns.onToolResult(name, result);
-      const event = toolResultEvent(name, result);
+      const event = toolResultEvent(name, result, actionIds.get(name));
       if (event) log(event);
     },
   };
@@ -117,8 +134,16 @@ export function createLiveVoiceLog({
   function wrapRunner(runner, { getLayerCount } = {}) {
     return async (name, args, opts) => {
       const slow = setTimer(() => log({ level: 'warn', source: 'voice', code: 'voice.tool_slow', message: `${name} has not finished after ${TOOL_SLOW_MS / 1000} s`, detail: { tool: name } }), TOOL_SLOW_MS);
+      // Action Log: never the transcript or prompt — only the tool name and args, which the allowlist filters.
+      const act = beginAction?.('voice', name, args, {
+        origin: 'voice',
+        awaitPose: POSE_TOOLS.has(name),
+        timeoutMs: name === 'fly_route' ? POSE_ROUTE_TIMEOUT_MS : undefined,
+      });
+      if (act?.id) actionIds.set(name, act.id);
       try {
         const result = await runner(name, args, opts);
+        if (act) settleAction(act, result);
         if (name === 'set_layer_visibility' && args?.enabled && result?.ok !== false && getLayerCount) {
           setTimer(() => {
             if (getLayerCount(result.layerId ?? args.layerId) === 0) {
@@ -127,6 +152,9 @@ export function createLiveVoiceLog({
           }, LAYER_EMPTY_CHECK_MS);
         }
         return result;
+      } catch (error) {
+        act?.fail(error);
+        throw error;
       } finally {
         clearTimer(slow);
       }
