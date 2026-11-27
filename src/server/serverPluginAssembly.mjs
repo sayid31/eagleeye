@@ -43,11 +43,12 @@ import { createProviderKeyStore } from '../admin/keys/providerKeyStore.mjs';
 import { adminKeysPlugin } from '../admin/keys/adminKeysRoutes.mjs';
 import { createAdminAuditLog } from '../admin/audit/adminAuditLog.mjs';
 import { serverLogPlugin, serverLogWatchPlugin } from '../admin/log/serverLogPlugin.mjs';
+import { actionLogPlugin } from '../admin/actions/actionLogPlugin.mjs';
 import { systemHealthPlugin } from '../admin/health/systemHealthPlugin.mjs';
 
 /**
  * Builds the server plugins in registration order:
- * serverLogWatch → auth → adminUsers → serverLog → every upstream proxy →
+ * serverLogWatch → auth → adminUsers → serverLog → actionLog → every upstream proxy →
  * nominatimSearch → adminKeys (optional) → systemHealth.
  *
  * Creates the owner audit log and the provider-key store (/admin → API Keys)
@@ -94,6 +95,7 @@ export function createServerPlugins({
     authPlugin({ env: () => env, rootDir }),
     adminUsersPlugin(), // /api/admin/users, login-log, audit (account) — before serverLogPlugin's legacy audit
     serverLogPlugin({ audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence }),
+    actionLogPlugin(), // POST /api/actions + GET /api/admin/actions (the Action Log)
     openSkyProxy(),
     celestrakProxy(),
     tomtomProxy(),

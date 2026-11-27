@@ -33,6 +33,7 @@ export const ADMIN_API_PERMISSIONS = Object.freeze({
   '/api/admin/keys': 'super',
   '/api/admin/voice': 'super',
   '/api/admin/log': 'super',
+  '/api/admin/actions': 'super',
   '/api/admin/health': 'super',
 });
 
