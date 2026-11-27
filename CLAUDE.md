@@ -122,6 +122,10 @@ with secrets directly from the browser.
   polygons/marks/routes drawn onto the 3D world by voice command).
 - **`src/scenes/`** — `director.js` (cinematic camera scene playback) +
   `recipes.js` (staged "one-click mission" layer/camera presets).
+- **Action Log** (`src/log/action*.js`, `src/admin/actions/`): record a new action through `recordAction` / `beginAction` with an entry in
+  `src/log/actionPolicyTable.js` (anything unlisted is dropped); `actionPolicy.test.mjs` fails if a voice tool has no policy. A dev server on a
+  port other than the one in `BETTER_AUTH_URL` rejects non-GET `/api/*` with 403, so gate runs on a private port need
+  `BETTER_AUTH_URL=http://localhost:<port>`.
 - **`src/styles/`** — GLSL post-process visual styles (CRT, NVG, FLIR/thermal,
   Noir, Snow, anime/retro). One file per style.
 - **`src/data/local_data/`** — bundled static datasets (dams, datacenters,
