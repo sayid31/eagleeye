@@ -50,7 +50,7 @@ test('assertRouteGate: missing/unknown gate, non-/api prefix, or admin prefix wi
 test('ADMIN_API_PERMISSIONS: account routes admin, system routes super (plan/auth/04)', () => {
   assert.deepEqual(ADMIN_API_PERMISSIONS, {
     '/api/admin/users': 'admin', '/api/admin/login-log': 'admin', '/api/admin/audit': 'admin', '/api/admin/kill-switches': 'super',
-    '/api/admin/keys': 'super', '/api/admin/voice': 'super', '/api/admin/log': 'super', '/api/admin/health': 'super',
+    '/api/admin/keys': 'super', '/api/admin/voice': 'super', '/api/admin/log': 'super', '/api/admin/actions': 'super', '/api/admin/health': 'super',
   });
 });
 

@@ -40,7 +40,7 @@ const PROVENANCE = Object.freeze({
 });
 
 const SERVER_PLUGIN_NAMES = [
-  'gev-server-log-watch', 'gev-auth', 'gev-admin-users', 'gev-server-log',
+  'gev-server-log-watch', 'gev-auth', 'gev-admin-users', 'gev-server-log', 'gev-action-log',
   'opensky-proxy', 'celestrak-proxy', 'tomtom-proxy', 'firms-proxy', 'mymaps-proxy',
   'rocket-launches-proxy', 'terrain-heights-proxy', 'adsbdb-proxy', 'overpass-proxy',
   'osrm-route-proxy', 'military-installations-proxy', 'regional-brief-proxy',
@@ -107,6 +107,9 @@ test('installing on a standalone shim registers exactly the gated API table, aut
   assert.equal(hookUsed.get('gev-admin-keys'), 'configureServer');
   const routes = Object.fromEntries(registeredApiRoutes(server).map(({ prefix, gate }) => [prefix, gate]));
   assert.deepEqual(routes, EXPECTED_GATES);
+  // The Action Log works the same in the standalone binary: both routes are mounted by the shared assembly.
+  assert.equal(routes['/api/actions'], 'open');
+  assert.equal(routes['/api/admin/actions'], 'super');
 });
 
 test('post hooks run after every plugin is installed, in order', async () => {

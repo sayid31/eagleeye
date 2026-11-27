@@ -12,8 +12,8 @@ export const EXPECTED_GATES = {
   '/api/live/session': 'ai', '/api/live/vision': 'ai', '/api/voice/usage': 'ai', '/api/voice/judge': 'ai',
   '/api/openai/hud-summary': 'ai', '/api/route': 'ai',
   '/api/google/3dtiles': 'premium', '/api/google/geocode': 'premium', '/api/google/nearby-places': 'premium', '/api/google/text-search': 'premium',
-  '/api/log': 'open', '/api/terrain/heights': 'open', '/api/nominatim/search': 'open', '/api/weather-effects': 'open', '/api/voice/config': 'open',
+  '/api/log': 'open', '/api/actions': 'open', '/api/terrain/heights': 'open', '/api/nominatim/search': 'open', '/api/weather-effects': 'open', '/api/voice/config': 'open',
   '/api/admin/users': 'admin', '/api/admin/login-log': 'admin',
-  '/api/admin/audit': 'admin', '/api/admin/keys': 'super', '/api/admin/voice': 'super', '/api/admin/log': 'super', '/api/admin/health': 'super',
+  '/api/admin/audit': 'admin', '/api/admin/keys': 'super', '/api/admin/voice': 'super', '/api/admin/log': 'super', '/api/admin/actions': 'super', '/api/admin/health': 'super',
   '/api/admin/kill-switches': 'super', '/api/admin/system': 'super', '/api/admin/usage': 'super',
 };
