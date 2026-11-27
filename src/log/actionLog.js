@@ -15,7 +15,7 @@
 import { newTabId, sanitizeAction } from './actionPolicy.js';
 import { createPoseSettler } from './actionCameraPose.js';
 
-export const ACTION_LOG_URL = '/api/actions';
+export const ACTION_ENDPOINT = '/api/actions';
 export const QUEUE_MAX = 200;
 export const BATCH_EVENTS = 50;
 /** Leaves room for the envelope under the server's 32 KB body limit. */
@@ -155,7 +155,7 @@ export function createActionLog({
       return false;
     };
     try {
-      return Promise.resolve(doFetch(ACTION_LOG_URL, {
+      return Promise.resolve(doFetch(ACTION_ENDPOINT, {
         method: 'POST',
         keepalive: true,
         headers: { 'Content-Type': 'application/json' },

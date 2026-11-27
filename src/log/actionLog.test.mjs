@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ACTION_LOG_URL, BATCH_BYTES, BATCH_EVENTS, BUCKET_EVENTS, FLUSH_DELAY_MS, QUEUE_MAX,
+  ACTION_ENDPOINT, BATCH_BYTES, BATCH_EVENTS, BUCKET_EVENTS, FLUSH_DELAY_MS, QUEUE_MAX,
   beginAction, createActionLog, installActionLog, recordAction, uninstallActionLog,
 } from './actionLog.js';
 
@@ -30,7 +30,7 @@ test('identical events are never merged', async () => {
   await log.flush();
   assert.equal(posts[0].body.events.length, 3);
   assert.equal(new Set(posts[0].body.events.map((e) => e.id)).size, 3);
-  assert.equal(posts[0].url, ACTION_LOG_URL);
+  assert.equal(posts[0].url, ACTION_ENDPOINT);
   assert.equal(posts[0].init.keepalive, true);
 });
 
