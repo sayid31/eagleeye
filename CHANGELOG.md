@@ -7,6 +7,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Action Log.** A super_admin can now see what happened in a session and in what order: `/dev` → Server Log → Action Log lists
+  every voice tool call (with the camera position it ended on), search, layer, style, basemap, tracking, selection, scene, CCTV and
+  share action, plus sign-ins, sign-outs and admin audits. Filter by feature, action, outcome, user, page load (tab) and time, and open a
+  row to see its details. Place queries are kept but numbers of 3 or more digits are hidden, and emails, tokens, voice transcripts and
+  labels are never recorded. Records are kept 14 days in `.gev-cache/action-log.jsonl` (`GEV_ACTION_LOG=off` turns it off,
+  `GEV_ACTION_LOG_MAX_MB` and `GEV_ACTION_LOG_RETENTION_DAYS` tune it). A camera that comes to rest upside down is flagged in both logs.
 - **Single-file binaries.** `bun run build:binary` builds one self-contained `eagleeye` executable per platform (macOS Intel, Linux x64 and
   macOS Apple Silicon; `--target darwin-x64|linux-x64|darwin-arm64` builds just one) into `dist-bin/<target>/eagleeye`, with a
   `SHA256SUMS` file. The map and its certificates are inside the file; keys and data stay in the `.env`, `.gev-data/` and `.gev-cache/` next to
