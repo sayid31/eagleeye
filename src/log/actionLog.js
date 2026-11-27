@@ -55,6 +55,7 @@ export function createActionLog({
   let dropped = 0;
   let timer = null;
   let warned = false;
+  let refused = false; // the server said 401/403: stop posting until reload
   let viewer = null;
   let lastNav = null;
   const recent = new Map();
@@ -84,6 +85,7 @@ export function createActionLog({
   }
 
   function enqueue(raw, at) {
+    if (refused) return;
     try {
       if (!allow(raw.feature)) { dropped += 1; return; }
       const event = sanitizeAction({ ...raw, tab });
@@ -149,7 +151,7 @@ export function createActionLog({
 
   function post(events) {
     const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
-    if (!doFetch) return Promise.resolve(false);
+    if (!doFetch || refused) return Promise.resolve(false);
     const fail = (error) => {
       if (!warned) { warned = true; console.warn(`[action-log] could not send action events: ${error?.message || error}`); }
       return false;
@@ -160,7 +162,18 @@ export function createActionLog({
         keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client, events }),
-      })).then((response) => (response?.ok ? true : fail(new Error(`HTTP ${response?.status}`))), fail);
+      })).then((response) => {
+        if (response?.ok) return true;
+        if (response?.status === 401 || response?.status === 403) {
+          // A misconfigured origin or an expired login will not fix itself: stop instead of retrying forever.
+          refused = true;
+          queue.length = 0;
+          dropped = 0;
+          console.warn(`[action-log] the server refused action events (HTTP ${response.status}); recording is paused until reload`);
+          return false;
+        }
+        return fail(new Error(`HTTP ${response?.status}`));
+      }, fail);
     } catch (error) {
       return Promise.resolve(fail(error));
     }
