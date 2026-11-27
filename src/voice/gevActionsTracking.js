@@ -3,6 +3,7 @@
 import { getSelectedEntityContext } from '../data/contextStore.js';
 import { flyToLandmark } from '../locations.js';
 import * as Cesium from 'cesium';
+import { uprightHeading } from '../cameraUpright.js';
 import { getViewTargetCartesian } from './gevActionsCamera.js';
 import { FRAME_TARGETS, TRACKABLE_FAMILIES } from './gevActionsConstants.js';
 import { clampNumber, formatTrackedEntityLabel, normalizeLayerId } from './gevActionsNormalize.js';
@@ -204,7 +205,7 @@ export async function frameOverhead(viewer, dataManager, styleManager, args = {}
   return runManagedVoiceNavigation(styleManager, 'frame', 'frame_overhead', () => {
     viewer.camera.flyToBoundingSphere(sphere, {
       duration: 2.0,
-      offset: new Cesium.HeadingPitchRange(viewer.camera.heading, pitch, sphere.radius * 2.4),
+      offset: new Cesium.HeadingPitchRange(uprightHeading(viewer.camera.heading), pitch, sphere.radius * 2.4),
     });
 
     let detectionEnabled = false;

@@ -1,4 +1,5 @@
 import * as Cesium from 'cesium';
+import { uprightHeading } from '../cameraUpright.js';
 import {
   clearOverlaySource,
   setOverlayEntries,
@@ -940,7 +941,7 @@ export function createTeleGeographySubmarineCableLayer({
     viewer.camera.flyTo({
       destination,
       orientation: {
-        heading: viewer.camera.heading || 0,
+        heading: uprightHeading(viewer.camera.heading),
         pitch: Cesium.Math.toRadians(-52),
         roll: 0,
       },

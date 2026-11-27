@@ -129,6 +129,7 @@ export const cameraAngleMixin = {
       altitudeM: camera.positionCartographic?.height,
       currentPitchDeg: Cesium.Math.toDegrees(camera.pitch),
       targetDistanceM: target ? Cesium.Cartesian3.distance(camera.position, target) : 0,
+      currentHeadingRad: camera.heading,
       cockpitActive: document.body?.classList.contains('cockpit-mode'),
       trackingActive: Boolean(viewer.trackedEntity),
       targetResolved: Boolean(target),
@@ -137,11 +138,12 @@ export const cameraAngleMixin = {
 
     // flyToBoundingSphere with a zero-radius sphere is the same centering
     // guarantee flyToLandmark relies on: the offset is interpreted relative to
-    // the target, so heading and distance survive while only the pitch moves.
+    // the target, so heading and distance survive while only the pitch moves
+    // (the planner's heading is the live one, made upright — cameraUpright.js).
     camera.cancelFlight();
     camera.flyToBoundingSphere(new Cesium.BoundingSphere(target, 0), {
       offset: new Cesium.HeadingPitchRange(
-        camera.heading,
+        plan.headingRad,
         Cesium.Math.toRadians(plan.pitchDeg),
         plan.rangeM,
       ),

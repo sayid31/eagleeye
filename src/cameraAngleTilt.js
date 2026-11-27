@@ -34,6 +34,7 @@ import {
   OBLIQUE_PITCH_DEG,
   normalizeCameraAngleMode,
 } from './cameraAngleMode.js';
+import { uprightHeading } from './cameraUpright.js';
 
 /**
  * Above this altitude the camera is looking at the planet as a whole, so the
@@ -93,10 +94,11 @@ export function resolveTiltPitchDeg(mode, altitudeM) {
  * @param {number} state.altitudeM - Camera height above the ellipsoid.
  * @param {number} state.currentPitchDeg - Where the camera is aimed now.
  * @param {number} state.targetDistanceM - Eye-to-ground-target distance.
+ * @param {number} [state.currentHeadingRad] - Live camera heading; the tilt keeps it when readable.
  * @param {boolean} [state.cockpitActive] - Cockpit owns the camera.
  * @param {boolean} [state.trackingActive] - A tracked entity owns the camera.
  * @param {boolean} [state.targetResolved] - The aim point was found on the globe.
- * @returns {{tilt: boolean, reason: string, pitchDeg?: number, rangeM?: number, durationS?: number}}
+ * @returns {{tilt: boolean, reason: string, pitchDeg?: number, rangeM?: number, headingRad?: number, durationS?: number}}
  */
 export function planTiltInPlace(state = {}) {
   const {
@@ -104,6 +106,7 @@ export function planTiltInPlace(state = {}) {
     altitudeM,
     currentPitchDeg,
     targetDistanceM,
+    currentHeadingRad = 0,
     cockpitActive = false,
     trackingActive = false,
     targetResolved = true,
@@ -129,6 +132,9 @@ export function planTiltInPlace(state = {}) {
     reason: 'tilt',
     pitchDeg,
     rangeM: Math.max(MIN_TILT_RANGE_M, distance),
+    // The tilt is a pose the app picks, so it lands upright: a readable heading
+    // passes through unchanged, an upside-down one is seen from the other side.
+    headingRad: uprightHeading(currentHeadingRad),
     durationS: TILT_DURATION_S,
   };
 }

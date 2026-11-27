@@ -1,6 +1,7 @@
 // Moved out of rocketLaunches.js (rocketLaunchesFocus).
 
 import * as Cesium from 'cesium';
+import { uprightHeading } from '../cameraUpright.js';
 import { getKeyholeGeometry } from '../celestialRing.js';
 import { stopMissionReplay } from './rocketLaunches.js';
 import { MISSION_FOCUS_RANGE_M } from './rocketLaunchesConstants.js';
@@ -25,7 +26,7 @@ export function focusFullGlobe(viewer, duration = 2.4) {
   const altitude = Math.max(earthRadius * 1.55, distance - earthRadius);
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromRadians(cartographic.longitude, cartographic.latitude, altitude),
-    orientation: { heading: viewer.camera.heading, pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
+    orientation: { heading: uprightHeading(viewer.camera.heading), pitch: -Cesium.Math.PI_OVER_TWO, roll: 0 },
     duration,
     easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
   });

@@ -1,4 +1,5 @@
 import * as Cesium from 'cesium';
+import { uprightHeading } from './cameraUpright.js';
 import { governorRequestRender } from './renderGovernor.js';
 
 /** Outer edge of the existing NVG/FLIR keyhole in normalized shader space. */
@@ -483,7 +484,7 @@ export class CelestialRing {
         altitude
       ),
       orientation: {
-        heading: this.viewer.camera.heading,
+        heading: uprightHeading(this.viewer.camera.heading),
         pitch: -Cesium.Math.PI_OVER_TWO,
         roll: 0,
       },

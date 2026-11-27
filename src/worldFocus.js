@@ -3,6 +3,7 @@
  */
 import * as Cesium from 'cesium';
 import { resolveActiveCameraPitchDeg } from './cameraAngleMode.js';
+import { uprightHeading } from './cameraUpright.js';
 
 export const WORLD_FOCUS_REQUEST_EVENT = 'gev:world-request-focus';
 export const WORLD_CLICK_FOCUS_DURATION_SEC = 1.9;
@@ -63,7 +64,9 @@ export function flyToWorldTarget(viewer, target = {}) {
   const camera = viewer?.camera;
   const framing = WORLD_FOCUS_FRAMING[target.kind];
   if (!camera || !framing || !isValidWorldFocusTarget(target)) return false;
-  const heading = Number.isFinite(camera.heading) ? camera.heading : 0;
+  // The live heading is kept so the transfer does not spin the operator
+  // around — unless it is upside-down, then it lands upright (cameraUpright.js).
+  const heading = uprightHeading(camera.heading);
   const duration = target.durationSec > 0
     ? target.durationSec
     : WORLD_CLICK_FOCUS_DURATION_SEC;

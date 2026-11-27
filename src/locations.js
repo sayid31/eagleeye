@@ -8,6 +8,7 @@ import {
   getCameraAngleMode,
   resolveActiveCameraPitchDeg,
 } from './cameraAngleMode.js';
+import { uprightHeadingDeg } from './cameraUpright.js';
 
 /**
  * Points of Interest per city.
@@ -353,8 +354,11 @@ export function flyToLandmark(viewer, lat, lon, options = {}) {
   // caller's curated `pitch` passes through untouched; in ATAS it goes nadir.
   const resolvedPitch = resolveActiveCameraPitchDeg(pitch);
 
+  // The upright chokepoint, same reasoning as the pitch one above: every
+  // system flight that frames a point lands with readable north-up labels, so a
+  // curated `heading: 180` is seen from the opposite side (cameraUpright.js).
   const hpr = new Cesium.HeadingPitchRange(
-    Cesium.Math.toRadians(heading),
+    Cesium.Math.toRadians(uprightHeadingDeg(heading)),
     Cesium.Math.toRadians(resolvedPitch),
     framingRange
   );
@@ -871,6 +875,9 @@ function shouldFrameGeocodeViewport(mode) {
     || mode === 'area-overview' || mode === 'street-corridor';
 }
 
+/** North-up, straight down: the pose every viewport (overview) flight lands in. */
+const OVERVIEW_ORIENTATION = Object.freeze({ heading: 0, pitch: -Math.PI / 2, roll: 0 });
+
 function flyToViewportBounds(viewer, viewport, options = {}) {
   const {
     duration = 3.0,
@@ -917,6 +924,8 @@ function flyToViewportBounds(viewer, viewport, options = {}) {
   }
   viewer.camera.flyTo({
     destination: rectangle,
+    // Stated, not left to Cesium's default: an overview is a north-up map view.
+    orientation: OVERVIEW_ORIENTATION,
     duration,
     endTransform: Cesium.Matrix4.IDENTITY,
     complete: () => {

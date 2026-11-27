@@ -1,4 +1,5 @@
 import * as Cesium from 'cesium';
+import { uprightHeading } from '../cameraUpright.js';
 import { holdContinuousRender, releaseContinuousRender } from '../renderGovernor.js';
 import { isRateLimitedOutcome, resolveAnnotationTarget } from './annotationResolver.js';
 import {
@@ -825,7 +826,7 @@ export function createAnnotationEngine({
       const sphere = Cesium.BoundingSphere.fromPoints(cart);
       viewer.camera.flyToBoundingSphere(sphere, {
         offset: new Cesium.HeadingPitchRange(
-          viewer.camera.heading,
+          uprightHeading(viewer.camera.heading),
           Cesium.Math.toRadians(-35),
           Math.max(900, sphere.radius * 2.6),
         ),
@@ -867,7 +868,7 @@ export function createAnnotationEngine({
         ),
         {
           offset: new Cesium.HeadingPitchRange(
-            viewer.camera.heading,
+            uprightHeading(viewer.camera.heading),
             Cesium.Math.toRadians(-35),
             range * 2.4,
           ),
