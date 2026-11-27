@@ -23,6 +23,7 @@ export const NAV_COPY = Object.freeze({
     aiUsage: 'Usage & Cost',
     serverLog: 'Server Log',
     auditLog: 'Audit Log',
+    actionLog: 'Action Log',
     health: 'System Health',
     audit: 'Audit',
     uiKit: 'Component catalog',

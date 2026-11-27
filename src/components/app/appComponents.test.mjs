@@ -158,7 +158,7 @@ test('AppShell (dev): skip link first, one labelled sidebar nav with group title
   assert.match(html, /<nav aria-label="Developer navigation"/);
   assert.match(html, /<nav aria-label="Breadcrumb"/);
   const labels = ['System Overview', 'Users &amp; Admins', 'Login Log', 'Kill switch', 'Usage', 'API Keys', 'AI Configuration', 'General', 'AI Provider', 'Persona',
-    'Usage &amp; Cost', 'Server Log', 'Audit Log', 'System Health', 'Audit'];
+    'Usage &amp; Cost', 'Server Log', 'Audit Log', 'Action Log', 'System Health', 'Audit'];
   let at = 0;
   for (const text of labels) {
     const next = html.indexOf(`>${text}<`, at);

@@ -193,3 +193,78 @@ export const HEALTH_COPY = Object.freeze({
     auditEntries: (n) => `Entries: ${n}`,
   }),
 });
+
+export const ACTION_FEATURE_COPY = Object.freeze({
+  voice: 'Voice', nav: 'Navigation', layer: 'Data layers', style: 'Visual style', mapstack: 'Map stack', camera: 'Camera', track: 'Tracking',
+  select: 'Selection', share: 'Share link', scene: 'Scenes', cctv: 'CCTV', ui: 'Interface', auth: 'Login', admin: 'Admin', system: 'System',
+});
+
+export const ACTION_OUTCOME_COPY = Object.freeze({ ok: 'OK', fail: 'Failed', cancelled: 'Cancelled' });
+
+export const ACTION_ORIGIN_COPY = Object.freeze({
+  user: 'User', voice: 'Voice', tool: 'Tool', system: 'System', 'context-restore': 'Context restore', 'share-restore': 'Share restore', scene: 'Scene', api: 'API',
+});
+
+export const ACTION_LOG_COPY = Object.freeze({
+  title: 'Action Log',
+  description: 'What people and the system did in the app: one record per action, with its outcome and the camera pose it ended in. Kept for 14 days. Super admin only.',
+  caption: 'Action Log entries',
+  search: 'Search actions',
+  searchPlaceholder: 'Search actions',
+  featureLabel: 'Feature',
+  allFeatures: 'All features',
+  outcomeLabel: 'Outcome',
+  allOutcomes: 'All outcomes',
+  originLabel: 'Origin',
+  allOrigins: 'All origins',
+  rangeLabel: 'Time range',
+  actorLabel: 'Filter by user ID',
+  actorPlaceholder: 'User ID',
+  tabLabel: 'Filter by tab ID',
+  tabPlaceholder: 'Tab ID',
+  ranges: Object.freeze({ all: 'Any time', hour: 'Last hour', day: 'Last 24 hours', week: 'Last 7 days', fortnight: 'Last 14 days' }),
+  refresh: 'Reload',
+  autoRefresh: 'Auto-refresh',
+  autoRefreshHint: 'Every 15 seconds, paused while the tab is hidden.',
+  columns: Object.freeze({ time: 'Time', action: 'Action', outcome: 'Outcome', origin: 'Origin', actor: 'User and tab', duration: 'Duration', summary: 'Arguments', detail: 'Details' }),
+  noActor: 'System',
+  tabPrefix: 'tab',
+  openDetail: 'View details',
+  openDetailFor: (code) => `View details for ${code}`,
+  empty: Object.freeze({ title: 'No actions recorded', description: 'Actions appear here as people use the map.' }),
+  noMatch: Object.freeze({ title: 'No matching actions', description: 'Change the filters or the search term.' }),
+  sheet: Object.freeze({
+    title: 'Action details',
+    description: 'Values are redacted before they are stored: no emails, keys, tokens, or spoken text.',
+    outcome: 'Outcome',
+    origin: 'Origin',
+    actor: 'User',
+    role: 'Role',
+    tab: 'Tab',
+    time: 'Time',
+    duration: 'Duration',
+    client: 'Browser',
+    args: 'Arguments',
+    result: 'Result',
+    error: 'Error',
+    cause: 'Caused by',
+    causeFilter: 'Show this action',
+    causeFilterFor: (id) => `Filter the list by action ${id}`,
+    pose: 'Camera pose',
+    none: 'None recorded.',
+  }),
+  pose: Object.freeze({
+    upright: 'Upright',
+    inverted: 'Inverted',
+    settled: 'Settled',
+    notSettled: 'Still moving when recorded',
+    lat: 'Latitude',
+    lon: 'Longitude',
+    height: 'Height',
+    heading: 'Heading',
+    pitch: 'Pitch',
+    roll: 'Roll',
+    orientation: 'Orientation',
+    state: 'Camera state',
+  }),
+});

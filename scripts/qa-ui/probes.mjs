@@ -18,11 +18,11 @@ const DEV_ITEMS = [
   ['System Overview', '/', 'System Overview'], ['Users & Admins', '/users', 'Users & Admins'], ['Login Log', '/login-log', 'Login Log'],
   ['Kill switch', '/kill-switches', 'Kill switch'], ['Usage', '/usage', 'Usage & budget'], ['API Keys', '/api-keys', 'API Keys'],
   ['General', '/ai/general', 'General'], ['AI Provider', '/ai/provider', 'AI Provider'], ['Persona', '/ai/persona', 'Persona'],
-  ['Usage & Cost', '/ai/usage', 'Usage & Cost'], ['Server Log', '/server-log', 'Server Log'], ['Audit Log', '/server-log/audit', 'Audit Log'],
+  ['Usage & Cost', '/ai/usage', 'Usage & Cost'], ['Server Log', '/server-log', 'Server Log'], ['Audit Log', '/server-log/audit', 'Audit Log'], ['Action Log', '/server-log/actions', 'Action Log'],
   ['System Health', '/server-log/health', 'System Health'], ['Audit', '/audit', 'Audit'],
 ];
 const DEV_MENU = ['System Overview', 'Users & Admins', 'Login Log', 'Kill switch', 'Usage', 'API Keys', 'AI Configuration', 'General', 'AI Provider', 'Persona',
-  'Usage & Cost', 'Server Log', 'Server Log', 'Audit Log', 'System Health', 'Audit'];
+  'Usage & Cost', 'Server Log', 'Server Log', 'Audit Log', 'Action Log', 'System Health', 'Audit'];
 
 const USER_MENU = '[data-account-menu]';
 const SIDEBAR_TRIGGER = '[data-slot="sidebar-trigger"]';

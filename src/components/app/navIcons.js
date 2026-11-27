@@ -1,6 +1,6 @@
 /** Icon per menu item (`NavItem.icon` key → lucide component). Unknown keys fall back to a neutral dot-like icon. */
 import {
-  Activity, Bot, Circle, Cpu, Gauge, HeartPulse, History, KeyRound, LayoutDashboard, LogIn, ReceiptText, ScrollText, ShieldAlert, SlidersHorizontal, Users,
+  Activity, Bot, ListChecks, Circle, Cpu, Gauge, HeartPulse, History, KeyRound, LayoutDashboard, LogIn, ReceiptText, ScrollText, ShieldAlert, SlidersHorizontal, Users,
 } from 'lucide-react';
 
 export const NAV_ICONS = Object.freeze({
@@ -17,6 +17,7 @@ export const NAV_ICONS = Object.freeze({
   aiUsage: ReceiptText,
   logs: ScrollText,
   auditLog: Activity,
+  actionLog: ListChecks,
   health: HeartPulse,
 });
 

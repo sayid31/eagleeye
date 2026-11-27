@@ -51,6 +51,8 @@ export const PAGES = [
   shell('dev-ai-persona', '/dev/ai/persona', ['super_admin']),
   shell('dev-server-log', '/dev/server-log', ['super_admin']),
   shell('dev-server-log-audit', '/dev/server-log/audit', ['super_admin']),
+  { ...shell('dev-server-log-actions-mixed', '/dev/server-log/actions', ['super_admin']), setup: SETUPS_CONFIG.actionsMixed, note: 'ok, failed and cancelled actions, an inverted pose (mocked /api/admin/actions)' },
+  { ...shell('dev-server-log-actions-empty', '/dev/server-log/actions', ['super_admin']), setup: SETUPS_CONFIG.actionsEmpty, note: 'no actions recorded (mocked /api/admin/actions)' },
   shell('dev-server-log-health', '/dev/server-log/health', ['super_admin']),
   shell('dev-ui-kit', '/dev/ui-kit', ['super_admin']),
 ];

@@ -25,12 +25,12 @@ test('/admin menu is the original four items: Ringkasan, Pengguna, Login Log, Au
   assert.deepEqual(menu('admin'), [[null, [['Overview', '/'], ['Users', '/users'], ['Login Log', '/login-log'], ['Audit', '/audit']]]]);
 });
 
-test('/dev menu is the original list: fourteen pages, AI Configuration and Server Log as labelled sub-lists, Audit last', () => {
+test('/dev menu is the original list: fifteen pages, AI Configuration and Server Log as labelled sub-lists, Audit last', () => {
   assert.deepEqual(menu('dev'), [
     [null, [['System Overview', '/'], ['Users & Admins', '/users'], ['Login Log', '/login-log'], ['Kill switch', '/kill-switches'],
       ['Usage', '/usage'], ['API Keys', '/api-keys']]],
     ['AI Configuration', [['General', '/ai/general'], ['AI Provider', '/ai/provider'], ['Persona', '/ai/persona'], ['Usage & Cost', '/ai/usage']]],
-    ['Server Log', [['Server Log', '/server-log'], ['Audit Log', '/server-log/audit'], ['System Health', '/server-log/health']]],
+    ['Server Log', [['Server Log', '/server-log'], ['Audit Log', '/server-log/audit'], ['Action Log', '/server-log/actions'], ['System Health', '/server-log/health']]],
     [null, [['Audit', '/audit']]],
   ]);
 });

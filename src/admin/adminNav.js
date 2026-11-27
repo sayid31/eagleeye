@@ -76,6 +76,7 @@ export const AREA_NAV = Object.freeze({
       items: [
         top('server-log', items.serverLog, '/server-log', 'logs', 'server-log'),
         top('server-log-audit', items.auditLog, '/server-log/audit', 'auditLog', 'server-log-audit'),
+        top('server-log-actions', items.actionLog, '/server-log/actions', 'actionLog', 'server-log-actions'),
         top('server-log-health', items.health, '/server-log/health', 'health', 'server-log-health'),
       ],
     },

@@ -86,7 +86,25 @@ export const POPULATED_USAGE = Object.freeze({
   costLimits: { defaults: { warnUsd: 1, capUsd: 3 }, effective: { warnUsd: 1, capUsd: 3 } },
 });
 
+const AT = Date.now();
+const CLIENT = { version: '0.1.1', browser: 'Chrome 141' };
+const UPRIGHT = { lat: -7.25747, lon: 112.75209, h: 1850.4, heading: 12.3, pitch: -45, roll: 0, upDot: 0.97, settled: true };
+
+/** GET /api/admin/actions: ok, failed and cancelled actions, one camera that ended upside down. No emails or keys. */
+export const MIXED_ACTIONS = Object.freeze({
+  total: 5, offset: 0, limit: 20,
+  entries: [
+    { id: 'a5', at: AT - 20_000, actor: 'qa-user-1', role: 'user', tab: 'k3Fz9Q', feature: 'camera', action: 'inverted', origin: 'system', outcome: 'fail', ms: 0, args: {}, result: {}, pose: { lat: 35.68, lon: 139.69, h: 900, heading: 181.2, pitch: 40, roll: 172.4, upDot: -0.82, settled: true }, error: 'camera_upside_down', cause: 'a4', client: CLIENT },
+    { id: 'a4', at: AT - 45_000, actor: 'qa-user-1', role: 'user', tab: 'k3Fz9Q', feature: 'voice', action: 'fly_to_location', origin: 'voice', outcome: 'ok', ms: 2310, args: { query: 'Tokyo Tower', viewMode: 'close' }, result: { label: 'Tokyo Tower' }, pose: UPRIGHT, client: CLIENT },
+    { id: 'a3', at: AT - 90_000, actor: 'qa-user-2', role: 'admin', tab: 'Zx81aB', feature: 'layer', action: 'on', origin: 'user', outcome: 'fail', ms: 8400, args: { layerId: 'traffic' }, result: {}, error: 'upstream_unreachable', client: CLIENT },
+    { id: 'a2', at: AT - 150_000, actor: 'qa-user-2', role: 'admin', tab: 'Zx81aB', feature: 'layer', action: 'on', origin: 'user', outcome: 'cancelled', ms: 120, args: { layerId: 'flights' }, result: {}, cause: 'a1', client: CLIENT },
+    { id: 'a1', at: AT - 3_600_000, actor: null, role: 'system', tab: null, feature: 'system', action: 'actions_dropped', origin: 'system', outcome: 'ok', ms: 0, args: { count: 4 }, result: {}, client: CLIENT },
+  ],
+});
+
 export const SETUPS_CONFIG = Object.freeze({
+  actionsMixed: (page) => answerApi(page, { '/api/admin/actions': ({ method }) => (method === 'GET' ? MIXED_ACTIONS : undefined) }),
+  actionsEmpty: (page) => answerApi(page, { '/api/admin/actions': ({ method }) => (method === 'GET' ? { entries: [], total: 0, offset: 0, limit: 20 } : undefined) }),
   // The desktop sidebar remembered as collapsed to icons (see src/lib/sidebarState.js).
   sidebarCollapsed: (page) => page.evaluateOnNewDocument(() => { try { localStorage.setItem('gev-sidebar', 'closed'); } catch { /* blocked storage: the sidebar simply stays expanded */ } }),
   keysMixed: (page) => answerApi(page, { '/api/admin/keys': ({ method }) => (method === 'GET' ? MIXED_KEYS : undefined) }),

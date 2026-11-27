@@ -2,7 +2,7 @@
  * Terminology rule for every English UI string (docs/DECISIONS.md, "Copy"): the menu and page names below are the
  * dashboard's original ones and are enforced here ("Overview", "System Overview", "Users", "Users & Admins",
  * "Login Log", "Audit", "Kill switch", "Usage", "API Keys", "AI Configuration", "General", "AI Provider", "Persona",
- * "Usage & Cost", "Server Log", "Audit Log", "System Health"; the verbs are "Sign in" / "Sign out"; the noun is
+ * "Usage & Cost", "Server Log", "Audit Log", "Action Log", "System Health"; the verbs are "Sign in" / "Sign out"; the noun is
  * "Login"). `avoid` is matched case-insensitively and as a whole phrase, only against text shown to people (code,
  * endpoints, file names and audit action ids keep their names). Add a row when a new inconsistency shows up.
  *
@@ -29,7 +29,7 @@ export const GLOSSARY = Object.freeze([
 /** The menu and page names that must read exactly like this wherever they are shown. */
 export const REQUIRED_TERMS = Object.freeze([
   'Overview', 'System Overview', 'Users', 'Users & Admins', 'Login Log', 'Audit', 'Kill switch', 'Usage', 'API Keys',
-  'AI Configuration', 'General', 'AI Provider', 'Persona', 'Usage & Cost', 'Server Log', 'Audit Log', 'System Health',
+  'AI Configuration', 'General', 'AI Provider', 'Persona', 'Usage & Cost', 'Server Log', 'Audit Log', 'Action Log', 'System Health',
   'Sign in', 'Sign out',
 ]);
 

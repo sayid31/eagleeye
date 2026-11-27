@@ -60,3 +60,12 @@ export function fetchAudit({ type = '', offset = 0 } = {}, fetchFn = fetch) {
 
 /** @param {typeof fetch} [fetchFn] */
 export const fetchHealth = (fetchFn = fetch) => getJson(HEALTH_URL, 'Loading system health', fetchFn);
+
+/**
+ * Action Log page of records, newest first (super_admin only).
+ * @param {{feature?: string, action?: string, actor?: string, tab?: string, outcome?: string, origin?: string, from?: number, to?: number,
+ *   q?: string, offset?: number, limit?: number}} filter
+ * @param {typeof fetch} [fetchFn]
+ * @returns {Promise<{entries: object[], total: number, offset: number, limit: number}>}
+ */
+export const fetchActions = (filter, fetchFn = fetch) => getJson(`/api/admin/actions${logQueryString(filter)}`, 'Loading the Action Log', fetchFn);
