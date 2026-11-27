@@ -53,12 +53,16 @@ export function loginLogEntry(attempt, now = () => new Date()) {
  * Wrap a row writer so callers on the sign-in path can never throw.
  * @param {(row: object) => Promise<unknown>} write
  * @param {(message: string) => void} [warn]
+ * @param {{onRecorded?: (row: object) => void}} [hooks] `onRecorded` gets the row after it was written
+ *   (the Action Log's sign-in record); it can never fail the sign-in.
  * @returns {(attempt: object) => Promise<boolean>} true when the row was written.
  */
-export function createLoginRecorder(write, warn = (message) => console.warn(message)) {
+export function createLoginRecorder(write, warn = (message) => console.warn(message), { onRecorded } = {}) {
   return async (attempt) => {
     try {
-      await write(loginLogEntry(attempt));
+      const row = loginLogEntry(attempt);
+      await write(row);
+      try { onRecorded?.(row); } catch (error) { warn(`[auth] login hook failed: ${error?.code || error?.message || 'unknown error'}`); }
       return true;
     } catch (error) {
       warn(`[auth] login_log insert failed for user ${String(attempt?.userId ?? '-')}: ${error?.code || error?.message || 'unknown error'}`);

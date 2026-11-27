@@ -11,6 +11,7 @@
 import { createAccountBootstrap } from './accountBootstrap.mjs';
 import { createAccountService } from './accountService.mjs';
 import { createAuditWriter } from './auditLog.mjs';
+import { mirrorAuditRow } from '../admin/actions/actionLogProducers.mjs';
 import { createLoginThrottle } from './loginThrottle.mjs';
 
 /**
@@ -21,7 +22,7 @@ import { createLoginThrottle } from './loginThrottle.mjs';
  */
 export function createAuthServices(auth, config) {
   const getContext = () => auth.$context;
-  const audit = createAuditWriter({ getContext });
+  const audit = createAuditWriter({ getContext, onWritten: (row) => mirrorAuditRow(row) });
   const throttle = createLoginThrottle({ getContext, secret: config.secret });
   const deps = { auth, superAdminEmails: config.superAdminEmails, audit, throttle };
   return { audit, throttle, accounts: createAccountService(deps), bootstrap: createAccountBootstrap(deps) };

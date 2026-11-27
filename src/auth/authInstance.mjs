@@ -13,6 +13,7 @@ import { AUTH_BASE_PATH } from './authEndpointPolicy.mjs';
 import { CLIENT_IP_HEADER, createAuthHooks } from './authHooks.mjs';
 import { LOGIN_LOG_MODEL, USER_FIELDS, gevSchemaPlugin } from './authSchema.mjs';
 import { createLoginRecorder } from './loginLog.mjs';
+import { recordSignIn } from '../admin/actions/actionLogProducers.mjs';
 import { createLoginThrottle } from './loginThrottle.mjs';
 import { GOOGLE_ACCOUNT_LINKING } from './googleLinkPolicy.mjs';
 import { PASSWORD_MAX, PASSWORD_MIN_USER } from './passwordPolicy.mjs';
@@ -48,7 +49,7 @@ export function createAuthInstance({ database, config, writeLoginLog, warn }) {
   let auth;
   const getContext = () => auth.$context;
   const write = writeLoginLog ?? (async (row) => (await getContext()).adapter.create({ model: LOGIN_LOG_MODEL, data: row }));
-  const recordLogin = createLoginRecorder(write, warn);
+  const recordLogin = createLoginRecorder(write, warn, { onRecorded: (row) => recordSignIn(row) });
   const throttle = createLoginThrottle({ getContext, secret: config.secret });
   const { hooks, databaseHooks } = createAuthHooks({ config, recordLogin, throttle, getContext });
 

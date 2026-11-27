@@ -44,6 +44,7 @@ import { adminKeysPlugin } from '../admin/keys/adminKeysRoutes.mjs';
 import { createAdminAuditLog } from '../admin/audit/adminAuditLog.mjs';
 import { serverLogPlugin, serverLogWatchPlugin } from '../admin/log/serverLogPlugin.mjs';
 import { actionLogPlugin } from '../admin/actions/actionLogPlugin.mjs';
+import { mirrorAdminAudit } from '../admin/actions/actionLogProducers.mjs';
 import { systemHealthPlugin } from '../admin/health/systemHealthPlugin.mjs';
 
 /**
@@ -76,7 +77,7 @@ export function createServerPlugins({
   }
 
   /** Owner audit trail, shown on /admin → Audit Log (names and codes only, never values). */
-  const adminAudit = createAdminAuditLog();
+  const adminAudit = createAdminAuditLog({ onRecord: (entry) => mirrorAdminAudit(entry) });
 
   /** The provider-key store behind /admin → API Keys (src/admin/keys/providerKeyStore.mjs). */
   const providerKeyStore = createProviderKeyStore({

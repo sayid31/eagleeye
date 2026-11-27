@@ -17,6 +17,7 @@ import { migrateAuthDatabase } from './authMigrations.mjs';
 import { createAuthServices } from './authServices.mjs';
 import { resolveClientIp } from './clientIp.mjs';
 import { createLoginRecorder } from './loginLog.mjs';
+import { recordSignIn } from '../admin/actions/actionLogProducers.mjs';
 import { createKillSwitchStore } from './killSwitchStore.mjs';
 
 /**
@@ -48,7 +49,7 @@ export async function bootAuth({ env, port, rootDir }) {
   const migrated = await migrateAuthDatabase(auth, db, { defaultCapabilities: serializeCapabilities(DEFAULT_CAPABILITIES) });
   console.info(`[auth] ready on ${driver} (journal ${journalMode}, schema v${migrated.toVersion}); tables created: ${migrated.created.join(', ') || 'none'}, columns added: ${migrated.added.join(', ') || 'none'}.`);
   const services = createAuthServices(auth, config);
-  const recordLogin = createLoginRecorder(async (row) => (await auth.$context).adapter.create({ model: LOGIN_LOG_MODEL, data: row }));
+  const recordLogin = createLoginRecorder(async (row) => (await auth.$context).adapter.create({ model: LOGIN_LOG_MODEL, data: row }), undefined, { onRecorded: (row) => recordSignIn(row) });
   return {
     config,
     auth,

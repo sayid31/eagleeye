@@ -54,15 +54,18 @@ export function auditEntry(entry, now = () => new Date()) {
 }
 
 /**
- * @param {{getContext: () => Promise<object>, error?: (message: string) => void}} deps
+ * @param {{getContext: () => Promise<object>, error?: (message: string) => void,
+ *   onWritten?: (row: object) => void}} deps `onWritten` gets the row after it was stored (Action Log mirror).
  * @returns {{write: (entry: object) => Promise<{ok: true} | {ok: false, error: string}>}}
  */
-export function createAuditWriter({ getContext, error = (message) => console.error(message) }) {
+export function createAuditWriter({ getContext, error = (message) => console.error(message), onWritten }) {
   return {
     async write(entry) {
       try {
         const ctx = await getContext();
-        await ctx.adapter.create({ model: AUDIT_LOG_MODEL, data: auditEntry(entry) });
+        const row = auditEntry(entry);
+        await ctx.adapter.create({ model: AUDIT_LOG_MODEL, data: row });
+        try { onWritten?.(row); } catch (hookError) { error(`[audit] mirror hook failed: ${hookError?.code || hookError?.message || 'unknown error'}`); }
         return { ok: true };
       } catch (failure) {
         const reason = failure?.code || failure?.message || 'unknown error';

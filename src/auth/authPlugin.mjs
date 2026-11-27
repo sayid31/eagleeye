@@ -20,6 +20,7 @@ import { apiDecision, mePayload } from './authGuard.mjs';
 import { hasSessionCookie } from './actorResolver.mjs';
 import { bootAuth, withClientIp } from './authBoot.mjs';
 import { pageAreaFor, pageRouteDecision } from './pageRoutes.mjs';
+import { recordSignOut } from '../admin/actions/actionLogProducers.mjs';
 import { redirect, sendJson, sendNotFound } from './authReplies.mjs';
 
 export { bootAuth };
@@ -37,8 +38,11 @@ async function handleAuthEndpoint(req, res, state) {
     const actor = await state.resolver.resolveActor({ headers: req.headers });
     if (actor?.mustChangePassword) return sendJson(res, 403, { error: 'PASSWORD_CHANGE_REQUIRED', message: 'Change your password first' });
   }
+  // The session is gone once sign-out ran, so resolve who is signing out first.
+  const signingOut = decision.endpoint === 'POST /sign-out' ? await state.resolver.resolveActor({ headers: req.headers }).catch(() => null) : null;
   if (req.method !== 'GET') {
     res.once('finish', () => {
+      if (signingOut) recordSignOut(signingOut, res.statusCode < 400);
       // Sign-in/out changes who a cookie belongs to; drop cached resolutions.
       state.resolver.forget();
       if (decision.endpoint === 'POST /sign-in/email' && res.statusCode === 429) {
