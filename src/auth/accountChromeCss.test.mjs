@@ -23,3 +23,9 @@ test('the dismiss button keeps a target of at least 24x24 CSS px and the strip w
 test('the banner stays dark (the map has no light theme): no theme-dependent selectors', () => {
   assert.doesNotMatch(css, /prefers-color-scheme|\.dark\b|data-theme/);
 });
+
+test('the sign-out confirmation is styled on the map, dark, with a stacked phone layout', () => {
+  assert.match(css, /\.gev-confirm \{[^}]*width: min\(26rem/);
+  assert.match(css, /\.gev-confirm__btn--danger \{/);
+  assert.match(css, /@media \(max-width: 480px\) \{\s*\.gev-confirm__actions \{\s*flex-direction: column-reverse/);
+});

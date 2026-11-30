@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { itemKeyAction, profileItems, profileModel, triggerKeyAction } from './profileMenu.js';
+import { itemKeyAction, PROFILE_COPY, profileItems, profileModel, triggerKeyAction } from './profileMenu.js';
 
 const me = (role, extra = {}) => ({
   configured: true,
@@ -51,4 +51,14 @@ test('item keys: arrows wrap, Home/End jump, Esc closes and returns focus, Tab c
   assert.deepEqual(itemKeyAction('Tab', 1, 3), { type: 'close', returnFocus: false });
   assert.equal(itemKeyAction('a', 1, 3), null);
   assert.equal(itemKeyAction('ArrowDown', 0, 0), null);
+});
+
+test('the sign-out confirmation copy is the agreed English wording', () => {
+  assert.deepEqual({ ...PROFILE_COPY.signOutConfirm }, {
+    title: 'Sign out?',
+    body: "You'll need to sign in again to use EagleEye View.",
+    cancel: 'Cancel',
+    confirm: 'Sign out',
+    pending: 'Signing out…',
+  });
 });
