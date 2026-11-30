@@ -12,6 +12,10 @@ export const SHELL_COPY = Object.freeze({
   openMap: 'Open map',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
+  signOutConfirm: Object.freeze({
+    title: 'Sign out?',
+    impact: "You'll need to sign in again to use EagleEye View.",
+  }),
   openAdmin: 'Open Admin area',
   openDev: 'Open Developer area',
   checkingSession: 'Checking session…',

@@ -153,3 +153,90 @@
   font-size: 16px;
   color: #f2c14e;
 }
+
+/*
+ * Sign-out confirmation (src/ui/confirmDialogDom.js): a native modal <dialog>. The map has no light theme, so it is
+ * dark in every theme. The panel fills the dialog, so a click on the dialog itself is a click on the backdrop.
+ */
+.gev-confirm {
+  box-sizing: border-box;
+  width: min(26rem, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(14, 16, 20, 0.97);
+  color: #f2f4f7;
+  font: 500 14px/1.5 'Inter', system-ui, sans-serif;
+}
+
+.gev-confirm::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.gev-confirm__panel {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+}
+
+.gev-confirm__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.gev-confirm__body {
+  margin: 0;
+  color: #b4bac4;
+}
+
+.gev-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.gev-confirm__btn {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gev-confirm__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gev-confirm__btn--danger {
+  border-color: rgba(255, 120, 110, 0.6);
+  background: rgba(255, 120, 110, 0.14);
+  color: #ff9a90;
+}
+
+.gev-confirm__btn--danger:hover {
+  background: rgba(255, 120, 110, 0.26);
+}
+
+.gev-confirm__btn:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+
+.gev-confirm__btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (max-width: 480px) {
+  .gev-confirm__actions {
+    flex-direction: column-reverse;
+  }
+}

@@ -13,6 +13,7 @@
  */
 
 import { fetchMe, signOutAndLeave } from './authClientApi.js';
+import { openConfirmDialog } from '../ui/confirmDialogDom.js';
 import { planAccountAccess } from './accountAccessPlan.js';
 import { createAccessController } from '../app-access/accessController.js';
 import { installCapabilityFetchGuard } from '../app-access/capabilityFetchGuard.js';
@@ -20,6 +21,15 @@ import { bannerDismissStore, renderAccessBanner } from '../app-access/accessBann
 import { lockDataLayers, lockPremium, lockVoice } from '../app-access/accessEffects.js';
 import { CAPABILITY_LABELS, LOCKED_TOOLTIP } from '../app-access/capabilityDenial.js';
 // Styles: accountChrome.css, imported by src/main.js (keeps this module loadable under node:test).
+
+/** Wording of the sign-out confirmation (the map's own markup, English). */
+export const SIGN_OUT_COPY = Object.freeze({
+  label: 'Sign out',
+  title: 'Sign out?',
+  body: "You'll need to sign in again to use EagleEye View.",
+  cancel: 'Cancel',
+  pending: 'Signing out…',
+});
 
 /** How long an access toast stays up. */
 export const ACCESS_TOAST_MS = 4000;
@@ -109,7 +119,18 @@ export function mountAccountChrome(plan, { doc = document, win = window, signOut
     nav.append(actionButton(doc, { id: 'account-admin-btn', icon: 'admin_panel_settings', label: 'Open admin console', onClick: () => navigate(plan.adminHref ?? '/admin') }));
   }
   if (!doc.getElementById('account-signout-btn')) {
-    nav.append(actionButton(doc, { id: 'account-signout-btn', icon: 'logout', label: 'Sign out', onClick: () => { void signOut(); } }));
+    const button = actionButton(doc, { id: 'account-signout-btn', icon: 'logout', label: SIGN_OUT_COPY.label, onClick: () => {
+      openConfirmDialog(doc, {
+        title: SIGN_OUT_COPY.title,
+        body: SIGN_OUT_COPY.body,
+        cancelLabel: SIGN_OUT_COPY.cancel,
+        confirmLabel: SIGN_OUT_COPY.label,
+        pendingLabel: SIGN_OUT_COPY.pending,
+        onConfirm: signOut,
+        opener: button,
+      });
+    } });
+    nav.append(button);
   }
 }
 

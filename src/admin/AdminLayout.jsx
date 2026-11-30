@@ -24,7 +24,7 @@ export function AdminLayout({ area, session }) {
       pathname={pathname}
       user={user}
       areaLink={areaSwitchFor(area, user?.role)}
-      onSignOut={() => { void signOutAndLeave(); }}
+      onSignOut={() => signOutAndLeave()}
     >
       <Suspense fallback={<LoadingState />}><Outlet /></Suspense>
     </AppShell>

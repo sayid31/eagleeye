@@ -38,7 +38,7 @@ function avatarNode(model) {
 /**
  * Build the profile menu and return its root element.
  * @param {import('./profileMenu.js').ProfileModel} model
- * @param {{onSignOut: (button: HTMLButtonElement) => void}} handlers
+ * @param {{onSignOut: (opener: HTMLButtonElement) => void}} handlers `onSignOut` gets the menu's trigger button: it is what should regain focus after a dismissed confirmation.
  * @returns {HTMLElement}
  */
 export function createProfileMenu(model, { onSignOut }) {
@@ -70,7 +70,7 @@ export function createProfileMenu(model, { onSignOut }) {
     const node = el(isAction ? 'button' : 'a', 'ld-profile__item', item.label);
     if (isAction) {
       node.type = 'button';
-      node.addEventListener('click', () => onSignOut(node));
+      node.addEventListener('click', () => { close(false); onSignOut(trigger); });
     } else {
       node.href = item.href;
     }

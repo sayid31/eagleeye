@@ -22,14 +22,14 @@ import { confirmState } from './confirmDialogView.js';
 /**
  * @param {{
  *   open: boolean, onOpenChange: (open: boolean) => void,
- *   title: string, impact: import('react').ReactNode, actionLabel: string, cancelLabel?: string, destructive?: boolean,
+ *   title: string, impact: import('react').ReactNode, actionLabel: string, busyLabel?: string, cancelLabel?: string, destructive?: boolean,
  *   typeToConfirm?: {value: string, label?: string},
  *   reason?: {label?: string, required?: boolean, minLength?: number},
  *   password?: {label?: string, description?: string, required?: boolean},
  *   onConfirm: (values: {reason: string, password: string}) => unknown,
  * }} props `impact` says what happens and whether it can be undone, in one or two concrete sentences.
  */
-export function ConfirmDialog({ open, onOpenChange, title, impact, actionLabel, cancelLabel = COMMON_COPY.cancel, destructive = false, typeToConfirm, reason, password, onConfirm }) {
+export function ConfirmDialog({ open, onOpenChange, title, impact, actionLabel, busyLabel, cancelLabel = COMMON_COPY.cancel, destructive = false, typeToConfirm, reason, password, onConfirm }) {
   const [values, setValues] = useState({ typed: '', reason: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -92,7 +92,7 @@ export function ConfirmDialog({ open, onOpenChange, title, impact, actionLabel, 
             <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
             <Button type="submit" variant={destructive ? 'destructive' : 'default'} disabled={!canConfirm}>
               {busy ? <Spinner aria-hidden="true" data-icon="inline-start" /> : null}
-              {actionLabel}
+              {busy && busyLabel ? busyLabel : actionLabel}
             </Button>
           </AlertDialogFooter>
         </form>

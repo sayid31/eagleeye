@@ -18,6 +18,13 @@ export const PROFILE_COPY = Object.freeze({
   developerConsole: 'Developer Console',
   account: 'Account',
   signOut: 'Sign out',
+  signOutConfirm: Object.freeze({
+    title: 'Sign out?',
+    body: "You'll need to sign in again to use EagleEye View.",
+    cancel: 'Cancel',
+    confirm: 'Sign out',
+    pending: 'Signing out…',
+  }),
 });
 
 /**

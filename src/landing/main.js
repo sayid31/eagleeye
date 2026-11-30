@@ -10,7 +10,8 @@
 import { signOut } from '../auth/authClientApi.js';
 import { accessContactHref } from './landingConfig.js';
 import { landingCta } from './landingCta.js';
-import { profileModel } from './profileMenu.js';
+import { openConfirmDialog } from '../ui/confirmDialogDom.js';
+import { PROFILE_COPY, profileModel } from './profileMenu.js';
 import { createProfileMenu } from './profileMenuMount.js';
 import { mountMobileMenu, mountThemeControl } from './landingChrome.js';
 import { mountHeroGlobe } from './hero-globe.js';
@@ -20,16 +21,31 @@ import { legacyAppRedirect } from './legacyShareRedirect.js';
 /**
  * Sign out, then reload so the CTA reflects the new state. A failed sign-out
  * is reported; the reload still happens and shows whatever the server says.
- * @param {HTMLButtonElement} button
  */
-async function signOutAndReload(button) {
-  button.disabled = true;
+async function signOutAndReload() {
   try {
     await signOut();
   } catch (error) {
     console.warn(`[landing] sign-out failed, reloading anyway: ${error.message}`);
   }
   window.location.reload();
+}
+
+/**
+ * Ask before signing out; nothing happens unless the person confirms.
+ * @param {HTMLElement} opener Gets focus back when the dialog is dismissed.
+ */
+function confirmSignOut(opener) {
+  const copy = PROFILE_COPY.signOutConfirm;
+  openConfirmDialog(document, {
+    title: copy.title,
+    body: copy.body,
+    cancelLabel: copy.cancel,
+    confirmLabel: copy.confirm,
+    pendingLabel: copy.pending,
+    onConfirm: signOutAndReload,
+    opener,
+  });
 }
 
 /**
@@ -44,7 +60,7 @@ function ctaElement(item, className) {
     button.type = 'button';
     button.className = className;
     button.textContent = item.label;
-    button.addEventListener('click', () => signOutAndReload(button));
+    button.addEventListener('click', () => confirmSignOut(button));
     return button;
   }
   const link = document.createElement('a');
@@ -64,7 +80,7 @@ function renderCta(cta, profile) {
   for (const slot of document.querySelectorAll('[data-cta-slot]')) {
     const compact = slot.dataset.ctaSlot === 'nav';
     if (compact && profile) {
-      slot.replaceChildren(createProfileMenu(profile, { onSignOut: signOutAndReload }));
+      slot.replaceChildren(createProfileMenu(profile, { onSignOut: confirmSignOut }));
       slot.removeAttribute('aria-busy');
       continue;
     }

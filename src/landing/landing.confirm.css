@@ -1,0 +1,89 @@
+/*
+ * Landing sign-out confirmation: a native modal <dialog> built by src/ui/confirmDialogDom.js. Tokens only; the panel
+ * fills the <dialog> (no padding on it) so a click on the dialog itself is a click on the backdrop.
+ */
+.gev-confirm {
+  box-sizing: border-box;
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 16px 48px color-mix(in oklab, var(--foreground) 24%, transparent);
+}
+
+.gev-confirm::backdrop {
+  background: color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+
+.gev-confirm__panel {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+}
+
+.gev-confirm__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.gev-confirm__body {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.gev-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.gev-confirm__btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gev-confirm__btn:hover {
+  background: var(--accent);
+}
+
+.gev-confirm__btn--danger {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+
+.gev-confirm__btn--danger:hover {
+  background: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.gev-confirm__btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.gev-confirm__btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (max-width: 30rem) {
+  .gev-confirm__actions {
+    flex-direction: column-reverse;
+  }
+}
