@@ -9,6 +9,7 @@
 
 import { hasGate, routeMatches } from './apiGates.mjs';
 import { homeFor, normalizeRole } from './authRoles.mjs';
+import { avatarUrlFor } from './avatarUrl.mjs';
 
 /** Sec-Fetch-Site values a same-origin page (or a typed URL) sends. */
 const SAME_ORIGIN_FETCH_SITES = new Set(['same-origin', 'none']);
@@ -56,9 +57,9 @@ export function apiDecision({ method, pathname, gates, actor, headers = {}, trus
 /**
  * `/api/me` v2 (plan/auth/04). Never lists missing env names (those are for `bun run doctor`).
  * @param {{configured: boolean, googleSignIn?: boolean,
- *   actor?: {user: {id: string, name: string, email: string}, role: string, mustChangePassword: boolean,
+ *   actor?: {user: {id: string, name: string, email: string, image?: string | null}, role: string, mustChangePassword: boolean,
  *   capabilities: {layers: boolean, ai: boolean, premium: boolean}} | null}} input
- * @returns {{configured: boolean, signedIn: boolean, home: string, googleSignIn: boolean, user?: object}}
+ * @returns {{configured: boolean, signedIn: boolean, home: string, googleSignIn: boolean, user?: object, avatarUrl?: string | null}}
  */
 export function mePayload({ configured, actor = null, googleSignIn = false }) {
   if (!configured || !actor) return { configured: Boolean(configured), signedIn: false, home: homeFor(null), googleSignIn: Boolean(configured && googleSignIn) };
@@ -76,5 +77,6 @@ export function mePayload({ configured, actor = null, googleSignIn = false }) {
     },
     home: homeFor(role),
     googleSignIn: Boolean(googleSignIn),
+    avatarUrl: avatarUrlFor(actor.user.image),
   };
 }

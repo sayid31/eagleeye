@@ -38,6 +38,7 @@ import { terrainHeightsProxy } from '../data/terrainHeightsPlugin.mjs';
 import { nominatimSearchProxy } from '../data/nominatimSearchProxy.mjs';
 import { openAiVoiceProxy } from '../voice/openAiVoiceProxy.mjs';
 import { authPlugin } from '../auth/authPlugin.mjs';
+import { avatarProxy } from '../auth/avatarProxy.mjs';
 import { adminUsersPlugin } from '../admin/users/adminUsersPlugin.mjs';
 import { createProviderKeyStore } from '../admin/keys/providerKeyStore.mjs';
 import { adminKeysPlugin } from '../admin/keys/adminKeysRoutes.mjs';
@@ -94,6 +95,7 @@ export function createServerPlugins({
     serverLogWatchPlugin(),
     // Login guard: before every page rewrite, route and proxy below.
     authPlugin({ env: () => env, rootDir }),
+    avatarProxy(), // GET /api/me/avatar (the actor's own Google photo)
     adminUsersPlugin(), // /api/admin/users, login-log, audit (account) — before serverLogPlugin's legacy audit
     serverLogPlugin({ audit: adminAudit, aisFeedEvidence: aisStreamKeyEvidence }),
     actionLogPlugin(), // POST /api/actions + GET /api/admin/actions (the Action Log)
