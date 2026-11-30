@@ -21,7 +21,26 @@ const QA_USER = { id: 'qa-user', name: 'Budi User', email: 'user@example.test', 
 /** `/api/me` of a signed-in user whose password an admin has just set. */
 export const FORCED_CHANGE_ME = { configured: true, signedIn: true, home: '/app', googleSignIn: false, user: { ...QA_USER, mustChangePassword: true } };
 
+const ME_WITH_AVATAR = {
+  configured: true, signedIn: true, home: '/app', googleSignIn: true,
+  user: { id: 'qa-dev', name: 'Dev Owner', email: 'dev@example.test', role: 'super_admin', capabilities: { layers: true, ai: true, premium: true }, avatarUrl: '/api/me/avatar?v=ab12cd34' },
+};
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAQ0RaswAAAABJRU5ErkJggg==', 'base64');
+const ME_NO_AVATAR = { ...ME_WITH_AVATAR, user: { ...ME_WITH_AVATAR.user, avatarUrl: null } };
+
 export const SETUPS = Object.freeze({
+  // Google photo present; the same-origin image route is answered with a 1x1 PNG.
+  signedInAvatar: async (page) => {
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      if (request.isInterceptResolutionHandled()) return;
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/me') void request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(ME_WITH_AVATAR) });
+      else if (path === '/api/me/avatar') void request.respond({ status: 200, contentType: 'image/png', body: TINY_PNG });
+      else void request.continue();
+    });
+  },
+  signedInNoAvatar: (page) => answerJson(page, { '/api/me': ME_NO_AVATAR }),
   googleConfigured: (page) => answerJson(page, { '/api/me': { configured: true, signedIn: false, home: '/login', googleSignIn: true } }),
   notConfigured: (page) => answerJson(page, { '/api/me': { configured: false, signedIn: false, home: '/login', googleSignIn: false } }),
   forcedChange: (page) => answerJson(page, { '/api/me': FORCED_CHANGE_ME }),

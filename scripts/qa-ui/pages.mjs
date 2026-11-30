@@ -47,6 +47,8 @@ export const PAGES = [
   { ...shell('dev-ai-provider-key-set', '/dev/ai/provider', ['super_admin']), setup: SETUPS_CONFIG.keysMixed, note: 'OpenAI key present (mocked /api/admin/keys)' },
   { ...shell('dev-overview-collapsed', '/dev', ['super_admin']), setup: SETUPS_CONFIG.sidebarCollapsed, note: 'sidebar collapsed to icons (logo only)' },
   { ...shell('admin-overview-collapsed', '/admin', ADMIN_ROLES), setup: SETUPS_CONFIG.sidebarCollapsed, note: 'sidebar collapsed to icons (logo only)' },
+  { ...shell('dev-overview-avatar', '/dev', ['super_admin']), setup: SETUPS.signedInAvatar, note: 'sidebar account menu with a Google photo (mocked /api/me)' },
+  { ...shell('dev-overview-no-avatar', '/dev', ['super_admin']), setup: SETUPS.signedInNoAvatar, note: 'sidebar account menu with initials (mocked /api/me)' },
   shell('dev-ai-general', '/dev/ai/general', ['super_admin']),
   shell('dev-ai-persona', '/dev/ai/persona', ['super_admin']),
   shell('dev-server-log', '/dev/server-log', ['super_admin']),

@@ -5,6 +5,13 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Changed
+
+- **Landing profile menu.** Signed-in visitors no longer see a "Developer Console" (or similar) button in the landing header. A profile
+  avatar opens a menu with Open map, Admin Panel, Developer Console (by role), Account and Sign out. The hero shows a single
+  "Open map" button for every role. The admin and developer sidebar menu and the account page show the Google profile photo when the
+  account has one, and initials otherwise.
+
 ### Added
 
 - **Google profile photo through our own server.** An account that signed in with Google now gets its photo from `GET /api/me/avatar` (and `/api/me` reports `avatarUrl`), so the browser never contacts Google. Only your own photo is served, from Google's photo hosts, at most 512 KB, cached for a day; accounts without one keep initials.

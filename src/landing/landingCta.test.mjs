@@ -27,25 +27,10 @@ test('an unknown or prototype-named role falls back to "Masuk" instead of throwi
   assert.equal(landingCta(me(undefined)).primary.href, '/login');
 });
 
-test('user → Buka Konsol, with Akun and Keluar', () => {
-  assert.deepEqual(landingCta(me('user')), {
-    primary: { label: 'Open Console', href: '/app' },
-    secondary: [{ label: 'Account', href: '/account' }, SIGN_OUT],
-  });
-});
-
-test('admin → Admin Panel, with Buka Konsol and Keluar', () => {
-  assert.deepEqual(landingCta(me('admin')), {
-    primary: { label: 'Admin Panel', href: '/admin' },
-    secondary: [{ label: 'Open Console', href: '/app' }, SIGN_OUT],
-  });
-});
-
-test('super_admin → Developer Console, with Admin Panel, Konsol and Keluar', () => {
-  assert.deepEqual(landingCta(me('super_admin')), {
-    primary: { label: 'Developer Console', href: '/dev' },
-    secondary: [{ label: 'Admin Panel', href: '/admin' }, { label: 'Console', href: '/app' }, SIGN_OUT],
-  });
+test('every signed-in role gets exactly one hero button, "Open map" → /app, and no secondary row', () => {
+  for (const role of ['user', 'admin', 'super_admin']) {
+    assert.deepEqual(landingCta(me(role)), { primary: { label: 'Open map', href: '/app' }, secondary: [] }, role);
+  }
 });
 
 test('mustChangePassword outranks every role: Ganti Password + Keluar only', () => {
@@ -62,7 +47,7 @@ test('"Minta akses" appears only for signed-out visitors and only when a contact
   assert.deepEqual(landingCta(null, { accessContact: contact }).secondary, [{ label: 'Request access', href: contact }]);
   assert.deepEqual(landingCta(null, { accessContact: null }).secondary, []);
   assert.deepEqual(landingCta(null, { accessContact: '' }).secondary, []);
-  assert.deepEqual(labels(landingCta(me('user'), { accessContact: contact })), ['Open Console', 'Account', 'Sign out']);
+  assert.deepEqual(labels(landingCta(me('user'), { accessContact: contact })), ['Open map']);
 });
 
 test('no row ever offers a sign-up button', () => {
@@ -74,8 +59,7 @@ test('returned objects are copies: mutating one result does not leak into the ne
   const first = landingCta(me('admin'));
   first.primary.label = 'X';
   first.secondary.push({ label: 'Y', href: '/y' });
-  first.secondary[1].label = 'Z';
-  assert.deepEqual(labels(landingCta(me('admin'))), ['Admin Panel', 'Open Console', 'Sign out']);
+  assert.deepEqual(labels(landingCta(me('admin'))), ['Open map']);
   assert.equal(LANDING_ROUTES.app, '/app');
   assert.ok(Object.isFrozen(LANDING_ROUTES));
 });

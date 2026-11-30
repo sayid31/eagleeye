@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { skipOnReactPages } from '../admin/adminRoute.mjs';
 
 const html = readFileSync(fileURLToPath(new URL('../../landing.html', import.meta.url)), 'utf8');
-const CSS_FILES = ['base', 'icons', 'header', 'hero', 'sections'];
+const CSS_FILES = ['base', 'icons', 'header', 'profile', 'hero', 'sections'];
 const css = CSS_FILES.map((name) => readFileSync(fileURLToPath(new URL(`./landing.${name}.css`, import.meta.url)), 'utf8')).join('\n');
 
 test('landing.html loads nothing from another origin (no CDN, no web fonts)', () => {

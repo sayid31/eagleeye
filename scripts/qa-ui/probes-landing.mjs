@@ -5,7 +5,7 @@
  * user with every capability off) because the throwaway accounts have all capabilities on.
  */
 import assert from 'node:assert/strict';
-import { answerJson } from './mocks.mjs';
+import { answerJson, SETUPS } from './mocks.mjs';
 import { focusInfo, press, tabUntil, waitForFocus } from './keyboard.mjs';
 
 const MAIN = 'main#main-content';
@@ -19,11 +19,61 @@ const LOCKED_USER_ME = {
   user: { id: 'qa-user', name: 'Budi User', email: 'user@example.test', role: 'user', capabilities: { layers: false, ai: false, premium: false } },
 };
 
-const ctaProbe = (role, text, href) => ({
-  id: `landing-cta-${role}`, role, viewport: 'desktop', theme: 'light', path: '/', waitFor: `${MAIN} [data-cta-slot="hero"]:not([aria-busy])`,
+const PROFILE_BTN = '[data-cta-slot="nav"] .ld-profile__btn';
+const PROFILE_MENU = '[data-cta-slot="nav"] .ld-profile__menu';
+const ITEMS = `${PROFILE_MENU} [role="menuitem"]`;
+const itemLabels = (page) => page.$$eval(ITEMS, (els) => els.map((el) => el.textContent.trim()));
+const expandedOf = (page) => page.$eval(PROFILE_BTN, (el) => el.getAttribute('aria-expanded'));
+
+const READY = `${MAIN} [data-cta-slot="hero"]:not([aria-busy])`;
+const ctaProbe = (role, items) => ({
+  id: `landing-cta-${role}`, role, viewport: 'desktop', theme: 'light', path: '/', waitFor: READY,
   async run(page) {
-    assert.deepEqual(await heroCta(page), { text, href });
-    assert.equal(await page.$eval('[data-cta-slot="nav"] a', (a) => a.getAttribute('href')), href, 'header CTA matches the hero CTA');
+    if (role === 'anonymous') {
+      assert.deepEqual(await heroCta(page), { text: 'Sign in', href: '/login' });
+      assert.equal(await page.$eval('[data-cta-slot="nav"] a', (a) => a.getAttribute('href')), '/login');
+      return;
+    }
+    assert.deepEqual(await heroCta(page), { text: 'Open map', href: '/app' });
+    assert.equal(await page.$$eval('[data-cta-slot="hero"] > *', (els) => els.length), 1, 'one hero button');
+    assert.equal(await page.$$eval('[data-cta-slot="nav"] a.ld-btn', (els) => els.length), 0, 'no header button');
+    assert.equal(await page.$eval(PROFILE_BTN, (el) => el.getAttribute('aria-haspopup')), 'menu');
+    assert.match(await page.$eval(PROFILE_BTN, (el) => el.getAttribute('aria-label')), /^Account menu for /);
+    assert.equal(await expandedOf(page), 'false');
+    await page.focus(PROFILE_BTN);
+    await page.keyboard.press('Enter');
+    assert.equal(await expandedOf(page), 'true');
+    assert.deepEqual(await itemLabels(page), items);
+  },
+});
+
+const profileKeyboardProbe = (id, viewport, setup, avatar) => ({
+  id, role: 'super_admin', viewport, theme: 'dark', path: '/', waitFor: READY, setup,
+  async run(page) {
+    if (viewport === 'mobile') {
+      await page.focus(MENU_BUTTON);
+      await page.keyboard.press('Enter');
+    }
+    const photo = await page.$(`${PROFILE_BTN} .ld-avatar__img`);
+    if (!avatar) assert.equal(photo, null, 'no photo, initials only');
+    assert.equal(await page.$eval(`${PROFILE_BTN} .ld-avatar`, (el) => el.dataset.initials) !== '', true, 'initials are painted under the photo');
+    await page.focus(PROFILE_BTN);
+    await page.keyboard.press('Space');
+    assert.equal(await expandedOf(page), 'true');
+    await waitForFocus(page, `${ITEMS}:first-child`);
+    await page.keyboard.press('ArrowDown');
+    assert.equal((await focusInfo(page)).text, 'Admin Panel');
+    assert.equal(await page.$eval(PROFILE_MENU, (el) => el.scrollWidth <= window.innerWidth && el.getBoundingClientRect().right <= window.innerWidth), true, 'menu stays inside the viewport');
+    await page.keyboard.press('Escape');
+    assert.equal(await expandedOf(page), 'false');
+    await waitForFocus(page, PROFILE_BTN);
+    await page.keyboard.press('Enter');
+    await page.mouse.click(5, 400);
+    assert.equal(await expandedOf(page), 'false', 'a click outside closes the menu');
+    await page.focus(PROFILE_BTN);
+    await page.keyboard.press('Enter');
+    await press(page, 'Tab');
+    assert.equal(await expandedOf(page), 'false', 'Tab closes the menu');
   },
 });
 
@@ -77,10 +127,12 @@ export const LANDING_PROBES = [
       assert.equal(await expanded(), 'false', 'choosing a link closes the menu');
     },
   },
-  ctaProbe('anonymous', 'Sign in', '/login'),
-  ctaProbe('user', 'Open Console', '/app'),
-  ctaProbe('admin', 'Admin Panel', '/admin'),
-  ctaProbe('super_admin', 'Developer Console', '/dev'),
+  ctaProbe('anonymous'),
+  ctaProbe('user', ['Open map', 'Account', 'Sign out']),
+  ctaProbe('admin', ['Open map', 'Admin Panel', 'Account', 'Sign out']),
+  ctaProbe('super_admin', ['Open map', 'Admin Panel', 'Developer Console', 'Account', 'Sign out']),
+  profileKeyboardProbe('landing-profile-menu-keyboard', 'desktop', SETUPS.signedInNoAvatar, false),
+  profileKeyboardProbe('landing-profile-menu-phone-avatar', 'mobile', SETUPS.signedInAvatar, true),
   {
     id: 'map-account-banner-phone', role: 'user', viewport: 'mobile', theme: 'dark', path: '/app', waitFor: '#account-banner',
     setup: (page) => answerJson(page, { '/api/me': LOCKED_USER_ME }),
