@@ -1,28 +1,32 @@
 // src/components/app/UserMenu.jsx
-/** Account menu in the sidebar footer: initials avatar, email + role, map link, other area, sign out. */
+/** Account menu in the sidebar footer: Google photo (initials fallback), email + role, map link, other area, sign out. */
 import { ChevronsUpDown, LogOut, Map as MapIcon, Shield } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { SHELL_COPY } from '@/copy/en/shell';
-import { initialsFor } from './navModel.js';
+import { avatarSrc, initialsFor } from '../../lib/avatarModel.js';
 
 /**
- * @param {{user?: {name?: string, email?: string, role?: string}, mapHref?: string, areaLink?: {href: string, label: string} | null,
+ * @param {{user?: {name?: string, email?: string, role?: string, avatarUrl?: string | null}, mapHref?: string, areaLink?: {href: string, label: string} | null,
  *   onSignOut: () => void}} props
  */
 export function UserMenu({ user, mapHref = '/app', areaLink = null, onSignOut }) {
   const { isMobile } = useSidebar();
   const role = SHELL_COPY.roles[user?.role] ?? '';
+  const photo = avatarSrc(user);
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg" data-account-menu className="data-[state=open]:bg-sidebar-accent">
-              <Avatar><AvatarFallback>{initialsFor(user)}</AvatarFallback></Avatar>
+              <Avatar>
+                {photo ? <AvatarImage src={photo} alt="" referrerPolicy="no-referrer" /> : null}
+                <AvatarFallback>{initialsFor(user)}</AvatarFallback>
+              </Avatar>
               <span className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium" title={user?.email}><span className="sr-only">{SHELL_COPY.accountMenu}: </span>{user?.email}</span>
                 <span className="truncate text-xs text-muted-foreground">{role}</span>

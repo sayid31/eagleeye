@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { FormField } from '@/components/app/FormField.jsx';
-import { initialsFor } from '@/components/app/navModel.js';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { avatarSrc, initialsFor } from '../lib/avatarModel.js';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,7 +14,7 @@ import { ACCOUNT_COPY } from '../copy/en/login.js';
 import { MAX_NAME_LENGTH_CLIENT, updateDisplayName } from './accountApi.js';
 import { nameProblem, roleLabel } from './accountView.js';
 
-/** @param {{user: {name?: string, email: string, role: string}}} props */
+/** @param {{user: {name?: string, email: string, role: string, avatarUrl?: string | null}}} props */
 export function ProfileCard({ user }) {
   const [saved, setSaved] = useState(user.name ?? '');
   const [name, setName] = useState(saved);
@@ -56,7 +56,7 @@ export function ProfileCard({ user }) {
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="flex items-center gap-4">
-          <Avatar size="lg" className="size-12"><AvatarFallback className="text-base">{initialsFor({ name: saved, email: user.email })}</AvatarFallback></Avatar>
+          <Avatar size="lg" className="size-12">{avatarSrc(user) ? <AvatarImage src={avatarSrc(user)} alt="" referrerPolicy="no-referrer" /> : null}<AvatarFallback className="text-base">{initialsFor({ name: saved, email: user.email })}</AvatarFallback></Avatar>
           <div className="grid min-w-0 gap-1">
             <p className="truncate font-medium" title={saved || user.email}>{saved || user.email}</p>
             <p className="truncate text-sm text-muted-foreground" title={user.email}>{user.email}</p>

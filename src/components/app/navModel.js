@@ -69,15 +69,4 @@ export function navTitleFor(groups, pathname) {
   return resolveNav(groups, pathname)?.item.label ?? null;
 }
 
-/**
- * Two-letter initials for the avatar from a display name, falling back to the email's local part.
- * @param {{name?: string, email?: string} | null | undefined} user
- * @returns {string}
- */
-export function initialsFor(user) {
-  const source = String(user?.name ?? '').trim() || String(user?.email ?? '').split('@')[0];
-  const words = source.split(/[\s._-]+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  const letters = words.length === 1 ? [...words[0]].slice(0, 2) : [[...words[0]][0], [...words[1]][0]];
-  return letters.join('').toLocaleUpperCase('en');
-}
+export { initialsFor } from '../../lib/avatarModel.js';
