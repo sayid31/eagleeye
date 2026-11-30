@@ -7,6 +7,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Sign out asks first.** Every "Sign out" (landing, map, account page and the admin and developer menu) now opens a "Sign out?"
+  confirmation with Cancel and Sign out. Cancel, Esc or a click outside keeps you signed in and returns you to where you were.
 - **Landing profile menu.** Signed-in visitors no longer see a "Developer Console" (or similar) button in the landing header. A profile
   avatar opens a menu with Open map, Admin Panel, Developer Console (by role), Account and Sign out. The hero shows a single
   "Open map" button for every role. The admin and developer sidebar menu and the account page show the Google profile photo when the
