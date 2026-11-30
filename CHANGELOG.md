@@ -7,6 +7,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Google profile photo through our own server.** An account that signed in with Google now gets its photo from `GET /api/me/avatar` (and `/api/me` reports `avatarUrl`), so the browser never contacts Google. Only your own photo is served, from Google's photo hosts, at most 512 KB, cached for a day; accounts without one keep initials.
 - **Action Log.** A super_admin can now see what happened in a session and in what order: `/dev` → Server Log → Action Log lists
   every voice tool call (with the camera position it ended on), search, layer, style, basemap, tracking, selection, scene, CCTV and
   share action, plus sign-ins, sign-outs and admin audits. Filter by feature, action, outcome, user, page load (tab) and time, and open a
