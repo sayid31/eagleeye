@@ -10,6 +10,8 @@
 import { signOut } from '../auth/authClientApi.js';
 import { accessContactHref } from './landingConfig.js';
 import { landingCta } from './landingCta.js';
+import { profileModel } from './profileMenu.js';
+import { createProfileMenu } from './profileMenuMount.js';
 import { mountMobileMenu, mountThemeControl } from './landingChrome.js';
 import { mountHeroGlobe } from './hero-globe.js';
 import { fetchMe } from './landingSession.js';
@@ -54,12 +56,18 @@ function ctaElement(item, className) {
 
 /**
  * Replace the contents of every `[data-cta-slot]` with the computed buttons.
- * `hero` slots get primary + secondary; the header (`nav`) slot gets the primary only.
+ * `hero` slots get primary + secondary; the header (`nav`) slot gets the profile menu when signed in, else the primary only.
  * @param {import('./landingCta.js').LandingCta} cta
+ * @param {import('./profileMenu.js').ProfileModel | null} profile
  */
-function renderCta(cta) {
+function renderCta(cta, profile) {
   for (const slot of document.querySelectorAll('[data-cta-slot]')) {
     const compact = slot.dataset.ctaSlot === 'nav';
+    if (compact && profile) {
+      slot.replaceChildren(createProfileMenu(profile, { onSignOut: signOutAndReload }));
+      slot.removeAttribute('aria-busy');
+      continue;
+    }
     const items = [ctaElement(cta.primary, compact ? 'ld-btn ld-btn--sm' : 'ld-btn ld-btn--primary')];
     if (!compact) items.push(...cta.secondary.map((item) => ctaElement(item, 'ld-btn ld-btn--ghost')));
     slot.replaceChildren(...items);
@@ -89,7 +97,8 @@ async function start() {
   if (globe) mountHeroGlobe(globe);
   const contact = accessContactHref();
   renderContact(contact);
-  renderCta(landingCta(await fetchMe(), { accessContact: contact }));
+  const me = await fetchMe();
+  renderCta(landingCta(me, { accessContact: contact }), profileModel(me));
 }
 
 start();
