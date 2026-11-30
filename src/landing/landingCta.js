@@ -27,33 +27,14 @@ export const LANDING_ROUTES = Object.freeze({
  */
 
 const SIGN_OUT = Object.freeze({ label: 'Sign out', action: 'sign-out' });
-const OPEN_CONSOLE = Object.freeze({ label: 'Open Console', href: LANDING_ROUTES.app });
-
-/** Per-role buttons, straight from the table in plan/auth/05-landing-page.md. */
-const ROLE_CTA = Object.freeze({
-  user: {
-    primary: OPEN_CONSOLE,
-    secondary: [{ label: 'Account', href: LANDING_ROUTES.account }, SIGN_OUT],
-  },
-  admin: {
-    primary: { label: 'Admin Panel', href: LANDING_ROUTES.admin },
-    secondary: [OPEN_CONSOLE, SIGN_OUT],
-  },
-  super_admin: {
-    primary: { label: 'Developer Console', href: LANDING_ROUTES.dev },
-    secondary: [
-      { label: 'Admin Panel', href: LANDING_ROUTES.admin },
-      { label: 'Console', href: LANDING_ROUTES.app },
-      SIGN_OUT,
-    ],
-  },
-});
+const OPEN_MAP = Object.freeze({ label: 'Open map', href: LANDING_ROUTES.app });
+const KNOWN_ROLES = Object.freeze(['user', 'admin', 'super_admin']);
 
 /**
- * Buttons for the landing hero given the `/api/me` payload.
- * Signed out, unconfigured, failed (`null`) or an unknown role all fall back
- * to "Masuk"; `mustChangePassword` outranks the role. "Minta akses" is added
- * only for visitors who are not signed in, and only when a contact is set.
+ * Hero buttons given the `/api/me` payload. Every signed-in role gets ONE button, "Open map"; the account actions
+ * live in the header profile menu (`profileMenu.js`). Signed out, unconfigured, failed (`null`) or an unknown role
+ * fall back to "Sign in"; `mustChangePassword` outranks the role. "Request access" is added only for visitors who
+ * are not signed in, and only when a contact is set.
  * @param {MePayload | null | undefined} me
  * @param {{accessContact?: string | null}} [options] validated contact href
  * @returns {LandingCta}
@@ -66,10 +47,7 @@ export function landingCta(me, { accessContact = null } = {}) {
       secondary: [{ ...SIGN_OUT }],
     };
   }
-  const byRole = user && Object.hasOwn(ROLE_CTA, user.role) ? ROLE_CTA[user.role] : undefined;
-  if (byRole) {
-    return { primary: { ...byRole.primary }, secondary: byRole.secondary.map((item) => ({ ...item })) };
-  }
+  if (user && KNOWN_ROLES.includes(user.role)) return { primary: { ...OPEN_MAP }, secondary: [] };
   return {
     primary: { label: 'Sign in', href: LANDING_ROUTES.login },
     secondary: accessContact ? [{ label: 'Request access', href: accessContact }] : [],
