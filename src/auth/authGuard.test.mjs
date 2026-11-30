@@ -38,7 +38,21 @@ test('mePayload: shape v2, no env names when unconfigured', () => {
   assert.deepEqual(mePayload({ configured: true, actor, googleSignIn: true }), {
     configured: true, signedIn: true, home: '/admin', googleSignIn: true,
     user: { id: '7', name: 'A', email: 'a@example.test', role: 'admin', mustChangePassword: false, capabilities: { layers: true, ai: true, premium: true } },
+    avatarUrl: null,
   });
+});
+
+test('mePayload: avatarUrl is the proxy route with a stable hash only for an allowlisted Google photo', () => {
+  const base = { user: { id: 7, name: 'A', email: 'a@example.test' }, role: 'super_admin', mustChangePassword: false, capabilities: {} };
+  const photo = 'https://lh3.googleusercontent.com/a/ACg8oc=s96-c';
+  const withImage = (image) => mePayload({ configured: true, actor: { ...base, user: { ...base.user, image } } }).avatarUrl;
+  assert.match(withImage(photo), /^\/api\/me\/avatar\?v=[0-9a-f]{8}$/);
+  assert.equal(withImage(photo), withImage(photo));
+  assert.notEqual(withImage(photo), withImage('https://lh3.googleusercontent.com/a/other=s96-c'));
+  assert.equal(withImage(undefined), null);
+  assert.equal(withImage(null), null);
+  assert.equal(withImage('https://evil.example/a.png'), null);
+  assert.equal(withImage('http://lh3.googleusercontent.com/a'), null);
 });
 
 test('a map keepalive POST is admitted only when the page origin is the trusted origin (action-log 403 root cause)', () => {

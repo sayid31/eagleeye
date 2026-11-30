@@ -40,7 +40,7 @@ const PROVENANCE = Object.freeze({
 });
 
 const SERVER_PLUGIN_NAMES = [
-  'gev-server-log-watch', 'gev-auth', 'gev-admin-users', 'gev-server-log', 'gev-action-log',
+  'gev-server-log-watch', 'gev-auth', 'gev-avatar-proxy', 'gev-admin-users', 'gev-server-log', 'gev-action-log',
   'opensky-proxy', 'celestrak-proxy', 'tomtom-proxy', 'firms-proxy', 'mymaps-proxy',
   'rocket-launches-proxy', 'terrain-heights-proxy', 'adsbdb-proxy', 'overpass-proxy',
   'osrm-route-proxy', 'military-installations-proxy', 'regional-brief-proxy',
