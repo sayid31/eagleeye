@@ -22,13 +22,19 @@ const TEXT = { t: 'text' };
 
 const LOCATIONS = ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar'];
 const SPEED = ['slow', 'normal', 'fast'];
+// fly_to_location's destination branch and why (voice/gevLocationIntent.js).
+const RESOLVED_BY = ['preset', 'coordinates', 'poi-name', 'geocode'];
+const RESOLVE_REASONS = ['query-matches-preset', 'coordinates-near-preset', 'preset-only', 'query-names-preset', 'preset-mismatch', 'coordinates', 'place-query'];
 const OK_ONLY = { args: {}, result: {} };
 
 /** Camera-moving tools report where they ended up through `result.label`/`pose`. */
 const place = (args, result = {}) => ({ args, result: { label: TEXT, ...result } });
 
 const VOICE = {
-  fly_to_location: place({ locationId: en(...LOCATIONS), query: TEXT, latitude: NUM, longitude: NUM, viewMode: en('close', 'overview'), rangeM: NUM, waitForArrival: BOOL }),
+  fly_to_location: place(
+    { locationId: en(...LOCATIONS), query: TEXT, latitude: NUM, longitude: NUM, viewMode: en('close', 'overview'), rangeM: NUM, userRequestedRange: BOOL, waitForArrival: BOOL },
+    { resolvedBy: en(...RESOLVED_BY), resolveReason: en(...RESOLVE_REASONS), rangeIgnored: BOOL },
+  ),
   select_nearest_aircraft: place({ layerId: en('flights', 'military'), locationId: en(...LOCATIONS), locationQuery: TEXT, latitude: NUM, longitude: NUM }, { callsign: ID }),
   adjust_camera_zoom: { args: { direction: en('in', 'out'), amount: en('little', 'medium', 'lot') }, result: {} },
   zoom_to_globe: OK_ONLY,

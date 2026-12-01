@@ -3,6 +3,7 @@ import { normalizeRadioCountryInput } from '../data/radioCountry.js';
 import { activeGeocodeProvider, forwardGeocode } from '../geocodeProvider.js';
 import { LOCATION_SEARCH_OSM_CREDIT, registerDynamicCredit } from '../data/dataCredits.js';
 import { normalizeLocationId, readLayerLifecycleSummary } from './gevActions.js';
+import { resolveLocationIntent } from './gevLocationIntent.js';
 
 /**
  * Voice Radio control cluster: location/country resolution for "select"
@@ -79,7 +80,14 @@ async function resolveRadioLocation(viewer, args = {}, coordinates = radioCoordi
     return { lat: latitude, lon: longitude, label: `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`, country: '' };
   }
   const query = String(args.locationQuery || '').trim();
-  const known = knownRadioLocation(query, args.locationId);
+  // A preset ID anchors the search only when the place query agrees with it
+  // (same gate as fly_to_location); "news in Singaraja" + locationId=denpasar
+  // geocodes Singaraja instead of playing Denpasar stations.
+  const intent = resolveLocationIntent(
+    { locationId: args.locationId, query },
+    { presets: CITY_POIS, normalizeId: normalizeLocationId },
+  );
+  const known = knownRadioLocation(query, intent.branch === 'preset' ? intent.locationId : '');
   if (known) return known;
   if (!query) return null;
   const controller = new AbortController();
