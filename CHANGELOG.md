@@ -10,6 +10,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 - **Voice navigation goes where you asked.** Asking the voice assistant for a place that is not a preset city (for example Singaraja
   or Buleleng in Bali) no longer flies to the nearest preset (Denpasar); the camera goes to the place you named. A preset city you ask
   for by name frames the whole city again instead of a 1 km close-up: a camera distance is used only when you say a height or distance.
+- **A town or region you ask for by voice is shown whole.** "Take me to Singaraja" now frames the whole town instead of a 250 m
+  close-up of one point; landmarks still get the close view. If the place lookup fails or finds a different place far away, the
+  assistant's own coordinates are used.
+- **Search no longer jumps to a shop with the same name.** When a searched place is far from where you are looking, a nearby result
+  replaces it only if it is really that place or a landmark of that name (for example "the Capitol" while viewing Austin), never a
+  shop, hotel or street that happens to carry the name.
 
 ### Changed
 
@@ -22,6 +28,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Action Log shows how a destination was chosen.** Voice "fly to" and location-search records now include which path decided the
+  destination (preset city, coordinates, curated landmark, geocoder or nearby-place recovery) and why.
 - **Google profile photo through our own server.** An account that signed in with Google now gets its photo from `GET /api/me/avatar` (and `/api/me` reports `avatarUrl`), so the browser never contacts Google. Only your own photo is served, from Google's photo hosts, at most 512 KB, cached for a day; accounts without one keep initials.
 - **Action Log.** A super_admin can now see what happened in a session and in what order: `/dev` → Server Log → Action Log lists
   every voice tool call (with the camera position it ended on), search, layer, style, basemap, tracking, selection, scene, CCTV and
