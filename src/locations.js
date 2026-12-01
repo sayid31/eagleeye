@@ -479,6 +479,8 @@ export function findPoiByName(query) {
 
 /** Distinguishes an authority veto from a genuine not-found result. */
 export const CANCELLED_SEARCH = Object.freeze({ cancelled: true });
+/** A destination the caller's `acceptDestination` refused; nothing flew. */
+export const REJECTED_SEARCH = Object.freeze({ rejected: true });
 
 /**
  * Geocode a place name (via the active provider — Nominatim by default, or
@@ -508,7 +510,13 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
   // Places-near-view recovery (annotationResolver's twin): a missed geocode, or one
   // that landed implausibly far from the view centre, snaps back to a view-biased
   // Places hit within the trust bound — "the Capitol" means the one on screen.
-  const recovered = await placesNearViewRecovery(viewer, query, result ? { lat, lon: lng } : null);
+  const recovery = await placesNearViewRecovery(viewer, query, result ? { lat, lon: lng } : null);
+  const recovered = recovery?.hit || null;
+  // Which path decided the destination (Action Log `resolvedBy`/`resolveReason`).
+  const source = {
+    resolvedBy: recovered ? 'places-recovery' : 'geocode',
+    ...(recovery?.reason ? { resolveReason: recovery.reason } : {}),
+  };
   if (recovered) {
     lat = recovered.lat;
     lng = recovered.lon;
@@ -517,6 +525,10 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
     viewport = placesViewportToBounds(recovered.viewport) || viewport;
   } else if (!result) {
     return null;
+  }
+  // A caller holding its own coordinates (voice) can refuse a destination before any flight.
+  if (typeof options.acceptDestination === 'function' && !options.acceptDestination({ lat, lon: lng })) {
+    return REJECTED_SEARCH;
   }
 
   const requestedRange = finitePositive(options.range);
@@ -550,6 +562,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
         label,
         navigationMode: 'natural-region-swath',
         rangeM: swath.rangeM,
+        ...source,
       };
     }
     // An administrative geocode can carry a viewport far larger than the place
@@ -583,6 +596,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
         label,
         navigationMode,
         rangeM: null,
+        ...source,
       };
     }
   }
@@ -610,6 +624,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
       ? 'explicit-range'
       : (options.forceClose ? navigationMode.replace('-overview', '-close') : navigationMode),
     rangeM: Math.round(flight.range),
+    ...source,
   };
 }
 

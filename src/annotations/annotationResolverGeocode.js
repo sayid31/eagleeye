@@ -1,5 +1,6 @@
 // Moved out of annotationResolver.js (annotationResolverGeocode).
 
+import { pickPlacesRecovery } from '../geocodePlacesRecovery.js';
 import { googleForwardGeocodeUrl, googleMapsProxyAvailable } from '../googleGeocodeClient.js';
 import { approximateDistanceM } from './annotationRingGeometry.js';
 import { cacheRead, cacheWrite, negCache } from './annotationResolverCache.js';
@@ -75,6 +76,16 @@ function normalizeGeocodeViewport(vp) {
  *   viewport:{low:{latitude:number,longitude:number},high:{latitude:number,longitude:number}}|null }>}
  */
 export async function placesTextSearch(query, centerLat, centerLon, radiusM, signal) {
+  const hits = await placesTextSearchHits(query, centerLat, centerLon, radiusM, signal);
+  return hits?.[0] ?? null;
+}
+
+/**
+ * Every Places Text Search hit (up to the proxy's 5) in ranking order, each in
+ * the `placesTextSearch` shape; null on no-match / transient failure.
+ * @returns {Promise<Array<object>|null>}
+ */
+export async function placesTextSearchHits(query, centerLat, centerLon, radiusM, signal) {
   const q = String(query || '').trim();
   if (!q || !Number.isFinite(centerLat) || !Number.isFinite(centerLon)) return null;
 
@@ -92,25 +103,24 @@ export async function placesTextSearch(query, centerLat, centerLon, radiusM, sig
     const response = await fetch(`/api/google/text-search?${params}`, { signal });
     if (!response.ok) { negCache(placesCache, cacheKey, signal, false); return null; } // transient
     const data = await response.json();
-    const hit = Array.isArray(data?.places)
-      ? data.places.find((p) => Number.isFinite(p?.latitude) && Number.isFinite(p?.longitude))
-      : null;
-    if (!hit) { negCache(placesCache, cacheKey, signal, true); return null; } // definitive no-match
-    const place = {
-      lat: hit.latitude,
-      lon: hit.longitude,
-      label: hit.name || null,
-      distanceM: approximateDistanceM(centerLat, centerLon, hit.latitude, hit.longitude),
-      viewport: hit.viewport || null,
-      // Entity identity/classification — the proxy already pays for these in its field
-      // mask, so keep them: `primaryType`/`types` classify the feature (point-like
-      // monument vs compound) and `id` is a stable identity key for future caching/dedup.
-      id: hit.id || null,
-      primaryType: hit.primaryType || null,
-      types: Array.isArray(hit.types) ? hit.types : [],
-    };
-    cacheWrite(placesCache, cacheKey, place);
-    return place;
+    const places = (Array.isArray(data?.places) ? data.places : [])
+      .filter((p) => Number.isFinite(p?.latitude) && Number.isFinite(p?.longitude))
+      .map((hit) => ({
+        lat: hit.latitude,
+        lon: hit.longitude,
+        label: hit.name || null,
+        distanceM: approximateDistanceM(centerLat, centerLon, hit.latitude, hit.longitude),
+        viewport: hit.viewport || null,
+        // Entity identity/classification — the proxy already pays for these in its field
+        // mask, so keep them: `primaryType`/`types` classify the feature (point-like
+        // monument vs compound) and `id` is a stable identity key for future caching/dedup.
+        id: hit.id || null,
+        primaryType: hit.primaryType || null,
+        types: Array.isArray(hit.types) ? hit.types : [],
+      }));
+    if (places.length === 0) { negCache(placesCache, cacheKey, signal, true); return null; } // definitive no-match
+    cacheWrite(placesCache, cacheKey, places);
+    return places;
   } catch {
     negCache(placesCache, cacheKey, signal, false); // network/abort — transient
     return null;
@@ -200,9 +210,12 @@ export function refineScope(scope, entityKind) {
  * inside resolveAnnotationTarget ("the Capitol" → Washington DC while hovering
  * Austin). When there is no geocode, or it sits more than MIN_DRIFT_FLOOR_KM from
  * the view centre, a Places Text Search biased to the view centre is trusted within
- * PLACES_MAX_DISTANCE_M. A near geocode returns null untouched — local hits keep the
- * plain geocode path. Returns the Places hit
- * ({ lat, lon, label, types, viewport, distanceM, … }) or null.
+ * PLACES_MAX_DISTANCE_M, and a hit is taken only when its name and type pass
+ * `pickPlacesRecovery` (a matching place or landmark, never a business or street).
+ * A near geocode returns null untouched — local hits keep the plain geocode path.
+ * Returns null when no recovery was attempted, else `{ hit, reason }`: `hit` is the
+ * accepted Places hit ({ lat, lon, label, types, viewport, distanceM, … }) or null,
+ * `reason` one of PLACES_RECOVERY_REASONS.
  */
 export async function placesNearViewRecovery(viewer, query, geocoded = null, signal = undefined) {
   const center = pickWorldFromScreen(viewer, 0.5, 0.5) || viewportProximity(viewer);
@@ -210,6 +223,6 @@ export async function placesNearViewRecovery(viewer, query, geocoded = null, sig
   const geocodeFar = !geocoded
     || approximateDistanceM(center.lat, center.lon, geocoded.lat, geocoded.lon) / 1000 > MIN_DRIFT_FLOOR_KM;
   if (!geocodeFar) return null;
-  const hit = await placesTextSearch(query, center.lat, center.lon, 6000, signal);
-  return (hit && hit.distanceM <= PLACES_MAX_DISTANCE_M) ? hit : null;
+  const hits = await placesTextSearchHits(query, center.lat, center.lon, 6000, signal);
+  return pickPlacesRecovery(query, hits, PLACES_MAX_DISTANCE_M);
 }
