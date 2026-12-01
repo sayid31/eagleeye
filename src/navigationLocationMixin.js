@@ -312,11 +312,15 @@ export const navigationLocationMixin = {
             // refresh already sees the destination — the readout never blinks
             // through "Location: --" on the way to the searched place.
             this._searchedLocationLabel = destination.label || query;
-            act.end({ label: this._searchedLocationLabel });
             this._setActiveLocation(null);
             this._currentPoi = null;
             this._collapsePOIRow();
             this._updateLocationMiniStatus();
+            act.end({
+              label: this._searchedLocationLabel,
+              resolvedBy: destination.resolvedBy,
+              resolveReason: destination.resolveReason,
+            });
           } else {
             act.fail('not found');
             this._showToast('Location not found');

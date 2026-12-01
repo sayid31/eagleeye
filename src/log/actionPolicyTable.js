@@ -22,9 +22,16 @@ const TEXT = { t: 'text' };
 
 const LOCATIONS = ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar'];
 const SPEED = ['slow', 'normal', 'fast'];
-// fly_to_location's destination branch and why (voice/gevLocationIntent.js).
-const RESOLVED_BY = ['preset', 'coordinates', 'poi-name', 'geocode'];
-const RESOLVE_REASONS = ['query-matches-preset', 'coordinates-near-preset', 'preset-only', 'query-names-preset', 'preset-mismatch', 'coordinates', 'place-query'];
+// Which path decided a destination and why: voice/gevLocationIntent.js (branch and
+// coordinate-query reasons) and geocodePlacesRecovery.js (Places recovery reasons).
+const RESOLVED_BY = ['preset', 'coordinates', 'poi', 'geocode', 'places-recovery'];
+const PLACES_RECOVERY_REASONS = ['places-recovery-accepted', 'places-recovery-rejected-name', 'places-recovery-rejected-type', 'places-recovery-rejected-distance', 'places-recovery-no-hit'];
+const RESOLVE_REASONS = [
+  'query-matches-preset', 'coordinates-near-preset', 'preset-only', 'query-names-preset', 'preset-mismatch', 'coordinates', 'place-query',
+  'coordinates-confirmed-by-geocode', 'geocode-disagreed', 'geocode-failed',
+  ...PLACES_RECOVERY_REASONS,
+];
+const SEARCH_SOURCE = { resolvedBy: en('geocode', 'places-recovery'), resolveReason: en(...PLACES_RECOVERY_REASONS) };
 const OK_ONLY = { args: {}, result: {} };
 
 /** Camera-moving tools report where they ended up through `result.label`/`pose`. */
@@ -69,7 +76,7 @@ const LAYER_EVENT = { args: { layerId: ID }, result: REASON };
 
 const OTHER = {
   nav: {
-    search: place({ query: TEXT }),
+    search: place({ query: TEXT }, SEARCH_SOURCE),
     city: place({ locationId: en(...LOCATIONS) }),
     poi: place({ kind: ID, id: ID }),
   },
