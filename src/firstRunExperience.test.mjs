@@ -702,10 +702,14 @@ test('the voice TOOL SCHEMA is byte-identical to main — the mission mapping is
   // Re-pinned 2026-10-14 (f): the West Sumatra tsunami layer adds
   // 'local-sumbar-tsunami' to set_layer_visibility's layerId enum plus one
   // mapping clause in its description. No new tool, no other tool touched.
-  assert.equal(json.length, 26546, 'tool schema JSON length drifted from the pinned release schema');
+  // Re-pinned 2026-12-01 (g): voice destination fix — fly_to_location and
+  // select_nearest_aircraft list every property as required with nullable
+  // optional fields (strict-mode safe), control_radio's locationId accepts
+  // null, and fly_to_location gains userRequestedRange. No tool added.
+  assert.equal(json.length, 27308, 'tool schema JSON length drifted from the pinned release schema');
   assert.equal(
     crypto.createHash('sha256').update(json).digest('hex'),
-    '3a04691be1ba1b3dbc5cb21277fabaf0fedd5731e9837c682f7d3ade0ab82f4b',
+    '97df8f6d8b8582469588489bcf4c1551f4ee96448c89f0990ed07c2647f9c63e',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
 

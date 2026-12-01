@@ -114,12 +114,14 @@ test('nearest-aircraft selection stays out of Contacts and Cockpit', () => {
   assert.match(byName.get('set_context_mode').description, /selecting an aircraft does not imply Context/i);
   assert.match(byName.get('control_cockpit').description, /explicitly requests Cockpit/);
   assert.match(byName.get('control_cockpit').description, /must not enter Cockpit/);
-  assert.equal(
+  assert.deepEqual(
     byName.get('fly_to_location').parameters.properties.waitForArrival.type,
-    'boolean',
+    ['boolean', 'null'],
   );
   const nearest = byName.get('select_nearest_aircraft');
-  assert.deepEqual(nearest.parameters.required, ['layerId']);
+  // Strict-mode safe: every property required, destination fields nullable.
+  assert.deepEqual(nearest.parameters.required, ['layerId', 'locationId', 'locationQuery', 'latitude', 'longitude']);
+  assert.ok(nearest.parameters.properties.locationId.enum.includes(null));
   assert.deepEqual(nearest.parameters.properties.layerId.enum, ['flights', 'military']);
   assert.match(nearest.description, /Atomically/);
   assert.match(nearest.description, /exclude on-ground records/);
@@ -171,7 +173,7 @@ test('the edited existing tools changed exactly as intended', () => {
 
   // Edit 3: dependent multi-tool navigation can wait for the destination view.
   const location = byName.get('fly_to_location');
-  assert.equal(location.parameters.properties.waitForArrival.type, 'boolean');
+  assert.deepEqual(location.parameters.properties.waitForArrival.type, ['boolean', 'null']);
   assert.match(location.parameters.properties.waitForArrival.description, /arrived=true/);
 });
 

@@ -25,10 +25,13 @@ test('the OpenAI voice system prompt is byte-identical to the pre-refactor inlin
   // prompt previously said nothing about language at all, so Indonesian
   // replies were left to model default rather than contract — see the
   // dedicated language test below for what the clause must keep guaranteeing.
-  assert.equal(GEV_VOICE_SYSTEM_PROMPT.length, 19496, 'system prompt length drifted from the pinned release text');
+  // Re-pinned 2026-12-01: the destination line no longer says "Prefer known
+  // city IDs" (it pushed the model to a nearby preset for every place) and
+  // rangeM now needs userRequestedRange — see the destination test below.
+  assert.equal(GEV_VOICE_SYSTEM_PROMPT.length, 19826, 'system prompt length drifted from the pinned release text');
   assert.equal(
     crypto.createHash('sha256').update(GEV_VOICE_SYSTEM_PROMPT).digest('hex'),
-    '1aba2a9d7f6830d2af4378faa00d70867c449d8f53ffe7dcedbc52232b33740e',
+    '49cf5f00785c02a24f2ab1122a35842426674e71447c7378f4c662413b958a7b',
     'the relocated persona/tool-usage contract text must not silently drift',
   );
 });
@@ -47,6 +50,21 @@ test('the language clause tells the model to follow the speaker while freezing t
     assert.ok(clause.includes(frozen), `the clause must forbid translating ${frozen}`);
   }
   assert.match(clause, /callsigns, registrations, airport and station codes/);
+});
+
+test('the destination rule uses a preset only for that city and gates rangeM on an explicit distance', () => {
+  // "Prefer known city IDs" made the model send locationId=denpasar for
+  // Singaraja; the replacement must keep presets for the city itself only.
+  assert.doesNotMatch(GEV_VOICE_SYSTEM_PROMPT, /Prefer known city IDs/);
+  const destination = VOICE_CONTROL_LINES.find((line) => line.startsWith('For destination requests'));
+  assert.ok(destination, 'the destination rule must stay its own line');
+  assert.match(destination, /Use a preset locationId only when the requested place IS that city/);
+  assert.match(destination, /set locationId to null and pass the plain place query \(and its coordinates if you know them\)/);
+  assert.match(destination, /near a preset city is NOT that city/);
+  const range = VOICE_CONTROL_LINES.find((line) => line.startsWith('Only supply rangeM'));
+  assert.ok(range, 'the rangeM rule must stay its own line');
+  assert.match(range, /states a particular height or distance, and then also set userRequestedRange=true/);
+  assert.match(range, /GEV ignores rangeM without it/);
 });
 
 test('GEV_VOICE_SYSTEM_PROMPT is exactly GEV_VOICE_SYSTEM_PROMPT_LINES joined by newlines', () => {

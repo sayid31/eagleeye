@@ -27,37 +27,47 @@ export const GEV_TOOL_SCHEMAS = [
   {
     name: 'fly_to_location',
     description: "Fly the EagleEye View camera to a known city, geocoded country/region/city/landmark, or explicit WGS84 coordinate. Countries/cities frame the whole place; landmarks/buildings use close framing.",
+    // Every property is listed in `required` and the optional ones accept
+    // null, so the schema is the same under strict and non-strict function
+    // calling. The Responses backend normalizes a tool without `strict` to
+    // strict mode when it can, which makes every property required; with no
+    // null option the model was forced to pick a preset city for every place.
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
         locationId: {
-          type: 'string',
-          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar'],
-          description: 'Known city preset ID. Use when the requested place matches one of these cities.',
+          type: ['string', 'null'],
+          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar', null],
+          description: 'City preset ID, only when the requested place IS that city. Use null for any other place (a town, district or region near a preset is NOT that preset).',
         },
         query: {
-          type: 'string',
-          description: 'Plain place search query, e.g. "London", "Eiffel Tower", or "Dubai Marina".',
+          type: ['string', 'null'],
+          description: 'Plain place search query, e.g. "London", "Eiffel Tower", or "Dubai Marina". Always pass the place the user named.',
         },
-        latitude: { type: 'number', minimum: -90, maximum: 90 },
-        longitude: { type: 'number', minimum: -180, maximum: 180 },
+        latitude: { type: ['number', 'null'], minimum: -90, maximum: 90, description: 'Latitude of the requested place when known, else null.' },
+        longitude: { type: ['number', 'null'], minimum: -180, maximum: 180, description: 'Longitude of the requested place when known, else null.' },
         viewMode: {
-          type: 'string',
-          enum: ['close', 'overview'],
-          description: 'Optional framing intent. Usually omit this; GEV infers whole-place framing for countries/cities and close framing for landmarks.',
+          type: ['string', 'null'],
+          enum: ['close', 'overview', null],
+          description: 'Framing intent. Usually null; GEV infers whole-place framing for countries/cities and close framing for landmarks.',
         },
         rangeM: {
-          type: 'number',
+          type: ['number', 'null'],
           minimum: 100,
           maximum: 20000000,
-          description: 'Optional camera range from the target in meters. Omit it for automatic whole-country/whole-city or close-landmark framing; provide it only when the user explicitly requests a numeric height or distance.',
+          description: 'Camera range from the target in meters. Null for automatic whole-country/whole-city or close-landmark framing. Ignored unless userRequestedRange is true.',
+        },
+        userRequestedRange: {
+          type: 'boolean',
+          description: 'True only when the user explicitly stated a height or distance (e.g. "from 5 km up"). Otherwise false, and rangeM is ignored.',
         },
         waitForArrival: {
-          type: 'boolean',
+          type: ['boolean', 'null'],
           description: 'Set true when a later tool depends on the destination viewport. The result then waits for the camera flight and returns arrived=true; cancellation returns ok=false.',
         },
       },
+      required: ['locationId', 'query', 'latitude', 'longitude', 'viewMode', 'rangeM', 'userRequestedRange', 'waitForArrival'],
     },
   },
   {
@@ -72,20 +82,22 @@ export const GEV_TOOL_SCHEMAS = [
           enum: ['flights', 'military'],
           description: 'Aircraft layer to enable and search. Use flights unless the user explicitly asks for military aircraft.',
         },
+        // Same strict/non-strict-safe shape as fly_to_location: every property
+        // required, the destination fields nullable.
         locationId: {
-          type: 'string',
-          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar'],
-          description: 'Known city preset ID when the place matches one of these cities.',
+          type: ['string', 'null'],
+          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar', null],
+          description: 'City preset ID, only when the requested place IS that city; null for any other place.',
         },
         locationQuery: {
-          type: 'string',
+          type: ['string', 'null'],
           maxLength: 160,
-          description: 'Free-form destination when no locationId matches.',
+          description: 'The place the user named, as a plain search query.',
         },
-        latitude: { type: 'number', minimum: -90, maximum: 90 },
-        longitude: { type: 'number', minimum: -180, maximum: 180 },
+        latitude: { type: ['number', 'null'], minimum: -90, maximum: 90 },
+        longitude: { type: ['number', 'null'], minimum: -180, maximum: 180 },
       },
-      required: ['layerId'],
+      required: ['layerId', 'locationId', 'locationQuery', 'latitude', 'longitude'],
     },
   },
   {
@@ -405,9 +417,9 @@ export const GEV_TOOL_SCHEMAS = [
           description: 'Station category for select/next/previous. When the user requests playback with a category, action must be select, not play.',
         },
         locationId: {
-          type: 'string',
-          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar'],
-          description: 'Known nearby-city anchor for select.',
+          type: ['string', 'null'],
+          enum: ['austin', 'sf', 'nyc', 'tokyo', 'london', 'paris', 'dubai', 'dc', 'jakarta', 'surabaya', 'bandung', 'medan', 'semarang', 'yogyakarta', 'makassar', 'denpasar', null],
+          description: 'City preset ID for select, only when the requested place IS that city; null otherwise (pass locationQuery).',
         },
         locationQuery: { type: 'string', maxLength: 120, description: 'Place to search near, such as "Austin, Texas" or "Seattle". Selection does not fly the camera.' },
         latitude: { type: 'number', minimum: -90, maximum: 90 },
