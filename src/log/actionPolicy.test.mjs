@@ -99,6 +99,33 @@ test('result label is allowed only for nav and voice location results', () => {
   assert.deepEqual(args.args, { query: 'ok' });
 });
 
+test('destination source is kept as an enum and free text is dropped', () => {
+  const voice = sanitizeAction({
+    feature: 'voice', action: 'fly_to_location', outcome: 'ok',
+    result: {
+      label: 'Singaraja', resolvedBy: 'geocode', resolveReason: 'coordinates-confirmed-by-geocode',
+      placesName: 'Toko Singaraja', latitude: -8.11, resolvedFrom: 'free text',
+    },
+  });
+  assert.deepEqual(voice.result, { label: 'Singaraja', resolvedBy: 'geocode', resolveReason: 'coordinates-confirmed-by-geocode' });
+  const fallback = sanitizeAction({ feature: 'voice', action: 'fly_to_location', outcome: 'ok', result: { resolvedBy: 'coordinates', resolveReason: 'geocode-disagreed' } });
+  assert.deepEqual(fallback.result, { resolvedBy: 'coordinates', resolveReason: 'geocode-disagreed' });
+  const junk = sanitizeAction({ feature: 'voice', action: 'fly_to_location', outcome: 'ok', result: { resolvedBy: 'Toko Singaraja', resolveReason: 'because I said so' } });
+  assert.deepEqual(junk.result, {});
+
+  const search = sanitizeAction({
+    feature: 'nav', action: 'search', outcome: 'ok',
+    result: { label: 'Texas State Capitol', resolvedBy: 'places-recovery', resolveReason: 'places-recovery-accepted', lat: 30.27 },
+  });
+  assert.deepEqual(search.result, { label: 'Texas State Capitol', resolvedBy: 'places-recovery', resolveReason: 'places-recovery-accepted' });
+  for (const reason of ['places-recovery-rejected-name', 'places-recovery-rejected-type']) {
+    const kept = sanitizeAction({ feature: 'nav', action: 'search', outcome: 'ok', result: { resolvedBy: 'geocode', resolveReason: reason } });
+    assert.equal(kept.result.resolveReason, reason);
+  }
+  const navCoords = sanitizeAction({ feature: 'nav', action: 'search', outcome: 'ok', result: { resolvedBy: 'coordinates' } });
+  assert.deepEqual(navCoords.result, {}, 'the search box never resolves by coordinates');
+});
+
 test('pose validation drops non-finite numbers', () => {
   const out = sanitizeAction(ev({ feature: 'camera', action: 'inverted', outcome: 'fail', pose: { lat: -7.25, lon: 112.75, h: NaN, heading: 10, pitch: Infinity, roll: 170, upDot: -0.9, settled: true, extra: 1 } }));
   assert.deepEqual(out.pose, { lat: -7.25, lon: 112.75, heading: 10, roll: 170, upDot: -0.9, settled: true });

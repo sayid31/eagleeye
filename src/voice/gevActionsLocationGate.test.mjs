@@ -65,7 +65,9 @@ test('select_nearest_aircraft with a mismatched preset flies to the requested pl
   const result = await pending;
   assert.equal(result.stage, 'refresh');
   assert.equal(result.location.resolvedBy, 'coordinates');
-  assert.equal(result.location.resolveReason, 'preset-mismatch');
+  // This harness has no geocoder (fetch cannot reach a relative URL), so the
+  // geocode-first attempt for "Singaraja" + coordinates falls back to the coordinates.
+  assert.equal(result.location.resolveReason, 'geocode-failed');
   assert.notEqual(result.location.label, 'Denpasar');
 });
 

@@ -2,11 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CITY_POIS } from '../locations.js';
 import { normalizeLocationId } from './gevActionsNormalize.js';
+import { PLACES_RECOVERY_REASONS } from '../geocodePlacesRecovery.js';
 import {
+  COORDINATE_AGREEMENT_RADIUS_KM,
+  COORDINATE_QUERY_REASONS,
   LOCATION_INTENT_BRANCHES,
   LOCATION_INTENT_REASONS,
   PRESET_AGREEMENT_RADIUS_KM,
+  coordinateQueryOutcome,
   distanceKm,
+  geocodeAgreesWithCoordinates,
+  shouldGeocodeCoordinateQuery,
   presetCenter,
   requestCoordinates,
   resolveLocationIntent,
@@ -119,13 +125,44 @@ test('null and junk coordinates are absent, never 0°, 0°', () => {
 
 test('every branch/reason the handler can log is allowlisted as an enum', () => {
   const result = ACTION_TABLE['voice.fly_to_location'].result;
-  assert.deepEqual(result.resolvedBy.v, ['preset', 'coordinates', 'poi-name', 'geocode']);
-  for (const reason of LOCATION_INTENT_REASONS.filter((r) => r !== 'missing-target')) {
+  assert.deepEqual(result.resolvedBy.v, ['preset', 'coordinates', 'poi', 'geocode', 'places-recovery']);
+  const loggable = [
+    ...LOCATION_INTENT_REASONS.filter((r) => r !== 'missing-target'),
+    ...COORDINATE_QUERY_REASONS,
+    ...PLACES_RECOVERY_REASONS,
+  ];
+  for (const reason of loggable) {
     assert.ok(result.resolveReason.v.includes(reason), `${reason} must be loggable`);
   }
   assert.deepEqual(LOCATION_INTENT_BRANCHES, ['preset', 'coordinates', 'query', 'none']);
   assert.equal(result.rangeIgnored.t, 'bool');
   assert.equal(ACTION_TABLE['voice.fly_to_location'].args.userRequestedRange.t, 'bool');
+});
+
+test('shouldGeocodeCoordinateQuery: a named place with coordinates geocodes first unless close or ranged', () => {
+  const intent = resolve(SINGARAJA);
+  assert.equal(shouldGeocodeCoordinateQuery(intent, { viewMode: 'overview', rangeM: null }), true);
+  assert.equal(shouldGeocodeCoordinateQuery(intent, { viewMode: null, rangeM: null }), true);
+  assert.equal(shouldGeocodeCoordinateQuery(intent, { viewMode: 'close', rangeM: null }), false);
+  assert.equal(shouldGeocodeCoordinateQuery(intent, { viewMode: null, rangeM: 3000 }), false);
+  const coordinatesOnly = resolve({ latitude: -8.112, longitude: 115.088 });
+  assert.equal(coordinatesOnly.branch, 'coordinates');
+  assert.equal(shouldGeocodeCoordinateQuery(coordinatesOnly, {}), false);
+  assert.equal(shouldGeocodeCoordinateQuery(resolve({ query: 'Singaraja' }), {}), false, 'only the coordinates branch');
+});
+
+test('geocodeAgreesWithCoordinates uses the 30 km agreement radius', () => {
+  const model = { lat: -8.112, lon: 115.088 };
+  assert.equal(COORDINATE_AGREEMENT_RADIUS_KM, 30);
+  assert.equal(geocodeAgreesWithCoordinates(model, { lat: -8.1152, lon: 115.0944 }), true);
+  assert.equal(geocodeAgreesWithCoordinates(model, { lat: -8.65, lon: 115.2 }), false, '~60 km away');
+  assert.equal(geocodeAgreesWithCoordinates(model, { lat: NaN, lon: 115 }), false);
+});
+
+test('coordinateQueryOutcome names why the geocode was or was not used', () => {
+  assert.deepEqual(coordinateQueryOutcome({ label: 'Singaraja' }), { useGeocode: true, reason: 'coordinates-confirmed-by-geocode' });
+  assert.deepEqual(coordinateQueryOutcome({ rejected: true }), { useGeocode: false, reason: 'geocode-disagreed' });
+  assert.deepEqual(coordinateQueryOutcome(null), { useGeocode: false, reason: 'geocode-failed' });
 });
 
 function pick({ branch, locationId, reason }) {
