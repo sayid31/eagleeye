@@ -27,7 +27,10 @@
  * ("Surabaya, Indonesia"), normalizes to P through the shared alias table. A
  * query on its own resolves to a preset only on a whole-query match, as before
  * ("Austin, Texas" still geocodes). The `query` branch is split by the caller
- * into the curated-POI match and the geocoder, in that order.
+ * into the curated-POI match and the geocoder, in that order. A `coordinates`
+ * branch that also carries a query is geocoded first when
+ * `shouldGeocodeCoordinateQuery` says so, and keeps the coordinates only when
+ * the geocode fails or lands more than 30 km from them.
  *
  * Pure — no DOM, no Cesium, no imports. The preset table and the ID
  * normalizer are injected so tests can drive it directly.
@@ -54,6 +57,56 @@ export const LOCATION_INTENT_REASONS = [
   'place-query',
   'missing-target',
 ];
+
+/** A geocode within this distance of the model's coordinates confirms them. See docs/DECISIONS.md. */
+export const COORDINATE_AGREEMENT_RADIUS_KM = 30;
+
+/** Every `reason` `coordinateQueryOutcome` can return. */
+export const COORDINATE_QUERY_REASONS = ['coordinates-confirmed-by-geocode', 'geocode-disagreed', 'geocode-failed'];
+
+/**
+ * Whether a `coordinates` intent that also names a place should be geocoded
+ * first. Only the geocoder knows a place's extent (viewport and type), so
+ * "Singaraja" + coordinates frames the whole town instead of a 250 m close-up.
+ * A close view or an honored range keeps the coordinate flight.
+ *
+ * | branch      | query     | viewMode  | honored rangeM | geocode first? |
+ * |-------------|-----------|-----------|----------------|----------------|
+ * | coordinates | non-empty | not close | none           | yes            |
+ * | coordinates | non-empty | close     | any            | no             |
+ * | coordinates | any       | any       | set            | no             |
+ * | coordinates | empty     | any       | any            | no             |
+ *
+ * @param {{branch: string, query: string}} intent `resolveLocationIntent` output.
+ * @param {{viewMode?: string|null, rangeM?: number|null}} request
+ * @returns {boolean}
+ */
+export function shouldGeocodeCoordinateQuery(intent, { viewMode = null, rangeM = null } = {}) {
+  return intent?.branch === 'coordinates' && Boolean(intent.query) && viewMode !== 'close' && !rangeM;
+}
+
+/**
+ * How a geocode-first attempt for a `coordinates` intent ended.
+ * @param {{rejected?: boolean}|null} destination `searchAndFlyTo` result.
+ * @returns {{useGeocode: boolean, reason: string}}
+ */
+export function coordinateQueryOutcome(destination) {
+  if (destination?.rejected) return { useGeocode: false, reason: 'geocode-disagreed' };
+  if (!destination) return { useGeocode: false, reason: 'geocode-failed' };
+  return { useGeocode: true, reason: 'coordinates-confirmed-by-geocode' };
+}
+
+/**
+ * Whether a geocoded point confirms the model's coordinates.
+ * @param {{lat: number, lon: number}} coordinates
+ * @param {{lat: number, lon: number}} point
+ * @param {number} [radiusKm]
+ * @returns {boolean}
+ */
+export function geocodeAgreesWithCoordinates(coordinates, point, radiusKm = COORDINATE_AGREEMENT_RADIUS_KM) {
+  if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) return false;
+  return distanceKm(coordinates, point) <= radiusKm;
+}
 
 /**
  * Center of a city preset: the middle of its `viewBounds` (the extent the

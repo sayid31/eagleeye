@@ -2,9 +2,15 @@
 
 import { CITY_POIS, findPoiByName, flyToLandmark, flyToPOI, flyToPresetLocation, searchAndFlyTo } from '../locations.js';
 import { clampNumber, normalizeLocationId } from './gevActionsNormalize.js';
-import { resolveLocationIntent } from './gevLocationIntent.js';
+import {
+  coordinateQueryOutcome,
+  geocodeAgreesWithCoordinates,
+  resolveLocationIntent,
+  shouldGeocodeCoordinateQuery,
+} from './gevLocationIntent.js';
 
 const DEFAULT_FLY = { flyToLandmark, flyToPOI, flyToPresetLocation, searchAndFlyTo };
+const CANCELLED = Object.freeze({ cancelled: true });
 
 /**
  * The camera range a voice request may set, or null for automatic framing.
@@ -39,9 +45,9 @@ export async function flyToRequestedLocation(viewer, args, {
 } = {}) {
   const { rangeM, ignored: rangeIgnored } = resolveRequestedRange(args);
   const intent = resolveLocationIntent(args, { presets: CITY_POIS, normalizeId: normalizeLocationId });
-  const resolution = (resolvedBy) => ({
+  const resolution = (resolvedBy, resolveReason = intent.reason) => ({
     resolvedBy,
-    resolveReason: intent.reason,
+    resolveReason,
     ...(rangeIgnored ? { rangeIgnored: true } : {}),
   });
   const locationId = intent.branch === 'preset' ? intent.locationId : null;
@@ -96,9 +102,59 @@ export async function flyToRequestedLocation(viewer, args, {
     return afterArrival(response, response.label);
   }
 
+  // Geocode the query; `extra` adds searchAndFlyTo options (the coordinate agreement check).
+  // With `tolerateFailure` a thrown lookup (network/provider error) reads as "no result",
+  // because the caller still holds coordinates to fly to; the reason records it.
+  const geocode = async (extra = {}, { tolerateFailure = false } = {}) => {
+    const generation = typeof beginDeferred === 'function' ? beginDeferred() : null;
+    if (generation === false) return { generation, destination: CANCELLED };
+    const managedDeferred = typeof reassertDeferred === 'function';
+    const lookup = () => fly.searchAndFlyTo(viewer, intent.query, {
+      ...(rangeM ? { range: rangeM } : {}),
+      forceClose: args.viewMode === 'close',
+      // 'overview' frames the geocode viewport even for precise-place results —
+      // previously dropped here, so "overview of Zilker Park" flew to a rooftop.
+      viewMode: args.viewMode || null,
+      duration: 2.2,
+      ...arrivalHooks,
+      ...extra,
+      beforeFly: managedDeferred ? () => reassertDeferred(generation) : null,
+      onStart: managedDeferred ? null : onStart,
+    });
+    try {
+      return { generation, destination: await lookup() };
+    } catch (error) {
+      if (!tolerateFailure) throw error;
+      return { generation, destination: null };
+    }
+  };
+  const geocodeResponse = (destination, reason) => afterArrival({
+    ok: Boolean(destination),
+    action: 'fly_to_location',
+    query: intent.query,
+    label: destination?.label || intent.query,
+    navigationMode: destination?.navigationMode || null,
+    rangeM: destination?.rangeM || rangeM || null,
+    // A Places-recovery decision explains the destination better than the branch reason.
+    ...resolution(destination?.resolvedBy || 'geocode', destination?.resolveReason || reason),
+  }, destination?.label || intent.query);
+
   if (intent.branch === 'coordinates') {
     const { lat: latitude, lon: longitude } = intent.coordinates;
-    const result = immediate(() => fly.flyToLandmark(viewer, latitude, longitude, {
+    const coordinateLabel = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+    let reason = intent.reason;
+    let generation = null;
+    if (shouldGeocodeCoordinateQuery(intent, { viewMode: args.viewMode, rangeM })) {
+      const attempt = await geocode({
+        acceptDestination: (point) => geocodeAgreesWithCoordinates(intent.coordinates, point),
+      }, { tolerateFailure: true });
+      if (attempt.destination?.cancelled) return cancelled(intent.query);
+      const outcome = coordinateQueryOutcome(attempt.destination);
+      if (outcome.useGeocode) return geocodeResponse(attempt.destination, outcome.reason);
+      reason = outcome.reason;
+      generation = attempt.generation;
+    }
+    const flyCoordinates = () => fly.flyToLandmark(viewer, latitude, longitude, {
       range: rangeM || 250,
       pitch: -35,
       heading: 0,
@@ -106,17 +162,21 @@ export async function flyToRequestedLocation(viewer, args, {
       duration: 2.2,
       onStart: immediateOnStart,
       ...arrivalHooks,
-    }));
-    if (result === false) return cancelled(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+    });
+    // After a deferred geocode attempt, the fallback flight must still hold that authority.
+    const deferredFallback = generation != null && typeof reassertDeferred === 'function';
+    if (deferredFallback && reassertDeferred(generation) === false) return cancelled(coordinateLabel);
+    const result = deferredFallback ? flyCoordinates() : immediate(flyCoordinates);
+    if (result === false) return cancelled(coordinateLabel);
     const response = {
       ok: true,
       action: 'fly_to_location',
       latitude,
       longitude,
-      label: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+      label: coordinateLabel,
       rangeM: Math.round(rangeM || 250),
       navigationMode: rangeM ? 'explicit-range' : 'close-coordinate',
-      ...resolution('coordinates'),
+      ...resolution('coordinates', reason),
     };
     return afterArrival(response, response.label);
   }
@@ -143,36 +203,14 @@ export async function flyToRequestedLocation(viewer, args, {
         label: poi?.name || query,
         navigationMode: rangeM ? 'preset-poi-range' : 'preset-poi',
         rangeM: result?.range ? Math.round(result.range) : (rangeM || null),
-        ...resolution('poi-name'),
+        ...resolution('poi'),
       };
       return afterArrival(response, response.label);
     }
 
-    const generation = typeof beginDeferred === 'function' ? beginDeferred() : null;
-    if (generation === false) return cancelled(query);
-    const managedDeferred = typeof reassertDeferred === 'function';
-    const destination = await fly.searchAndFlyTo(viewer, query, {
-      ...(rangeM ? { range: rangeM } : {}),
-      forceClose: args.viewMode === 'close',
-      // 'overview' frames the geocode viewport even for precise-place results —
-      // previously dropped here, so "overview of Zilker Park" flew to a rooftop.
-      viewMode: args.viewMode || null,
-      duration: 2.2,
-      ...arrivalHooks,
-      beforeFly: managedDeferred ? () => reassertDeferred(generation) : null,
-      onStart: managedDeferred ? null : onStart,
-    });
+    const { destination } = await geocode();
     if (destination?.cancelled) return cancelled(query);
-    const response = {
-      ok: Boolean(destination),
-      action: 'fly_to_location',
-      query,
-      label: destination?.label || query,
-      navigationMode: destination?.navigationMode || null,
-      rangeM: destination?.rangeM || rangeM || null,
-      ...resolution('geocode'),
-    };
-    return afterArrival(response, response.label);
+    return geocodeResponse(destination, intent.reason);
   }
 
   throw new Error('fly_to_location needs a locationId, query, or latitude/longitude');
