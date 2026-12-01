@@ -6,6 +6,16 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-01 — Voice destinations: a preset ID must agree with the request; rangeM needs an explicit flag (owner report)
+
+Field report: "take me to Buleleng / Singaraja" flew to Denpasar. The Action Log showed every call carrying all seven arguments: the right query and coordinates, plus `locationId: "denpasar"` and `rangeM: 1000` with `viewMode: "overview"`. Root cause: the handler read `locationId` before the query and coordinates, the schema's closed enum had no "none", and the prompt said "Prefer known city IDs". The tools are sent without `strict`; the Responses API then normalizes a compatible schema to strict mode (every property required), which matches the always-seven-arguments log. Current behavior: `docs/CURRENT-STATE.md` → "Voice destinations".
+
+- **Gate the ID instead of dropping it.** A preset still gives the hand-tuned city framing for "go to Surabaya", so the ID stays, but only when the query names that city, or (no query) when the coordinates are within 30 km of it, or when nothing else was given.
+- **30 km, from the `viewBounds` centre.** `viewBounds` is the extent the city overview frames, so its centre is "the city" the user would land on (`pois[0]` is a landmark that can sit off-centre and is only the fallback). Most preset `viewBounds` have a half-diagonal under 30 km (Jakarta ~23 km, the Indonesian metros far less); only London and Dubai reach ~37-39 km at their corners. So a coordinate the model places for the city itself agrees, while neighbouring towns it should not swallow (Singaraja is ~65 km from Denpasar) do not. A query that disagrees wins even inside 30 km (Oakland is ~15 km from the SF centre).
+- **Strict-valid schemas, not `strict: false`.** Sending `strict: false` would change all 28 tools at once. Making the two location tools already strict-valid (all required, optional fields nullable) gives the same behavior whichever mode the backend picks, and keeps the change local.
+- **`rangeM` needs `userRequestedRange: true` and a non-overview `viewMode`.** The handler cannot see the user's words, and the model fills `rangeM` with a default when every field is required. A filler value cannot be recognized by value (1000 is also a real request), and dropping every range on city targets would break "Jakarta from 50 km". The explicit boolean is the model's own statement that the user named a distance; `overview` contradicts a fixed range, so it wins over the flag.
+- **Coordinates stay ahead of the geocoder.** The gate does not change the order of the later branches; for a mismatched request with coordinates the result is the 250 m coordinate view, not the geocoded region frame.
+
 ## 2026-11-27 — Action Log: a separate, super_admin-only store of what people and the system did (owner request)
 
 **Need.** Tracing an incident ("fly to Surabaya" ended upside down) needs one record per action with its arguments and the camera pose it ended on. The Server Log cannot carry that.

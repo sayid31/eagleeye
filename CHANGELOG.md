@@ -5,6 +5,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **Voice navigation goes where you asked.** Asking the voice assistant for a place that is not a preset city (for example Singaraja
+  or Buleleng in Bali) no longer flies to the nearest preset (Denpasar); the camera goes to the place you named. A preset city you ask
+  for by name frames the whole city again instead of a 1 km close-up: a camera distance is used only when you say a height or distance.
+
 ### Changed
 
 - **Sign out asks first.** Every "Sign out" (landing, map, account page and the admin and developer menu) now opens a "Sign out?"
