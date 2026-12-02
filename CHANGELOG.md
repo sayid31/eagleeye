@@ -19,6 +19,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **The map appears sooner; 3D tiles load in after.** The loading screen lifts as soon as the base map is drawn instead of
+  waiting for Google Photorealistic 3D Tiles. Google 3D loads in the background; picking it before it is ready waits for it.
 - **Sign out asks first.** Every "Sign out" (landing, map, account page and the admin and developer menu) now opens a "Sign out?"
   confirmation with Cancel and Sign out. Cancel, Esc or a click outside keeps you signed in and returns you to where you were.
 - **Landing profile menu.** Signed-in visitors no longer see a "Developer Console" (or similar) button in the landing header. A profile

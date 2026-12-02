@@ -990,7 +990,7 @@ silently demoting every later lookup for the session.
 
 ### Map Stack Switcher (June 2026)
 
-- `src/mapStackController.js` switches between Google Photorealistic 3D (`photoreal`, opt-in: the tileset loads when a Google or ion key is present but starts hidden and only shows when the user picks it), keyless Esri World Imagery (`DEFAULT_BOOT_STACK`: the keyless boot fallback, with keyless terrain), keyless Esri Dark Gray Canvas (a muted dark basemap for pairing with HUD visual styles), Bing Aerial / Aerial-with-Labels via Cesium ion world imagery (require `CESIUM_ION_TOKEN`), and OSM tile fallback. **Boot basemap** (`activateBootStack`): Bing Aerial-with-Labels (`PREFERRED_BOOT_STACK`, owner choice 2026-11-12) when `CESIUM_ION_TOKEN` is configured and ion/Bing loads; otherwise keyless Esri — never Google 3D, even though `setStack`'s own failure path would fall back to it. Bing Road is **retired**: it is gone from `MAP_STACKS`, from the `set_map_stack` enum, and from the voice aliases (road phrasings now resolve to OSM, the one shipped road basemap). The share hash carries no basemap (see below), so an old `map=bing-road` / `map=photoreal` link is simply ignored and lands on the boot basemap — pinned live in `scripts/qa-map-source-tray.mjs`. The two Esri stacks (`esri-imagery`, `esri-dark-gray`) share one on-screen "Powered by Esri" attribution credit and one OSM tile-failure fallback watchdog, gated on the `ESRI_ATTRIBUTED_STACK_IDS` set rather than either id alone.
+- `src/mapStackController.js` switches between Google Photorealistic 3D (`photoreal`, opt-in: the tileset loads in the background after boot when a Google or ion key is present, starts hidden and only shows when the user picks it), keyless Esri World Imagery (`DEFAULT_BOOT_STACK`: the keyless boot fallback, with keyless terrain), keyless Esri Dark Gray Canvas (a muted dark basemap for pairing with HUD visual styles), Bing Aerial / Aerial-with-Labels via Cesium ion world imagery (require `CESIUM_ION_TOKEN`), and OSM tile fallback. **Boot basemap** (`activateBootStack`): Bing Aerial-with-Labels (`PREFERRED_BOOT_STACK`, owner choice 2026-11-12) when `CESIUM_ION_TOKEN` is configured and ion/Bing loads; otherwise keyless Esri — never Google 3D, even though `setStack`'s own failure path would fall back to it. Bing Road is **retired**: it is gone from `MAP_STACKS`, from the `set_map_stack` enum, and from the voice aliases (road phrasings now resolve to OSM, the one shipped road basemap). The share hash carries no basemap (see below), so an old `map=bing-road` / `map=photoreal` link is simply ignored and lands on the boot basemap — pinned live in `scripts/qa-map-source-tray.mjs`. The two Esri stacks (`esri-imagery`, `esri-dark-gray`) share one on-screen "Powered by Esri" attribution credit and one OSM tile-failure fallback watchdog, gated on the `ESRI_ATTRIBUTED_STACK_IDS` set rather than either id alone.
 - The bottom Visual Presets tray presents a **six-tile MAP SOURCE row** (`#map-stack-chips`, `src/mapStackChips.js`): Google 3D, Esri Satellite, Esri Dark Gray, Bing Aerial, Bing Labels, and OSM. The duplicate left `#stack-panel` is retired. The six tiles share one row on desktop and two rows on narrow screens, carry `aria-pressed` on the active source, and remain keyboard-reachable with a visible focus outline.
 - The lit tile follows controller state, not the click: a rejected switch (no ion token) or a superseded one (rapid A→B) leaves the genuinely active source lit, and the tray heading keeps its short-label status readout (`...` while switching, amber on `lastError`).
 - Ion stacks remain visible and keyboard-focusable when no ion token is configured, but expose `aria-disabled="true"` and do not switch. Their accessible label and tooltip quote `getStacks().unavailableReason` — the same string `setStack()` puts in the toast. OSM works keyless. The `ION` badge is gated on the stack's own `requiresIon`, so a `photoreal` chip unavailable because the Google tileset failed says so instead of falsely demanding an ion token.
@@ -2120,6 +2120,29 @@ detection off by hand — would not have.
   unusually fast boot — not a readiness gate. The share-link recipient
   path's own separate `_initialShareRestoreTimeout` in `ui.js` still runs
   before the shared camera flight (see below for what the splash waits on).
+- **The splash never waits for the Google Photorealistic 3D tileset.** Boot
+  order in `src/main.js`: account check → viewer → `applyIonAccessToken()`
+  (the Bing boot stack and ion terrain read Cesium's default token) →
+  `MapStackController` built with no tileset →
+  `startPhotorealBackgroundLoad()` (`src/photorealBackgroundLoad.js`) kicks
+  off `loadPhotorealisticTileset()` without awaiting it →
+  `activateBootStack()` → UI, layers, splash gate. While a keyed load is in
+  flight, `isStackAvailable('photoreal')` is true
+  (`src/mapStackPhotorealPending.js`), so the Google 3D chip stays pickable;
+  picking it holds the switch in `switching` (status chip `...`) until the
+  tileset lands, then shows it — or fails through `setStack`'s normal error
+  path (toast, `map.stack_error` in the Server Log) if the load failed. The
+  late tileset is applied exactly as the old awaited path did: added hidden to
+  the scene, handed to the controller (`attachGoogleTileset`; refused while
+  the premium lock is on), offered to annotation draping
+  (`enableAnnotationDraping`), and logged `[Init] Google 3D Tiles loaded via
+  <route>.`; a failed load logs the same `[Init] Google 3D Tiles unavailable`
+  warning, marks the stack unavailable (the picker re-renders) and keeps the
+  globe shown. `window.__godsEyeView.tileset` is a getter over the
+  controller's tileset. No loading text is shown for the background load —
+  the map-stack status chip holds a stack's short label only. The `photoreal`
+  boot phase is a `background` row: reported when captured, never counted as
+  missing. Rationale: `docs/DECISIONS.md` 2026-12-02.
 - **Both share-restore durations live in `src/shareRestoreTiming.js`, not as
   literals in their consumers.** `SHARE_RESTORE_HOLD_MS = 500` is the hold
   `ui.js` waits before applying a shared camera pose; `SHARE_RESTORE_FLIGHT_S =

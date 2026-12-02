@@ -243,6 +243,25 @@ Candidate 5 is narrower than expected. The near-universal `no-store` across
 to a session that re-enables layers repeatedly, which this capture does not
 cover.
 
+## Photoreal off the splash path (2 December 2026)
+
+`main.js` no longer awaits the photorealistic tileset before the map stack and
+the splash gate (DECISIONS 2026-12-02); `photoreal` is now a `background` row.
+Capture: `bun run qa:boot-timing -- --url http://localhost:4601/app --runs 5
+--allow-dev` against a private dev server (partial: dev serves Cesium as a
+module graph), same machine and flags before and after, n=5 medians.
+
+| Total to splash lifted | Before | After | Δ |
+| --- | ---: | ---: | ---: |
+| Cold first load | 2,525.7 ms | 1,978.9 ms | −546.8 ms (−22%) |
+| Reload with a share hash | 4,407.7 ms | 3,053.0 ms | −1,354.7 ms (−31%) |
+
+The `photoreal` row itself is unchanged in size (≈1.2–1.4 s); it now overlaps
+`mapstack` and the share restore instead of preceding them. `mapstack` grew on
+the cold median (977.5 → 1,457.2 ms) because Bing and the tileset now both
+contact Cesium ion at once. The harness now signs in as the test:track account,
+because `/app` requires a session.
+
 ## Controls for a future capture
 
 Use the same controls before attributing a difference to the application. The

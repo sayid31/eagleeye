@@ -6,6 +6,45 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-02 — The splash no longer waits for the photorealistic tileset
+
+**Context.** The owner asked for the map's first load to feel fast. Boot awaited
+`loadPhotorealisticTileset()` before building the map stack, on every boot with
+`CESIUM_ION_TOKEN` or a Google key. Measured with `bun run qa:boot-timing`
+(dev server, n=5), the `photoreal` phase was 1.0–1.8 s of a 2.5 s (cold) /
+4.4 s (reload) splash.
+
+**Why it was safe to stop waiting.** 2026-10-05 already made the tileset
+created-but-hidden: the boot basemap is a globe imagery stack (Bing with labels,
+or keyless Esri), and a hidden tileset streams nothing. So nothing on screen at
+splash-lift used the tileset; the await only made the photoreal chip available
+from the first frame. Every consumer of the awaited result was moved to a
+late-arrival path instead:
+
+- the map-stack controller — gets the tileset through `attachGoogleTileset`;
+  while the load is pending the photoreal stack counts as available and a switch
+  to it waits for the load (so a scene recipe or a quick click on Google 3D still
+  lands on it rather than toasting "unavailable");
+- Cesium's ion token — was set as a side effect of the load; the Bing boot stack
+  needs it, so `applyIonAccessToken()` now runs before `activateBootStack()`;
+- annotation draping (`enableCollision`) — applied when the tileset arrives;
+- `window.__godsEyeView.tileset` (voice geocode context, QA harnesses) — a
+  getter over the controller's tileset;
+- the failure path (warning, globe shown) — runs when the load settles.
+
+**Kept.** `DEFAULT_BOOT_STACK` / `PREFERRED_BOOT_STACK`, the coverage-gap
+auto-fallback, `MIN_SPLASH_VISIBLE_MS = 250`, share-restore ordering (the
+basemap is not part of the share contract, 2026-10-08).
+
+**Not done.** No "Loading 3D tiles…" text: the map-stack status chip carries one
+short stack label, and the photoreal chip already shows `...` while a switch
+waits. The photoreal boot phase loses its `deliberate` label (it is no longer a
+hold) and becomes a `background` row that is never counted as missing.
+
+**Evidence** (`bun run qa:boot-timing -- --allow-dev`, dev server on one
+machine, n=5 medians, before → after): cold splash 2,525.7 → 1,978.9 ms;
+reload-with-hash splash 4,407.7 → 3,053.0 ms.
+
 ## 2026-12-01 — Voice destinations: a preset ID must agree with the request; rangeM needs an explicit flag (owner report)
 
 Field report: "take me to Buleleng / Singaraja" flew to Denpasar. The Action Log showed every call carrying all seven arguments: the right query and coordinates, plus `locationId: "denpasar"` and `rangeM: 1000` with `viewMode: "overview"`. Root cause: the handler read `locationId` before the query and coordinates, the schema's closed enum had no "none", and the prompt said "Prefer known city IDs". The tools are sent without `strict`; the Responses API then normalizes a compatible schema to strict mode (every property required), which matches the always-seven-arguments log. Current behavior: `docs/CURRENT-STATE.md` → "Voice destinations".
