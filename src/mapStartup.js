@@ -78,6 +78,21 @@ export function selectMapStartupRoute({ googleProxyAvailable = false, cesiumToke
   return 'osm';
 }
 
+/**
+ * Install the Cesium ion token as Cesium's default, when one is configured.
+ * Boot calls this before the map stack activates: the Bing boot stack and ion
+ * terrain read `Ion.defaultAccessToken`, and the photoreal load that used to
+ * set it on the way now runs in the background.
+ * @param {object} Cesium
+ * @param {string} [cesiumToken]
+ * @returns {string} The trimmed token ('' when none).
+ */
+export function applyIonAccessToken(Cesium, cesiumToken = '') {
+  const ionToken = clean(cesiumToken);
+  if (ionToken) Cesium.Ion.defaultAccessToken = ionToken;
+  return ionToken;
+}
+
 /** Load Google's tileset through the same-origin proxy (route 'google-direct'). */
 function loadProxiedGoogleTileset(Cesium) {
   const credit = Cesium.GoogleMaps?.getDefaultCredit?.();
@@ -103,10 +118,8 @@ export async function loadPhotorealisticTileset(
   Cesium,
   { googleProxyAvailable = false, cesiumToken = '' } = {},
 ) {
-  const ionToken = clean(cesiumToken);
+  const ionToken = applyIonAccessToken(Cesium, cesiumToken);
   const errors = [];
-
-  if (ionToken) Cesium.Ion.defaultAccessToken = ionToken;
 
   const attempts = [];
   if (googleProxyAvailable === true) attempts.push('google-direct');

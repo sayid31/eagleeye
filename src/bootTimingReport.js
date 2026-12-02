@@ -13,8 +13,9 @@
  * WHY SOME PHASES CARRY `deliberate`/`decisionRef`: several of the slowest
  * windows in a boot are recorded decisions, not defects — the share-restore
  * hold and its camera flight (DECISIONS 2026-10-29, which lowered both after
- * this instrumentation measured them; see `shareRestoreTiming.js`) and the
- * photoreal tileset await (DECISIONS 2026-10-05). Labelling them at the
+ * this instrumentation measured them; see `shareRestoreTiming.js`). The
+ * photoreal tileset await carried the label too (DECISIONS 2026-10-05) until
+ * it moved off the splash path (2026-12-02). Labelling them at the
  * source means a report row reads `share-wait 501 ms (deliberate — DECISIONS
  * 2026-10-29)`, so the number stays visible without inviting anyone to
  * re-litigate a landed decision from a table row.
@@ -52,7 +53,9 @@ export const BOOT_MARKS = Object.freeze({
 /**
  * Measures derived from pairs of instants. `optional: true` means the window
  * genuinely does not exist on every boot (the share phases only run when the
- * URL carries a share hash), so its absence is not a gap.
+ * URL carries a share hash), so its absence is not a gap. `background: true`
+ * means the window runs off the splash path and may outlive the boot window,
+ * so it is reported when captured and never counted as missing.
  */
 export const BOOT_PHASES = Object.freeze([
   // `fromOrigin` anchors the span at `performance.timeOrigin` instead of a
@@ -64,9 +67,12 @@ export const BOOT_PHASES = Object.freeze([
   Object.freeze({ phase: 'eager-eval', fromOrigin: true, end: 'module-eval' }),
   Object.freeze({ phase: 'bootstrap', start: 'module-eval', end: 'init-start' }),
   Object.freeze({ phase: 'viewer', start: 'init-start', end: 'viewer-created' }),
+  // `background: true`: the photoreal tileset loads behind the visible app
+  // (DECISIONS 2026-12-02), so this window is off the splash path and often
+  // ends after the boot window closed — its absence is never a gap, not even
+  // on a share restore. It is no longer a hold, hence no `deliberate` label.
   Object.freeze({
-    phase: 'photoreal', start: 'photoreal-start', end: 'photoreal-end',
-    deliberate: true, decisionRef: '2026-10-05',
+    phase: 'photoreal', start: 'photoreal-start', end: 'photoreal-end', background: true,
   }),
   Object.freeze({ phase: 'mapstack', start: 'mapstack-start', end: 'mapstack-end' }),
   Object.freeze({ phase: 'ui', start: 'ui-start', end: 'ui-end' }),
@@ -191,7 +197,7 @@ export function shapeBootReport(entries, { requireShareRestore = false } = {}) {
   const missing = [];
   for (const spec of BOOT_PHASES) {
     if (phaseRows.has(spec.phase)) continue;
-    if (spec.optional && !requireShareRestore) continue;
+    if (spec.background || (spec.optional && !requireShareRestore)) continue;
     missing.push(`${BOOT_TIMING_PREFIX}phase:${spec.phase}`);
   }
   for (const spec of BOOT_TOTALS) {

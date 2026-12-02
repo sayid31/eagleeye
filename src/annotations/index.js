@@ -11,12 +11,21 @@ import { createHybridAnnotationRenderer } from './hybridAnnotationRenderer.js';
  * and voice tool wiring are identical to the other two branches.
  */
 export function initAnnotations({ viewer, tileset = null }) {
-  // World-space footprint draping; clamped marks can use the photoreal tiles.
-  if (tileset) {
-    try { tileset.enableCollision = true; } catch { /* older tileset */ }
-  }
+  // The photoreal tileset usually arrives after this runs (it loads behind
+  // the visible app); main.js calls enableAnnotationDraping again then.
+  enableAnnotationDraping(tileset);
   const renderer = createHybridAnnotationRenderer(viewer);
   const engine = createAnnotationEngine({ viewer, renderer });
   window.__gevAnnotations = engine;
   return engine;
+}
+
+/**
+ * Let clamped annotation marks drape onto the photoreal tiles (world-space
+ * footprint draping needs collision on the tileset). No-op without a tileset.
+ * @param {object|null} tileset - The Google Photorealistic 3D tileset.
+ * @returns {void}
+ */
+export function enableAnnotationDraping(tileset) {
+  if (tileset) tileset.enableCollision = true;
 }

@@ -2,6 +2,7 @@ import * as Cesium from 'cesium';
 import { governorRequestRender } from './renderGovernor.js';
 import { logClientEvent } from './log/clientLog.js';
 import { coverageWatchdogMixin } from './mapStackCoverageWatchdog.js';
+import { photorealPendingMixin } from './mapStackPhotorealPending.js';
 import {
   MAP_STACKS,
   DEFAULT_OSM_CREDIT,
@@ -48,6 +49,7 @@ export class MapStackController {
   } = {}) {
     this.viewer = viewer;
     this.googleTileset = googleTileset;
+    this._googleTilesetPending = null; // background load in flight (mapStackPhotorealPending.js)
     this.cesiumToken = String(cesiumToken || '').trim();
     this._onChange = onChange;
     // Every basemap failure/fallback also goes to the Server Log (checklist 1E).
@@ -179,7 +181,7 @@ export class MapStackController {
   isStackAvailable(id) {
     const stack = this.getStack(id);
     if (!stack) return false;
-    if (stack.kind === 'photoreal') return !!this.googleTileset;
+    if (stack.kind === 'photoreal') return !!this.googleTileset || (this.isGoogleTilesetPending() && !this.premiumLockReason);
     if (stack.requiresIon) return !!this.cesiumToken;
     return true;
   }
@@ -251,6 +253,7 @@ export class MapStackController {
   }
 
   async _activatePhotoreal(gen) {
+    if (!(await this._awaitPendingGoogleTileset(gen))) return;
     this._removeImageryLayer();
     this._syncEsriAttribution(null); // Esri is no longer on screen.
     if (this.googleTileset) this.googleTileset.show = true;
@@ -482,4 +485,4 @@ export class MapStackController {
   }
 }
 
-Object.assign(MapStackController.prototype, coverageWatchdogMixin);
+Object.assign(MapStackController.prototype, coverageWatchdogMixin, photorealPendingMixin);

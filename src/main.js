@@ -9,7 +9,7 @@ import { registerDataCredits } from './data/dataCredits.js';
 import { SceneDirector } from './scenes/director.js';
 import { initGevLiveVoice } from './voice/gevLiveSetup.js';
 import { DEFAULT_BOOT_STACK, MapStackController } from './mapStackController.js';
-import { initAnnotations } from './annotations/index.js';
+import { enableAnnotationDraping, initAnnotations } from './annotations/index.js';
 import { initLogoGaze } from './logoGaze.js';
 import { initShell } from './shell/shellController.js';
 import { initCameraInspector } from './shell/cameraInspector.js';
@@ -23,7 +23,8 @@ import {
 } from './renderGovernor.js';
 import { installScopeMask } from './scopeMask.js';
 import { initFirstRunExperience } from './firstRunExperience.js';
-import { loadPhotorealisticTileset } from './mapStartup.js';
+import { applyIonAccessToken, loadPhotorealisticTileset } from './mapStartup.js';
+import { startPhotorealBackgroundLoad } from './photorealBackgroundLoad.js';
 import { runStorageKeyMigrations } from './storageKeyMigration.js';
 import { waitForFirstFrame, composeSplashReadiness } from './splashGate.js';
 import { BOOT_MARKS, finalizeBootTiming, markBoot } from './bootTiming.js';
@@ -186,38 +187,15 @@ async function init() {
     viewer.scene.skyAtmosphere.brightnessShift = -0.08;
 
     loaderStatus.textContent = googleProxyAvailable || cesiumToken
-      ? 'Loading Google 3D Tiles...'
+      ? 'Loading globe...'
       : 'Loading keyless globe...';
-    markBoot(BOOT_MARKS.PHOTOREAL_START);
-    const photoreal = await loadPhotorealisticTileset(Cesium, {
-      googleProxyAvailable,
-      cesiumToken,
-    });
-    markBoot(BOOT_MARKS.PHOTOREAL_END);
-    const tileset = photoreal.tileset;
-    if (tileset) {
-      // Hidden from the start: the boot basemap is Esri Satellite (below), and
-      // a hidden tileset does not stream, so Google 3D costs nothing until the
-      // user picks it.
-      tileset.show = false;
-      viewer.scene.primitives.add(tileset);
-      // NOTE: Cesium World Terrain intentionally disabled — conflicts with Google 3D Tiles at high zoom.
-      // Google Photorealistic 3D Tiles provide their own terrain/elevation.
-      console.info(`[Init] Google 3D Tiles loaded via ${photoreal.route}.`);
-    } else {
-      if (photoreal.errors.length) {
-        const tileError = photoreal.errors.at(-1);
-        console.warn('[Init] Google 3D Tiles unavailable, using the keyless globe:', tileError);
-        const tileErrorDetail = describeError(tileError);
-        loaderStatus.textContent = `Google 3D Tiles unavailable (${tileErrorDetail}). Loading keyless globe...`;
-      }
-      viewer.scene.globe.show = true;
-    }
-
-    loaderStatus.textContent = 'Initializing system...';
+    // The Bing boot stack and ion terrain read Cesium's default ion token; the
+    // photoreal load that used to set it on the way now runs in the background.
+    applyIonAccessToken(Cesium, cesiumToken);
 
     const mapStackController = new MapStackController(viewer, {
-      googleTileset: tileset,
+      // Arrives later through startPhotorealBackgroundLoad (below).
+      googleTileset: null,
       cesiumToken,
       initialStack: DEFAULT_BOOT_STACK,
       // Task 5 (height-datum fix): rebroadcast stack changes as a window
@@ -230,6 +208,23 @@ async function init() {
       },
       onError: (message) => console.warn('[MapStack]', message),
     });
+
+    // Google Photorealistic 3D loads behind the visible app: the boot basemap
+    // is a globe imagery stack and the tileset is created hidden, so the
+    // splash no longer waits for it (DECISIONS 2026-12-02). Until it lands the
+    // controller treats the photoreal stack as pending — picking it waits for
+    // the load. The `photoreal` boot phase is now a background row.
+    markBoot(BOOT_MARKS.PHOTOREAL_START);
+    const photorealReady = startPhotorealBackgroundLoad({
+      load: (credentials) => loadPhotorealisticTileset(Cesium, credentials),
+      credentials: { googleProxyAvailable, cesiumToken },
+      scene: viewer.scene,
+      mapStackController,
+      onTileset: enableAnnotationDraping,
+    });
+    void photorealReady.finally(() => markBoot(BOOT_MARKS.PHOTOREAL_END));
+
+    loaderStatus.textContent = 'Initializing system...';
     markBoot(BOOT_MARKS.MAPSTACK_START);
     // Bing with labels when the ion token is configured, keyless Esri otherwise.
     await mapStackController.activateBootStack();
@@ -342,7 +337,7 @@ async function init() {
     const sceneDirector = new SceneDirector(viewer, styleManager, dataManager);
 
     // Initialize the voice "whiteboard" annotation engine (world-space renderer)
-    const annotations = initAnnotations({ viewer, tileset });
+    const annotations = initAnnotations({ viewer, tileset: mapStackController.googleTileset });
     installActionLogging({ viewer, dataManager, styleManager, sceneDirector, annotations });
 
     // Keep startup chrome truthful: the cover lifts once the shared camera and
@@ -430,7 +425,9 @@ async function init() {
     window.__godsEyeView = {
       viewer,
       styleManager,
-      tileset,
+      // A getter: the tileset arrives after boot, and the controller owns it
+      // (the premium lock clears it there).
+      get tileset() { return mapStackController.googleTileset ?? null; },
       dataManager,
       sceneDirector,
       mapStackController,
