@@ -5,7 +5,7 @@
 
 import { fallbackHeadingFromId, prioritizeSources } from './cctvSourceNormalize.mjs';
 import { extractAustinCoords, extractAustinCameraId, extractAustinName, extractAustinHeading, isLikelyAustinCoordinate, rowArrayToObject } from './cctvAustinParse.mjs';
-import { CCTV_SOURCE_FETCH_TIMEOUT_MS } from './cctvOpenDataTimeout.mjs';
+import { fetchOpenDataJson } from './cctvOpenDataFetch.mjs';
 
 /** Austin Open Data portal endpoint for traffic camera records. */
 const DEFAULT_AUSTIN_ROWS_URL = 'https://data.austintexas.gov/api/views/b4k4-adkb/rows.json?accessType=DOWNLOAD';
@@ -29,12 +29,9 @@ const AUSTIN_DOWNTOWN = { lat: 30.2672, lon: -97.7431 };
 export async function loadAustinSourcesFromOpenData() {
   const endpoint = process.env.CCTV_AUSTIN_ROWS_URL || DEFAULT_AUSTIN_ROWS_URL;
   try {
-    const resp = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(CCTV_SOURCE_FETCH_TIMEOUT_MS) });
-    if (!resp.ok) {
-      console.warn('[CCTV] Austin source download failed:', resp.status);
-      return [];
-    }
-    const payload = await resp.json();
+    // Short response timeout + per-host breaker (cctvOpenDataFetch.mjs); an
+    // HTTP error or timeout lands in the catch below and resolves to [].
+    const payload = await fetchOpenDataJson(endpoint, { label: 'Austin open data' });
     const columns = Array.isArray(payload?.meta?.view?.columns) ? payload.meta.view.columns : [];
     const rows = Array.isArray(payload?.data) ? payload.data : [];
     if (!columns.length || !rows.length) return [];

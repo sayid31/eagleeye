@@ -5,7 +5,7 @@
 
 import { directionToHeading } from './directionText.js';
 import { toFiniteNumber, fallbackHeadingFromId, prioritizeSources } from './cctvSourceNormalize.mjs';
-import { CCTV_SOURCE_FETCH_TIMEOUT_MS } from './cctvOpenDataTimeout.mjs';
+import { fetchOpenDataJson } from './cctvOpenDataFetch.mjs';
 
 /** Caltrans CCTV: one JSON feed per district, identical schema statewide. */
 const CALTRANS_CCTV_URL = (district) =>
@@ -46,9 +46,9 @@ export async function loadCaltransSourcesFromOpenData() {
 
   const settled = await Promise.allSettled(
     districts.map(async (district) => {
-      const resp = await fetch(CALTRANS_CCTV_URL(district), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(CCTV_SOURCE_FETCH_TIMEOUT_MS) });
-      if (!resp.ok) throw new Error(`D${district} HTTP ${resp.status}`);
-      const payload = await resp.json();
+      // Short response timeout + per-host breaker (cctvOpenDataFetch.mjs): an
+      // unreachable cwwp2 host costs ~3 s once, then is skipped while parked.
+      const payload = await fetchOpenDataJson(CALTRANS_CCTV_URL(district), { label: `Caltrans D${district}` });
       const rows = Array.isArray(payload?.data) ? payload.data : [];
       return { district, rows };
     })

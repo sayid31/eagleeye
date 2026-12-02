@@ -3,7 +3,7 @@
  */
 
 import { toFiniteNumber, fallbackHeadingFromId, prioritizeSources } from './cctvSourceNormalize.mjs';
-import { CCTV_SOURCE_FETCH_TIMEOUT_MS } from './cctvOpenDataTimeout.mjs';
+import { fetchOpenDataJson } from './cctvOpenDataFetch.mjs';
 
 /** TfL JamCams: one keyless list endpoint; frames live on a public S3 bucket. */
 const TFL_JAMCAM_URL = 'https://api.tfl.gov.uk/Place/Type/JamCam';
@@ -28,12 +28,9 @@ export async function loadTflSourcesFromOpenData() {
   try {
     const appKey = String(process.env.TFL_APP_KEY || '').trim();
     const url = appKey ? `${TFL_JAMCAM_URL}?app_key=${encodeURIComponent(appKey)}` : TFL_JAMCAM_URL;
-    const resp = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(CCTV_SOURCE_FETCH_TIMEOUT_MS) });
-    if (!resp.ok) {
-      console.warn('[CCTV] TfL JamCam download failed:', resp.status);
-      return [];
-    }
-    const places = await resp.json();
+    // Short response timeout + per-host breaker (cctvOpenDataFetch.mjs). The
+    // label, never the URL, reaches the log: the URL may carry TFL_APP_KEY.
+    const places = await fetchOpenDataJson(url, { label: 'TfL JamCam' });
     if (!Array.isArray(places)) return [];
 
     const cameras = [];

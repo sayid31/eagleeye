@@ -7,7 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeSourceItem } from './cctvSourceNormalize.mjs';
-import { readLocalPack, describeLocalPack } from './cctvLocalPack.mjs';
+import { readLocalPack, describeLocalPack, resolveLocalPackPath } from './cctvLocalPack.mjs';
+import { catalogCachePath, catalogFingerprint } from './cctvCatalogDiskCache.mjs';
+import { createCctvCatalogStore } from './cctvCatalogStore.mjs';
 import { loadAustinSourcesFromOpenData, loadCaltransSourcesFromOpenData, loadTflSourcesFromOpenData } from './cctvOpenDataSources.mjs';
 
 // Config-file paths below were resolved against vite.config.js's own
@@ -27,18 +29,8 @@ const DEFAULT_CCTV_SOURCE_FILE = 'config/cctv_sources.austin.json';
  * CCTV_MAX_SOURCES and the size of the per-camera health map. */
 export const DEFAULT_CCTV_MAX_SOURCES = 4000;
 
-/** Camera CATALOGS change rarely; 15 min keeps multi-megabyte upstream list refetches (Austin rows.json + 4 Caltrans districts + TfL) infrequent. Frames are fetched per-request and are unaffected. */
+/** Camera CATALOGS change rarely; 15 min keeps multi-megabyte upstream list refetches (Austin rows.json + 4 Caltrans districts + TfL) infrequent. Past it the stale catalog is still served while one background rebuild runs. Frames are fetched per-request and are unaffected. */
 const CCTV_SOURCE_CACHE_MS = 15 * 60 * 1000;
-
-/** @type {Array<object>} Cached merged + normalized CCTV source list. */
-let _cctvSourceCache = [];
-
-/** @type {number} Epoch-ms when the source cache was last refreshed. */
-let _cctvSourceCacheAt = 0;
-
-/** @type {Promise<Array<object>>|null} In-flight refresh, shared by concurrent
- * callers so a post-TTL burst launches ONE refetch, not one per request. */
-let _cctvSourceInflight = null;
 
 /**
  * Load CCTV sources from a local JSON file (CCTV_SOURCES_FILE env or default).
@@ -110,36 +102,46 @@ function loadIndonesiaUnofficialSources() {
   return pack.rows;
 }
 
-/**
- * Assemble and cache the merged CCTV source list.
- *
- * Merges sources from three origins (Austin Open Data, local file,
- * env variable), deduplicates by ID, applies the global max cap, and
- * caches for CCTV_SOURCE_CACHE_MS.
- *
- * @returns {Promise<Array<object>>} Deduplicated, capped source list.
- */
-export async function getCctvSources() {
-  const now = Date.now();
-  if (_cctvSourceCache.length && now - _cctvSourceCacheAt <= CCTV_SOURCE_CACHE_MS) {
-    return _cctvSourceCache;
-  }
-  // Single-flight: a burst of requests arriving past the TTL shares ONE refresh
-  // instead of each launching the full multi-provider refetch. The `.finally`
-  // clears the ref so the next post-TTL cycle starts fresh.
-  if (_cctvSourceInflight) return _cctvSourceInflight;
-  _cctvSourceInflight = refreshCctvSources().finally(() => { _cctvSourceInflight = null; });
-  return _cctvSourceInflight;
+/** Absolute path of the configured static source file. */
+function sourceFilePath() {
+  const sourceFile = process.env.CCTV_SOURCES_FILE || DEFAULT_CCTV_SOURCE_FILE;
+  return path.isAbsolute(sourceFile) ? sourceFile : path.resolve(__dirname, sourceFile);
 }
 
 /**
- * Assemble and cache the merged CCTV source list from file/env + live packs.
- * Always resolves (loaders self-catch to []); on a fully-empty refresh with a
- * good prior catalog it serves stale rather than blanking the CCTV layer.
+ * Shared catalog store: memory + stale-while-revalidate + the 0600 disk copy
+ * under `.gev-cache/` (cctvCatalogStore.mjs). Paths are read per call so a
+ * later `process.chdir` into the app root is honored.
+ */
+const _catalogStore = createCctvCatalogStore({
+  build: buildCctvSources,
+  fingerprint: () => catalogFingerprint({
+    files: [sourceFilePath(), resolveLocalPackPath('indonesia')],
+  }),
+  cacheFile: () => catalogCachePath(),
+  ttlMs: CCTV_SOURCE_CACHE_MS,
+});
+
+/**
+ * The merged CCTV source list (Austin/Caltrans/TfL open data, file, env,
+ * local pack), deduplicated and capped. Served from memory or the disk copy
+ * whenever one exists for the current configuration; only a cold start with
+ * no valid copy, or a configuration change, waits for a rebuild.
  *
  * @returns {Promise<Array<object>>} Deduplicated, capped source list.
  */
-async function refreshCctvSources() {
+export function getCctvSources() {
+  return _catalogStore.getSources();
+}
+
+/**
+ * Assemble the merged CCTV source list from file/env + live packs. Always
+ * resolves (loaders self-catch to []); the store keeps a good prior catalog
+ * when this comes back empty.
+ *
+ * @returns {Promise<Array<object>>} Deduplicated, capped source list.
+ */
+async function buildCctvSources() {
   const fromFile = loadSourcesFromFile();
   const fromEnv = loadSourcesFromEnv();
   // UNOFFICIAL — internal demo only; always loaded independent of the
@@ -186,16 +188,5 @@ async function refreshCctvSources() {
   if (mergedSources.length > maxCount) {
     console.warn(`[CCTV] source catalog ${mergedSources.length} exceeds cap ${maxCount}; keeping the first ${maxCount} (raise CCTV_MAX_SOURCES or lower a per-pack cap to change which).`);
   }
-  const capped = mergedSources.length > maxCount ? mergedSources.slice(0, maxCount) : mergedSources;
-  if (capped.length > 0 || _cctvSourceCache.length === 0) {
-    _cctvSourceCache = capped;
-  } else {
-    // Every source came back empty (all live packs timed out / upstream outage)
-    // but a good catalog is already cached — serve it stale rather than blanking
-    // every CCTV route. Advancing the timestamp waits one TTL before retrying,
-    // which (with single-flight) bounds load on a persistently-down upstream.
-    console.warn(`[CCTV] source refresh returned empty; serving ${_cctvSourceCache.length} stale cameras`);
-  }
-  _cctvSourceCacheAt = Date.now();
-  return _cctvSourceCache;
+  return mergedSources.length > maxCount ? mergedSources.slice(0, maxCount) : mergedSources;
 }
