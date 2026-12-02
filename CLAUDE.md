@@ -36,7 +36,7 @@ bun run build          # production build — must stay green before any PR
 bun run build:binary   # single-file binaries in dist-bin/<bun-target>/eagleeye (macOS Intel, Linux x64, macOS ARM)
 bun run smoke:binary   # run the built binary against a throwaway root (--docker for linux-x64, --online for upstream routes)
 bun run test           # full unit suite (see below)
-bun run test:track     # headless real-app tracking-invariant regression harness (needs dev server running, same .env)
+bun run test:track     # headless real-app tracking-invariant regression harness (needs dev server running, same .env; targets BETTER_AUTH_URL/PORT from .env + /app, or pass --url)
 bun run qa:contrast     # token contrast gate of the React UI (light + dark)
 bun run qa:ui -- --only <page-id> --port <own port>  # axe + 390 px reflow + console + keyboard probes + isolation; full matrix ~10 min
 bun run auth:migrate   # create/upgrade the login tables in AUTH_DATABASE_FILE (server also does it at start)

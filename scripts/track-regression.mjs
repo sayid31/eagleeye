@@ -215,7 +215,7 @@ async function main() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   } catch (e) {
     console.error(`\x1b[31mDev server not reachable at ${APP_URL} (${e.message}).\x1b[0m`);
-    console.error(`Start it first:  ./scripts/dev-fresh.sh   (or:  bun run dev)`);
+    console.error(`Start it first:  ./scripts/dev-fresh.sh   (or:  bun run dev) so it serves ${APP_URL}, or pass --url.`);
     process.exit(2);
   }
 

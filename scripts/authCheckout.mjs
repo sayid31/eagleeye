@@ -25,7 +25,11 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 // scripts/track-regression.mjs (4k lines, deliberately untouched) reads
 // `--url` from process.argv in its own body, which runs after this module is
 // evaluated: point it at the map route here, before it looks.
-if (path.basename(process.argv[1] ?? '') === 'track-regression.mjs') process.argv = applyHarnessAppPath(process.argv);
+if (path.basename(process.argv[1] ?? '') === 'track-regression.mjs') {
+  // The default URL comes from the same env the dev server reads (BETTER_AUTH_URL / PORT).
+  loadCheckoutEnv({ target: process.env, loadEnv, mode: 'development', dir: REPO_ROOT });
+  process.argv = applyHarnessAppPath(process.argv, process.env);
+}
 
 /**
  * @param {{port?: number, mode?: string}} [options] `port` = the dev server's port (default BETTER_AUTH_URL).
