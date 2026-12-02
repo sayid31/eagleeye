@@ -13,6 +13,7 @@ const DENIED = [
   '.gev-cache/x.jsonl',
   '.gev-cache/server-log.json',
   '.gev-cache/voice-settings.json',
+  '.gev-cache/cctv-catalog.json', // holds CCTV stream URLs (cctvCatalogDiskCache.mjs)
   '.gev-data/auth.db',
   '.gev-logs/realtime-conversations.jsonl',
   '.claude/settings.local.json',
