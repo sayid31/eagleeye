@@ -380,12 +380,15 @@ export function applyFrustumGeometry(record, groundAltM) {
  * @param {Object} [options={}]
  * @param {boolean} [options.sampleGround=true] - When false, skip shared
  *   mesh-floor refinement and use the cached/prior ground instead.
+ * @param {boolean} [options.warmFloor=true] - When false, skip this camera's
+ *   own floor warm-up: the geometry drain already warmed it in a batch
+ *   (cctvFloorWarm.js), so a per-camera request would only duplicate it.
  */
 export function updateRecordGeometry(record, options = {}) {
   const sampleGround = options.sampleGround !== false;
   const regime = currentSurfaceRegime();
   const point = { lat: record.camera.lat, lon: record.camera.lon };
-  warmGroundFloor([point]);
+  if (options.warmFloor !== false) warmGroundFloor([point]);
 
   if (regime === 'terrain-globe') {
     const cachedFloor = cachedGroundFloor(point.lat, point.lon);
