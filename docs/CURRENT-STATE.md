@@ -698,7 +698,19 @@ silently demoting every later lookup for the session.
   or 2 per 250 ms while tracking/cockpit owns the view (re-evaluated each batch), with coalesced progress
   notifications (roughly 300 ms or ten batches; natural completion and disable each publish their
   terminal state through their own completion paths) and a LOADING FRAMES
-  chip and the preview-first auto-expanding panel are unchanged. Coverage polylines are created
+  chip and the preview-first auto-expanding panel are unchanged. **Ready = the cameras in view are
+  placed** (`cctvPlacementPriority.js`, `cctvPlacementDrain.js`): placement order is the active
+  camera, then cameras inside the view rectangle or within 5 km of the camera (nearest first), then
+  everything else by distance. The chip and `getStats().loading` cover only that ready set (at most
+  120 cameras plus the active one; a world view or no usable view uses the nearest 48), so they clear
+  in seconds while the rest of the catalog keeps placing in the background at the same per-frame
+  budget and without progress notifications. A settled camera move (`moveEnd`, at most every 500 ms)
+  re-plans the queue and, while still loading, the ready set; cameras already placed count as placed.
+  Counts, the picker, search and the detection overlay always see every camera; only 3D geometry
+  placement is staged. Floor heights for the geometry are warmed **in batches** (`cctvFloorWarm.js`):
+  when any of the next 40 queued cameras is cold, the next 200 queued cameras are resolved in one
+  `/api/terrain/heights` request (~16 per full drain instead of ~1,500); a camera whose batch failed
+  warms its own floor as before. Coverage polylines are created
   lazily instead of inserting five entities for every catalog camera during initialization: default
   COVERAGE ON enable creates the active/visible 14-camera cohort, and activation always creates the
   selected frustum even with COVERAGE OFF. The ground clamp lifts the cap *center* only so the
@@ -1064,6 +1076,25 @@ silently demoting every later lookup for the session.
 - `src/data/detectionDraw.js` performs the batched, DPI-crisp canvas drawing for tier-colored labels, corner brackets, callouts, and distance-scaled tracked boxes. Unit tests cover label measurement and draw geometry.
 - `src/data/trackedReadout.js` publishes a protected shared-host callout above tracked aircraft and satellites or selected mapped installations. It reads only each layer's cached display position—never a fresh entity position evaluation—preventing readout jitter against the rendered target. AIS selection remains in the vessel source's protected card path.
 - **Detection labels/brackets are masked wherever their on-screen RECTANGLE overlaps the active CCTV monitor plane's projected screen rectangle, regardless of 3D depth.** The overlay's own horizon culling (`EllipsoidalOccluder.isPointVisible`) has no awareness of 3D scene geometry, so without this check an object's bracket/label would always composite above whatever 3D geometry sits in front of it in the scene. Each frame, `_collectOcclusionPlanes()` reads `cctvLayer.getOcclusionPlanes()` (via the `DataLayerManager` facade's `callLayerMethod`) — at most one entry, the active camera's plane, only while it's actually showing (§2c one-plane-at-a-time invariant). That plane's four corners are projected into 2D screen space once per frame through the same view-projection matrix used for every object's own screen position (`computeOcclusionPlaneScreenQuads`, `src/data/detectionPlaneOcclusion.js`). Masking is a **rectangle-vs-rectangle** overlap test (`isRectMaskedByPlanesOnScreen`, Separating Axis Theorem — an off-angle plane's screen quad is not axis-aligned), applied at two levels, both required: the bracket's own drawn rectangle (`detection.js`'s per-object loop, `bracketRect = {sx∓halfW, sy∓halfH}`), and every candidate corner placement's label-card rectangle inside `buildLabelPlacements()` (`src/data/detectionLabelGeometry.js`). The card check is the one that matters in practice — a card sits `halfW`/`halfH` + an 8-12px gap + the card's own width/height away from its anchor (routinely 40-100+ px), so an anchor-point-only test (the original approach, superseded) let a card still land on the plane even when the object's own anchor was correctly outside it. A label whose every candidate corner is blocked by the plane is dropped for that frame entirely, rather than forced onto a corner that still overlaps it. Masking is deliberately **not** a 3D depth test: CCTV planes sit at the real-world coordinates of the road/intersection they monitor, so nearby vehicle dots are often at similar-or-nearer camera depth than the plane itself, and a depth-only test (an earlier, since-superseded approach) left them visually overlapping the plane on screen despite passing the depth check. Screen-space masking is re-evaluated every frame, so an object un-masks the instant its projected rectangle clears the plane's. Scoped to this one check; every other layer's "see contacts through terrain" behavior (`disableDepthTestDistance: Number.POSITIVE_INFINITY`) elsewhere in the codebase is unaffected.
+
+### CCTV — source catalog cache and live open-data feeds
+
+- **Disk copy, stale-while-revalidate** (`cctvCatalogStore.mjs`, `cctvCatalogDiskCache.mjs`). The
+  built catalog is written to `.gev-cache/cctv-catalog.json` (mode 0600, atomic temp + rename;
+  never when empty). A cold server start serves that copy at once and rebuilds in the background;
+  past the 15-minute TTL the stale catalog is served while one shared background rebuild runs. Only a
+  start with no valid copy, or a configuration change, makes a request wait for the build. The copy
+  carries a fingerprint (sha256 of every `CCTV_*` setting — never stored raw — plus the size and
+  mtime of the source file and the local pack): editing the pack or a setting invalidates both the
+  disk and the memory copy. A rebuild that comes back empty keeps a good catalog. The file holds
+  stream URLs: `.gev-cache/**` is in the dev server's `fs.deny`, outside the asset allowlist, and the
+  binary's static server reads only `dist/`. Log lines carry counts and the path, never a row or URL.
+- **Feeds never block** (`cctvOpenDataFetch.mjs`). Austin, every Caltrans district and TfL fetch
+  with a 3 s time-to-headers timeout (the list body keeps the 15 s bound), and per-host failure
+  memory reusing the Overpass breaker with its own state: a network-level failure (timeout,
+  refused, DNS/TLS) parks the host for 1, then 5, then 15 minutes, and the next build skips it
+  without a request; concurrent district failures climb the ladder once; an HTTP error status does
+  not park the host. Messages name the feed ("Caltrans D4"), never the URL.
 
 ### CCTV — Indonesia unofficial live HLS pack (internal demo only)
 

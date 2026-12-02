@@ -7,6 +7,13 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **CCTV shows up in seconds instead of minutes.** Turning on CCTV now clears the loading chip as soon as the cameras in view are
+  placed (a few seconds), instead of waiting until all ~3,100 cameras worldwide were placed (about 100 seconds). The rest keep
+  loading in the background, nearest first, and whatever you fly to next is placed first. Camera floor heights are looked up in a
+  handful of batched requests instead of ~1,500 single ones. After a restart the camera list is served at once from a local copy
+  (`.gev-cache/cctv-catalog.json`, owner-only) while it refreshes in the background, and a slow or unreachable camera feed
+  (Caltrans, Austin, TfL) no longer holds up the list: it gets 3 seconds and is skipped for a while after it fails.
+
 - **Voice navigation goes where you asked.** Asking the voice assistant for a place that is not a preset city (for example Singaraja
   or Buleleng in Bali) no longer flies to the nearest preset (Denpasar); the camera goes to the place you named. A preset city you ask
   for by name frames the whole city again instead of a 1 km close-up: a camera distance is used only when you say a height or distance.

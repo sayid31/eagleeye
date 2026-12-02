@@ -45,6 +45,35 @@ hold) and becomes a `background` row that is never counted as missing.
 machine, n=5 medians, before → after): cold splash 2,525.7 → 1,978.9 ms;
 reload-with-hash splash 4,407.7 → 3,053.0 ms.
 
+## 2026-12-02 — CCTV: ready when the cameras in view are placed; batched floors; a catalog that never waits on a feed
+
+Measured on a private dev server, headless SwiftShader, Denpasar view (3,106 cameras, 94 in the ready set):
+
+| | before | after |
+|---|---|---|
+| CCTV toggle → chip cleared, first toggle | > 180 s (1,996/3,106 placed at 180 s) | 14.6 s (incl. 6.2 s catalog fetch + init) |
+| CCTV toggle → chip cleared, second toggle | 129.8 s | 8.6 s |
+| `/api/terrain/heights` requests, first toggle | 97 in the first 180 s (drain unfinished) | 17 at ready, 32 for the whole drain |
+| catalog cold build | 10.7–11.0 s | 3.5 s (no disk copy) |
+| catalog cold start with the disk copy | n/a | 0.22 s |
+| catalog warm | 0.07–0.19 s | 0.07–0.08 s |
+
+- **In-view readiness.** Readiness meant "every camera worldwide placed", at 4 per 120 ms. Now it is the active camera plus the
+  cameras in the view rectangle or within 5 km of the camera, capped at 120 (~3.6 s of placement), or the 48 nearest for a world
+  view. The per-frame budget is unchanged: it was set for weak GPUs (`qa-cctv-v2` drain-budget regression) and frame time was not
+  re-measured here, so growing it is left for a measured change. Re-planning on `moveEnd` is throttled to 500 ms; a sort of ~3,100
+  records costs a few ms. Background placement publishes no progress, because each notify republishes every camera.
+- **Batch size 200.** It equals the terrain client's `CHUNK_SIZE` (URL-length safe), so one batch is one request; the route itself
+  accepts 2,000 and was not changed. The 40-camera lookahead (~1.2 s of placement) lets floors land before their cameras are placed.
+- **Feed timeout 3 s, breaker 1/5/15 min.** Caltrans failed after ~10.5 s on every build: undici's 10 s connect timeout against an
+  unreachable host. 3 s to headers is plenty for a healthy list endpoint; the multi-MB body keeps 15 s. The breaker reuses
+  `overpassBreaker.mjs` with its own state Map, keyed by host. Unlike Overpass, an HTTP status does not park a host: the host
+  answered, and the four Caltrans districts share one host.
+- **Disk copy.** `.gev-cache/cctv-catalog.json`, 0600, written atomically. Stale-while-revalidate on cold start and past the TTL,
+  so no request waits for the feeds while any valid copy exists. The fingerprint hashes the `CCTV_*` settings (`CCTV_SOURCES_JSON`
+  can hold URLs, so values are never stored) and the size+mtime of the source file and local pack. Current behavior:
+  `docs/CURRENT-STATE.md` → "CCTV — source catalog cache and live open-data feeds" and the CCTV v2 bullet.
+
 ## 2026-12-01 — Voice destinations: a preset ID must agree with the request; rangeM needs an explicit flag (owner report)
 
 Field report: "take me to Buleleng / Singaraja" flew to Denpasar. The Action Log showed every call carrying all seven arguments: the right query and coordinates, plus `locationId: "denpasar"` and `rangeM: 1000` with `viewMode: "overview"`. Root cause: the handler read `locationId` before the query and coordinates, the schema's closed enum had no "none", and the prompt said "Prefer known city IDs". The tools are sent without `strict`; the Responses API then normalizes a compatible schema to strict mode (every property required), which matches the always-seven-arguments log. Current behavior: `docs/CURRENT-STATE.md` → "Voice destinations".
