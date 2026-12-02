@@ -80,7 +80,8 @@ import { refreshAmbientCards, setCctvCardPresentationOptions, startCardFrameLoop
 import { normalizeCalibration } from './cctvCalibrationStore.js';
 import { DEFAULT_UPDATE_INTERVAL_MS } from './cctvConstants.js';
 import { activeCctvOcclusionPlanes, getActiveRecord, hideCctvVisuals, nearestCameraIdToViewer, refreshCoverageStyles } from './cctvCoverage.js';
-import { enqueueGeometryRefresh, startGeometryLoadQueue, stopGeometryLoadQueue } from './cctvGeometryQueue.js';
+import { enqueueGeometryRefresh, stopGeometryLoadQueue } from './cctvGeometryQueue.js';
+import { startGeometryLoadQueue } from './cctvPlacementDrain.js';
 import { isGroundResolved, projectionTilesReady } from './cctvGround.js';
 import { destroyCctvLayer, initCctvLayer, setCctvLayerParams } from './cctvLayerLifecycle.js';
 import { refreshProjectionImage } from './cctvProjectionFrames.js';

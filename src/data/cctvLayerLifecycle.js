@@ -15,6 +15,7 @@ import { CAMERA_ICON, DEFAULT_CAMERA_CALIBRATION, GROUND_PRIOR_INIT_WAIT_MS, IDL
 import { destroyCoverageEntities, getActiveRecord, refreshCoverageStyles } from './cctvCoverage.js';
 import { ensureCameraPose } from './cctvGeometry.js';
 import { stopGeometryLoadQueue } from './cctvGeometryQueue.js';
+import { reprioritizeGeometryQueue } from './cctvPlacementDrain.js';
 import { applyLateGroundPriors, currentSurfaceRegime, handleMapStackChanged, refreshHorizonCulling, resolveCommittedGroundAnchor, resolveGroundPriors } from './cctvGround.js';
 import { pickDefaultCameraId } from './cctvDefaultCamera.js';
 import { clamp } from './cctvMath.js';
@@ -188,6 +189,8 @@ export async function initCctvLayer(viewer) {
         S._cameraMoving = false;
         refreshHorizonCulling();
         refreshAmbientCards();
+        // Cameras the operator just moved to place next (throttled re-plan).
+        reprioritizeGeometryQueue();
       };
       S._viewer.camera.moveEnd.addEventListener(S._horizonCullListener);
     }

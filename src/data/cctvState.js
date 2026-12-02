@@ -58,6 +58,15 @@ export const S = {
   _geoLoadTotal: 0,
   _geoLoadDone: 0,
   _geoProgressNotifier: null,
+  // In-view readiness for the enable-time drain (cctvPlacementPriority.js):
+  // the tracker of the ready set, records placed this drain, whether the
+  // drain is the enable-time one, and the moveEnd re-plan throttle stamp.
+  _geoReadiness: null,
+  _geoPlaced: new Set(),
+  _geoInitialDrain: false,
+  _geoLastReprioritizeAt: 0,
+  // Per-record floor-height batch state for this drain (cctvFloorWarm.js).
+  _geoFloorWarm: new Map(),
   // One-shot completion latch for shared floor resolution: the enable-time queue
   // can drain while DEM cells or 3D tiles are still loading. The first update()
   // tick that sees projectionTilesReady() re-enqueues unresolved records ONCE;

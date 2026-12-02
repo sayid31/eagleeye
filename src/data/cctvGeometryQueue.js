@@ -1,13 +1,18 @@
 // Batched geometry load queue and progress notifier.
+//
+// The drain is started and re-planned around the view by cctvPlacementDrain.js
+// (in-view readiness); floor heights are warmed in batches ahead of the
+// placement head by cctvFloorWarm.js.
 
-import * as Cesium from 'cesium';
 import { refreshAmbientCards } from './cctvAmbientCards.js';
 import { GEO_LOAD_BATCH_DELAY_MS, GEO_LOAD_BATCH_SIZE, GEO_PROGRESS_NOTIFY_BATCH_LIMIT, GEO_PROGRESS_NOTIFY_INTERVAL_MS, GEO_TRACKING_BATCH_DELAY_MS, GEO_TRACKING_BATCH_SIZE } from './cctvConstants.js';
 import { getActiveRecord, refreshCoverageStyles } from './cctvCoverage.js';
+import { nextFloorWarmBatch, visitWarmsOwnFloor, warmFloorBatch } from './cctvFloorWarm.js';
 import { updateRecordGeometry } from './cctvGeometry.js';
-import { haversineKm } from './cctvMath.js';
+import { publishPlacementReady } from './cctvPlacementDrain.js';
 import { notifyListeners } from './cctvPublicState.js';
 import { S } from './cctvState.js';
+import { cachedGroundFloor, resolveGroundFloorCells } from './groundFloor.js';
 
 /**
  * Stops the staggered geometry-load queue and optionally clears progress
@@ -21,11 +26,28 @@ export function stopGeometryLoadQueue(clearProgress = true) {
   }
   S._geoQueue = [];
   S._geoProgressNotifier = null;
+  // A fresh Map, not clear(): an in-flight floor batch writes its outcome
+  // into the Map it started with, which no later drain reads.
+  S._geoFloorWarm = new Map();
   if (clearProgress) {
     S._geoLoading = false;
     S._geoLoadTotal = 0;
     S._geoLoadDone = 0;
+    S._geoReadiness = null;
+    S._geoPlaced = new Set();
+    S._geoInitialDrain = false;
   }
+}
+
+/** Starts the next floor-height batch when the placement head is cold. */
+function kickFloorWarm() {
+  const batch = nextFloorWarmBatch(S._geoQueue, S._geoFloorWarm);
+  if (!batch.length) return;
+  void warmFloorBatch(batch, {
+    warmState: S._geoFloorWarm,
+    resolve: resolveGroundFloorCells,
+    isWarm: (lat, lon) => cachedGroundFloor(lat, lon) != null,
+  });
 }
 
 /**
@@ -180,6 +202,7 @@ export function processGeometryBatch() {
   // Active-camera-first is re-established every batch because the operator
   // can select a new camera while a long catalog drain is in flight.
   prioritizeActiveCctvGeometryRecord(S._geoQueue, getActiveRecord());
+  kickFloorWarm();
   const batchResult = processCctvGeometryDrainBatch({
     queue: S._geoQueue,
     readOwnership: () => ({
@@ -189,18 +212,30 @@ export function processGeometryBatch() {
     }),
     visit: (record) => {
       try {
-        updateRecordGeometry(record);
+        // A record covered by a floor batch (in flight or done) skips its
+        // own request; one whose batch failed warms itself as before.
+        updateRecordGeometry(record, { warmFloor: visitWarmsOwnFloor(S._geoFloorWarm.get(record)) });
       } catch (err) {
         console.warn('[Data:CCTV] geometry refresh error:', err?.message || err);
       }
-      if (S._geoLoading && S._geoLoadDone < S._geoLoadTotal) {
-        S._geoLoadDone += 1;
+      S._geoPlaced.add(record);
+      if (S._geoReadiness) {
+        const becameReady = S._geoReadiness.markPlaced(record);
+        if (S._geoLoading) S._geoLoadDone = S._geoReadiness.placedCount();
+        if (becameReady) publishPlacementReady();
       }
     },
-    progress: () => S._geoProgressNotifier?.progress(),
+    // Progress only matters while the pill shows: a background drain of the
+    // rest of the catalog republishing every camera each second is the cost
+    // the 2026-11-07 profile removed.
+    progress: () => {
+      if (S._geoLoading || !S._geoInitialDrain) S._geoProgressNotifier?.progress();
+    },
     complete: () => {
-      const wasInitialLoad = S._geoLoading;
+      const wasInitialLoad = S._geoInitialDrain || S._geoLoading;
+      S._geoInitialDrain = false;
       S._geoLoading = false;
+      S._geoReadiness = null;
       if (wasInitialLoad) {
         S._geoLoadDone = S._geoLoadTotal;
         if (S._enabled) {
@@ -241,36 +276,4 @@ export function enqueueGeometryRefresh(records) {
     S._geoProgressNotifier = createGeometryProgressNotifier(notifyListeners);
     S._geoQueueTimer = setTimeout(processGeometryBatch, 0);
   }
-}
-
-/**
- * Starts the initial staggered load: orders all records active-camera-first,
- * then by distance from the current viewer position (nearest first, so
- * cameras likely in view refine before off-screen ones), and exposes
- * loaded/total progress through uiState()/getStats() while running.
- */
-export function startGeometryLoadQueue() {
-  stopGeometryLoadQueue();
-  // Fresh drain → fresh one-shot completion pass: re-arm the tiles-ready
-  // latch so update() can complete any records this drain leaves unresolved.
-  S._tilesReadyReenqueued = false;
-  if (!S._records.length) return;
-  const active = getActiveRecord();
-  const carto = S._viewer?.camera?.positionCartographic;
-  const refLat = carto ? Cesium.Math.toDegrees(carto.latitude) : (active?.camera.lat ?? 0);
-  const refLon = carto ? Cesium.Math.toDegrees(carto.longitude) : (active?.camera.lon ?? 0);
-  const pending = S._records
-    .filter((record) => record !== active)
-    .map((record) => ({
-      record,
-      distKm: haversineKm(refLat, refLon, record.camera.lat, record.camera.lon),
-    }))
-    .sort((a, b) => a.distKm - b.distKm)
-    .map((entry) => entry.record);
-  S._geoQueue = active ? [active, ...pending] : pending;
-  S._geoLoadTotal = S._geoQueue.length;
-  S._geoLoadDone = 0;
-  S._geoLoading = true;
-  S._geoProgressNotifier = createGeometryProgressNotifier(notifyListeners);
-  S._geoQueueTimer = setTimeout(processGeometryBatch, 0);
 }
