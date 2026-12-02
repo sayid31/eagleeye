@@ -5,6 +5,7 @@ import {
   GOOGLE_TILES_RESOURCE_PROXY,
   GOOGLE_TILES_ROOT_URL,
   PHOTOREAL_MAXIMUM_SCREEN_SPACE_ERROR,
+  applyIonAccessToken,
   googleTilesProxyUrl,
   loadPhotorealisticTileset,
   selectMapStartupRoute,
@@ -161,4 +162,12 @@ test('real Cesium Resource: every derived child URL (absolute-path or relative) 
   const relative = childTileset.getDerivedResource({ url: 'sibling.glb' });
   assert.equal(relative.url, '/api/google/3dtiles/datasets/CgA/files/sibling.glb?session=CIq1');
   assert.equal(relative.url.includes('key='), false);
+});
+
+test('applyIonAccessToken installs a configured token and leaves the default alone without one', () => {
+  const Cesium = { Ion: { defaultAccessToken: 'cesium-default' } };
+  assert.equal(applyIonAccessToken(Cesium, ''), '');
+  assert.equal(Cesium.Ion.defaultAccessToken, 'cesium-default');
+  assert.equal(applyIonAccessToken(Cesium, '  ion-test-token  '), 'ion-test-token'); // test-only
+  assert.equal(Cesium.Ion.defaultAccessToken, 'ion-test-token');
 });

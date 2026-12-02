@@ -28,6 +28,24 @@ test('the splash composes on the view-ready promise, not the full aggregate', ()
   assert.match(startup, /viewReadyPromise: styleManager\.initialViewReadyPromise/);
 });
 
+test('boot never awaits the photorealistic tileset (DECISIONS 2026-12-02)', () => {
+  assert.doesNotMatch(main, /await\s+loadPhotorealisticTileset/);
+  assert.doesNotMatch(main, /await\s+startPhotorealBackgroundLoad/);
+  assert.doesNotMatch(main, /await\s+photorealReady/);
+  const startup = main.slice(main.indexOf('composeSplashReadiness({'), main.indexOf('// Expose for debugging'));
+  assert.doesNotMatch(startup, /photoreal/i, 'the splash gate takes no photoreal input');
+});
+
+test('the photoreal load starts after the map-stack controller exists and before the boot stack', () => {
+  const controller = main.indexOf('new MapStackController(');
+  const start = main.indexOf('startPhotorealBackgroundLoad({');
+  const bootStack = main.indexOf('await mapStackController.activateBootStack()');
+  const ionToken = main.indexOf('applyIonAccessToken(Cesium, cesiumToken)');
+  assert.ok(ionToken > 0 && ionToken < bootStack, 'the ion token is in place before Bing is requested');
+  assert.ok(controller > 0 && controller < start, 'the late tileset needs a controller to land in');
+  assert.ok(start < bootStack, 'the tileset streams while the base globe activates');
+});
+
 test('the basemap is never restored from the share link or hash', () => {
   const onRestore = ui.slice(ui.indexOf('onRestore: async (state)'), ui.indexOf('isNavigationCurrent:'));
   assert.doesNotMatch(onRestore, /_setMapStack\(/);

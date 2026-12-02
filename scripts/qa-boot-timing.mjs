@@ -29,6 +29,11 @@
  * Usage:
  *   node scripts/qa-boot-timing.mjs [--url http://localhost:4173] [--runs 5]
  *                                   [--json] [--allow-dev]
+ *
+ * `/app` requires a signed-in account (also on localhost), so every run signs
+ * in as the test:track harness account (scripts/authCheckout.mjs — same .env
+ * and auth database as the server). Point `--url` at `/app`: the landing page
+ * at `/` has no splash to wait for.
  */
 
 import fs from 'node:fs';
@@ -36,6 +41,7 @@ import process from 'node:process';
 import puppeteer from 'puppeteer';
 
 import { shapeBootReport, summarizeBootRuns } from '../src/bootTimingReport.js';
+import { mintHarnessSession } from './authCheckout.mjs';
 
 const argv = process.argv.slice(2);
 const getFlag = (name) => argv.includes(name);
@@ -96,12 +102,20 @@ async function detectDevServer(page) {
   return html.includes('/@vite/client');
 }
 
+/** Sign `page` in as the harness account before it navigates. */
+function setSessionCookie(page, session) {
+  return page.setCookie({
+    name: session.cookieName, value: session.cookieValue, url: APP_URL, httpOnly: true, sameSite: 'Lax',
+  });
+}
+
 /** One measured boot. Returns the shaped report plus the browser-only facts. */
-async function captureBoot(browser, { url, requireShareRestore = false }) {
+async function captureBoot(browser, { url, session, requireShareRestore = false }) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const consoleErrors = [];
   try {
+    await setSessionCookie(page, session);
     await page.setViewport({ width: 1280, height: 800 });
     await page.setCacheEnabled(false);
 
@@ -265,6 +279,16 @@ async function main() {
   console.log(`  App URL : ${APP_URL}`);
   console.log(`  Runs    : ${RUNS} per section\n`);
 
+  let session;
+  try {
+    session = await mintHarnessSession({ port: Number(new URL(APP_URL).port) || undefined });
+  } catch (error) {
+    console.error(`Cannot sign the harness in (${error.message}). Configure the login in .env `
+      + 'for this checkout and start the server with the same env.');
+    process.exitCode = 2;
+    return;
+  }
+
   const browser = await puppeteer.launch({
     headless: !HEADFUL,
     executablePath: executablePath || undefined,
@@ -274,6 +298,7 @@ async function main() {
   let source = 'built app (bun run preview)';
   try {
     const probePage = await browser.newPage();
+    await setSessionCookie(probePage, session);
     await probePage.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: BOOT_SETTLE_TIMEOUT_MS });
     const isDev = await detectDevServer(probePage);
     await probePage.close();
@@ -296,7 +321,7 @@ async function main() {
     const coldFacts = [];
     let capturedShareUrl = null;
     for (let run = 0; run < RUNS; run += 1) {
-      const capture = await captureBoot(browser, { url: APP_URL });
+      const capture = await captureBoot(browser, { url: APP_URL, session });
       // Never publish a number from a broken boot.
       if (capture.consoleErrors.length) {
         record(`cold run ${run + 1}: clean console`, false, capture.consoleErrors[0]);
@@ -320,6 +345,7 @@ async function main() {
       for (let run = 0; run < RUNS; run += 1) {
         const capture = await captureBoot(browser, {
           url: capturedShareUrl,
+          session,
           requireShareRestore: true,
         });
         if (capture.consoleErrors.length) {
@@ -396,6 +422,9 @@ async function main() {
     }
   } finally {
     await browser.close();
+    await session.revoke().catch((error) => {
+      console.warn(`  (harness session not revoked: ${error.message}; the next run deletes it)`);
+    });
     const failed = results.filter((entry) => entry.ok === false);
     const passed = results.filter((entry) => entry.ok === true);
     const skipped = results.filter((entry) => entry.ok === null);

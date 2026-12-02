@@ -130,6 +130,20 @@ test('with requireShareRestore the same absence becomes a reported gap', () => {
   ]);
 });
 
+test('the background photoreal phase is never missing, even on a share restore', () => {
+  const spec = BOOT_PHASES.find((entry) => entry.phase === 'photoreal');
+  assert.equal(spec.background, true, 'photoreal loads off the splash path (DECISIONS 2026-12-02)');
+  assert.equal(Boolean(spec.deliberate), false, 'no longer a hold, so no deliberate label');
+  const entries = completeEntries().filter((entry) => entry.name !== 'boot:phase:photoreal');
+  assert.deepEqual(shapeBootReport(entries).missing, []);
+  assert.ok(!shapeBootReport(entries, { requireShareRestore: true }).missing.includes('boot:phase:photoreal'));
+});
+
+test('a captured background photoreal phase is still reported as a row', () => {
+  const report = shapeBootReport(completeEntries());
+  assert.equal(report.phases.find((row) => row.phase === 'photoreal')?.ms, 10);
+});
+
 test('layer rows span first to last phase stamp and sort slowest first', () => {
   const report = shapeBootReport([
     mark(bootLayerMarkName('cctv', 1, 'queued'), 100),
