@@ -77,7 +77,8 @@ test('a keyed layer shows the queue note while fetching, and the outage copy sti
 test('the global banner names the loading layer only; the OSM queue note stays on the traffic chip', () => {
   // Both chips used to print the same queue sentence, one above the other.
   const loading = { id: 'traffic', name: 'Traffic', enabled: true, stats: { loading: true, loadingLabel: osmWaitLabel(0, 9000) } };
-  assert.ok(!('waitNote' in normalizeLayerLoading(loading)));
+  // The record stays free of the chip's SIMULATION copy; only the raw queue note (stats.waitLabel) rides along for the overlay.
+  assert.equal(normalizeLayerLoading(loading).waitNote, '');
   const state = { ...createLoadingFeedbackState(), visible: true, phase: 'loading', startedAt: 0 };
   assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([loading]), 9000).detail, 'Traffic');
 });
