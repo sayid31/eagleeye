@@ -11,6 +11,8 @@
  * @typedef {{label: string, href?: string}} Crumb
  */
 
+import { SHELL_COPY } from '../../copy/en/shell.js';
+
 /** Whether `pathname` is `path` or below it (`/` matches only itself). */
 export function pathMatches(pathname, path) {
   if (path === '/') return pathname === '/';
@@ -67,6 +69,18 @@ export function breadcrumbTrail(groups, pathname) {
  */
 export function navTitleFor(groups, pathname) {
   return resolveNav(groups, pathname)?.item.label ?? null;
+}
+
+/**
+ * The shell-level "Switch to" group under the page menu: "Open map" for every role, then the other area when the caller
+ * may use it (`areaLink` comes from `areaSwitchFor`). Items carry a full `href` (separate pages, not router paths).
+ * @param {{mapHref?: string, areaLink?: {href: string, label: string} | null}} [options]
+ * @returns {{id: string, title: string, items: Array<{id: string, label: string, href: string, icon: string}>}}
+ */
+export function switchGroup({ mapHref = '/app', areaLink = null } = {}) {
+  const items = [{ id: 'map', label: SHELL_COPY.openMap, href: mapHref, icon: 'map' }];
+  if (areaLink) items.push({ id: 'area', label: areaLink.label, href: areaLink.href, icon: 'area' });
+  return { id: 'switch', title: SHELL_COPY.switchTo, items };
 }
 
 export { initialsFor } from '../../lib/avatarModel.js';

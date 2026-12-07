@@ -1,10 +1,10 @@
 // src/components/app/UserMenu.jsx
 /**
- * Account menu in the sidebar footer: Google photo (initials fallback), email + role, map link, other area, sign out.
+ * Account menu in the sidebar footer: Google photo (initials fallback), email + role, sign out (the map and area links live in the sidebar's "Switch to" group).
  * Sign out asks first (ConfirmDialog), opened once the menu has closed so focus returns to the menu button on dismiss.
  */
 import { useRef, useState } from 'react';
-import { ChevronsUpDown, LogOut, Map as MapIcon, Shield } from 'lucide-react';
+import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -15,10 +15,10 @@ import { SHELL_COPY } from '@/copy/en/shell';
 import { avatarSrc, initialsFor } from '../../lib/avatarModel.js';
 
 /**
- * @param {{user?: {name?: string, email?: string, role?: string, avatarUrl?: string | null}, mapHref?: string, areaLink?: {href: string, label: string} | null,
+ * @param {{user?: {name?: string, email?: string, role?: string, avatarUrl?: string | null},
  *   onSignOut: () => unknown}} props `onSignOut` runs only after the confirmation; it may return a promise.
  */
-export function UserMenu({ user, mapHref = '/app', areaLink = null, onSignOut }) {
+export function UserMenu({ user, onSignOut }) {
   const { isMobile } = useSidebar();
   const role = SHELL_COPY.roles[user?.role] ?? '';
   const photo = avatarSrc(user);
@@ -56,9 +56,6 @@ export function UserMenu({ user, mapHref = '/app', areaLink = null, onSignOut })
               <span className="block truncate text-sm font-medium">{user?.email}</span>
               {role ? <span className="block text-xs text-muted-foreground">{role}</span> : null}
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild><a href={mapHref}><MapIcon aria-hidden="true" />{SHELL_COPY.openMap}</a></DropdownMenuItem>
-            {areaLink ? <DropdownMenuItem asChild><a href={areaLink.href}><Shield aria-hidden="true" />{areaLink.label}</a></DropdownMenuItem> : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => { signOutChosen.current = true; }}><LogOut aria-hidden="true" />{SHELL_COPY.signOut}</DropdownMenuItem>
           </DropdownMenuContent>

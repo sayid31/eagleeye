@@ -10,6 +10,7 @@ export const SHELL_COPY = Object.freeze({
   accountMenu: 'Account menu',
   signedInAs: 'Signed in as',
   openMap: 'Open map',
+  switchTo: 'Switch to',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
   signOutConfirm: Object.freeze({

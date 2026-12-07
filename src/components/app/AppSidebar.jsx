@@ -9,7 +9,7 @@ import {
 import { SHELL_COPY } from '@/copy/en/shell';
 import { UserMenu } from './UserMenu.jsx';
 import { navIcon } from './navIcons.js';
-import { resolveNav } from './navModel.js';
+import { resolveNav, switchGroup } from './navModel.js';
 
 function MenuItem({ item, active }) {
   const { isMobile, setOpenMobile, state } = useSidebar();
@@ -28,6 +28,23 @@ function MenuItem({ item, active }) {
   );
 }
 
+/** A link to another page of the product (plain anchor: the map and the other area are separate bundles, not router routes). */
+function SwitchItem({ item }) {
+  const { isMobile, state } = useSidebar();
+  const tooltip = !isMobile && state === 'collapsed' ? item.label : undefined;
+  const Icon = navIcon(item.icon);
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild tooltip={tooltip}>
+        <a href={item.href}>
+          <Icon aria-hidden="true" />
+          <span>{item.label}</span>
+        </a>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
 /**
  * @param {{brand: {name: string, badge?: string}, area: string, groups: import('./navModel.js').NavGroup[], pathname: string,
  *   user?: object, areaLink?: {href: string, label: string} | null, onSignOut: () => void}} props
@@ -35,6 +52,7 @@ function MenuItem({ item, active }) {
 export function AppSidebar({ brand, area, groups, pathname, user, areaLink, onSignOut }) {
   // One active item: the longest matching path, so `/server-log/audit` does not also light up `/server-log`.
   const activeId = resolveNav(groups, pathname)?.item.id;
+  const switchTo = switchGroup({ areaLink });
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -64,8 +82,17 @@ export function AppSidebar({ brand, area, groups, pathname, user, areaLink, onSi
             </SidebarGroup>
           ))}
         </nav>
+        {/* Its own landmark, labelled by its title: the page menu above stays the only "… navigation" list. */}
+        <nav aria-labelledby="sidebar-switch-title" className="mt-auto">
+          <SidebarGroup>
+            <SidebarGroupLabel id="sidebar-switch-title">{switchTo.title}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{switchTo.items.map((item) => <SwitchItem key={item.id} item={item} />)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
-      <SidebarFooter><UserMenu user={user} areaLink={areaLink} onSignOut={onSignOut} /></SidebarFooter>
+      <SidebarFooter><UserMenu user={user} onSignOut={onSignOut} /></SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
