@@ -66,6 +66,25 @@ hold) and becomes a `background` row that is never counted as missing.
 machine, n=5 medians, before → after): cold splash 2,525.7 → 1,978.9 ms;
 reload-with-hash splash 4,407.7 → 3,053.0 ms.
 
+## 2026-12-07 — CCTV group badges: group by corridor/city, switch at 4,500 m with a 4,200 m return, merge neighbours
+
+- **Why badges.** Seen from 20-150 km, ~3,100 icons are one blue mass and their text labels overlap. A label
+  collision pass cannot fix a count that large; a bounded number of group badges can.
+- **Why corridor and city.** The catalog has no road or region field, but toll cameras are named
+  `Tol <Corridor> KM n+m`, which is how people refer to them; the rest carry `cityId`/`city`. A camera
+  that matches neither falls to a 1 degree "Other" cell, so none is ever ungrouped. Keys are computed
+  once at init, never per frame.
+- **Why 4,500 m, 4,200 m.** 4,500 m is the existing detection "metro" boundary, so labels and badges
+  change at the same height. The 300 m return band stops flicker while the camera hovers at the edge.
+  A badge click lands at most 3,800 m, under the return altitude, so the badge always dissolves.
+- **Why a pixel-merge.** From regional altitude neighbouring groups (e.g. several Jakarta corridors)
+  would overlap again. A greedy largest-first pass on screen-space centres (110 px) folds them into one
+  "+N more" badge; it runs on camera settle only.
+- **Why LabelCollection.** It is a scene primitive like the icon collection, pickable by id, a few dozen
+  items, no DOM or overlay-host plumbing. Trade-off: the hover caption grows in place rather than a tooltip.
+- **Left alone.** The ambient thumbnail cards keep their own selection; the Action Log has no place
+  label for `cctv.group_focus` because the policy allows `label` only for navigation and voice.
+
 ## 2026-12-02 — CCTV: ready when the cameras in view are placed; batched floors; a catalog that never waits on a feed
 
 Measured on a private dev server, headless SwiftShader, Denpasar view (3,106 cameras, 94 in the ready set):

@@ -1085,6 +1085,31 @@ silently demoting every later lookup for the session.
 - `src/data/trackedReadout.js` publishes a protected shared-host callout above tracked aircraft and satellites or selected mapped installations. It reads only each layer's cached display position—never a fresh entity position evaluation—preventing readout jitter against the rendered target. AIS selection remains in the vessel source's protected card path.
 - **Detection labels/brackets are masked wherever their on-screen RECTANGLE overlaps the active CCTV monitor plane's projected screen rectangle, regardless of 3D depth.** The overlay's own horizon culling (`EllipsoidalOccluder.isPointVisible`) has no awareness of 3D scene geometry, so without this check an object's bracket/label would always composite above whatever 3D geometry sits in front of it in the scene. Each frame, `_collectOcclusionPlanes()` reads `cctvLayer.getOcclusionPlanes()` (via the `DataLayerManager` facade's `callLayerMethod`) — at most one entry, the active camera's plane, only while it's actually showing (§2c one-plane-at-a-time invariant). That plane's four corners are projected into 2D screen space once per frame through the same view-projection matrix used for every object's own screen position (`computeOcclusionPlaneScreenQuads`, `src/data/detectionPlaneOcclusion.js`). Masking is a **rectangle-vs-rectangle** overlap test (`isRectMaskedByPlanesOnScreen`, Separating Axis Theorem — an off-angle plane's screen quad is not axis-aligned), applied at two levels, both required: the bracket's own drawn rectangle (`detection.js`'s per-object loop, `bracketRect = {sx∓halfW, sy∓halfH}`), and every candidate corner placement's label-card rectangle inside `buildLabelPlacements()` (`src/data/detectionLabelGeometry.js`). The card check is the one that matters in practice — a card sits `halfW`/`halfH` + an 8-12px gap + the card's own width/height away from its anchor (routinely 40-100+ px), so an anchor-point-only test (the original approach, superseded) let a card still land on the plane even when the object's own anchor was correctly outside it. A label whose every candidate corner is blocked by the plane is dropped for that frame entirely, rather than forced onto a corner that still overlaps it. Masking is deliberately **not** a 3D depth test: CCTV planes sit at the real-world coordinates of the road/intersection they monitor, so nearby vehicle dots are often at similar-or-nearer camera depth than the plane itself, and a depth-only test (an earlier, since-superseded approach) left them visually overlapping the plane on screen despite passing the depth check. Screen-space masking is re-evaluated every frame, so an object un-masks the instant its projected rectangle clears the plane's. Scoped to this one check; every other layer's "see contacts through terrain" behavior (`disableDepthTestDistance: Number.POSITIVE_INFINITY`) elsewhere in the codebase is unaffected.
 
+### CCTV — group badges at altitude
+
+- **Groups** (`cctvGrouping.js`). Every camera belongs to exactly one group, computed once at layer
+  init: toll cameras named `Tol <Corridor> KM n+m …` group by corridor (the text before ` KM`, case and
+  spacing normalised); everything else by `cityId`, then `city`, then a 1 degree "Other" grid cell. The
+  index holds per group the member ids, the first 5 camera names, a centroid and a bounding box, both
+  safe across the antimeridian.
+- **Badges above 4,500 m** (`cctvGroupBadges.js`, `cctvGroupLayer.js`). Above 4,500 m camera altitude
+  (`CCTV_BADGE_ENTER_ALTITUDE_M`, the lower edge of the detection "metro" scale) the layer draws one
+  badge per group, "`<label> · <count>`", and hides the camera icons; the detection overlay then
+  lists only the selected camera. Back to icons only below 4,200 m (`CCTV_BADGE_EXIT_ALTITUDE_M`); in
+  between the mode stays as it was. The selected camera always keeps its icon and callout.
+- **Super-badges.** Badge centres closer than 110 px (`CCTV_BADGE_MIN_SEPARATION_PX`) merge, largest
+  group first, into "`<largest label>` +N more · `<total>`". Groups behind the horizon or off screen
+  draw nothing.
+- **When it runs.** Badges are a `LabelCollection` (pickable, no DOM). The mode, merge and icon hiding
+  are re-evaluated on camera settle (moveEnd), on enable and on selection change, never per frame.
+- **Hover and click.** Hover lists the group label, the full count and the first 5 camera names. A
+  click flies north-up, straight down, to the group's box (union box for a super-badge) at the altitude
+  that fits it, between 600 m and 3,800 m, so the badges dissolve into icons; it is ignored while
+  cockpit or a tracked entity owns the camera. It records the Action Log entry `cctv.group_focus`
+  (`level` corridor/city/merged, `count`).
+- **Unchanged.** The catalog, picker, search, counts and `getStats()` still cover every camera; the
+  ambient thumbnail cards keep their own selection.
+
 ### CCTV — source catalog cache and live open-data feeds
 
 - **Disk copy, stale-while-revalidate** (`cctvCatalogStore.mjs`, `cctvCatalogDiskCache.mjs`). The
