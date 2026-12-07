@@ -35,9 +35,8 @@ test('dense corridor: old behaviour overlaps heavily, placed set has zero overla
   const before = countOverlaps(input);
   const { placed, skippedIds } = run(input, { viewport: { width: 1920, height: 1080 } });
   const after = countOverlaps(placed);
-  console.log(`corridor overlap pairs before=${before} after=${after} placed=${placed.length} skipped=${skippedIds.length}`);
   assert.ok(before > 500, `expected many overlaps without the pass, got ${before}`);
-  assert.equal(after, 0);
+  assert.equal(after, 0, `overlap pairs before=${before} after=${after} placed=${placed.length}`);
   assert.equal(placed.length + skippedIds.length, input.length);
   assert.ok(placed.length > 5);
 });
