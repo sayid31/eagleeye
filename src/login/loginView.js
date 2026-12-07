@@ -9,6 +9,8 @@ import { safeNextPath } from '../auth/nextPath.mjs';
 import { LOGIN_COPY, LOGIN_NOTICES, SIGN_IN_ERRORS, SIGN_IN_GENERIC_ERROR } from '../copy/en/login.js';
 
 export const CHANGE_PASSWORD_PATH = '/account/password';
+const LOGIN_PATH = '/login';
+const DEV_PATH = '/dev';
 /** Share-link state can be long (camera + layers + annotations); anything longer is dropped. */
 export const MAX_NEXT_HASH_LENGTH = 8192;
 // Control characters would never come from the app's own share links.
@@ -75,6 +77,21 @@ export function afterSignInLocation(params, me, hash = '') {
 export function showGoogleButton(params, me) {
   const next = safeNextPath(params.get('next'));
   return Boolean(me?.googleSignIn && next && (next === '/dev' || next.startsWith('/dev/') || next.startsWith('/dev?')));
+}
+
+/**
+ * The switch between the standard and the developer sign-in. It needs Google (the developer mode only adds the
+ * Google button) and is the same for every visitor; the target is a plain link, so `next` and the banner params
+ * of the current URL are not carried over.
+ * @param {URLSearchParams} params
+ * @param {import('../auth/authClientApi.js').MePayload | null} me
+ * @returns {{href: string, label: string} | null} Null when Google sign-in is not configured.
+ */
+export function developerSignInLink(params, me) {
+  if (!me?.googleSignIn) return null;
+  return showGoogleButton(params, me)
+    ? { href: LOGIN_PATH, label: LOGIN_COPY.standardSignIn }
+    : { href: `${LOGIN_PATH}?next=${DEV_PATH}`, label: LOGIN_COPY.developerSignIn };
 }
 
 /**

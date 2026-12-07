@@ -16,7 +16,9 @@ import { fetchMe, signInWithPassword, startGoogleSignIn } from '../auth/authClie
 import { AuthLayout } from './AuthLayout.jsx';
 import { BrandMark } from './BrandMark.jsx';
 import { LoginForm } from './LoginForm.jsx';
-import { afterSignInLocation, loginMessage, loginPageState, showGoogleButton, signInErrorText } from './loginView.js';
+import { afterSignInLocation, developerSignInLink, loginMessage, loginPageState, showGoogleButton, signInErrorText } from './loginView.js';
+
+const LINK_CLASS = 'inline-flex items-center rounded-md text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50';
 
 export function LoginApp() {
   const [params] = useSearchParams();
@@ -72,6 +74,7 @@ export function LoginApp() {
 
   const signIn = state.view === 'sign-in';
   const withGoogle = signIn && showGoogleButton(params, state.me);
+  const switchLink = signIn ? developerSignInLink(params, state.me) : null;
   return (
     <AuthLayout>
       <Card className="w-full max-w-sm gap-6 [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]" aria-busy={state.view === 'loading'}>
@@ -86,10 +89,20 @@ export function LoginApp() {
           {signIn ? <LoginForm message={loginMessage(params) ?? startupError} error={error} busy={busy} onSubmit={submit} onGoogle={withGoogle ? google : null} /> : null}
         </CardContent>
       </Card>
-      <a href="/" className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+      <FooterLinks switchLink={switchLink} />
+    </AuthLayout>
+  );
+}
+
+/** The links under the card: the way home, and the standard/developer sign-in switch when there is one. */
+export function FooterLinks({ switchLink }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+      <a href="/" className={`${LINK_CLASS} gap-1.5`}>
         <ArrowLeft aria-hidden="true" className="size-4" />{LOGIN_COPY.backHome}
       </a>
-    </AuthLayout>
+      {switchLink ? <a href={switchLink.href} className={`${LINK_CLASS} whitespace-nowrap`}>{switchLink.label}</a> : null}
+    </div>
   );
 }
 

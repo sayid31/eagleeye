@@ -31,6 +31,8 @@ export const LOGIN_COPY = Object.freeze({
   forgotTitle: 'Forgot password?',
   forgotAnswer: 'Contact your admin to reset your password.',
   backHome: 'Back to home',
+  developerSignIn: 'Developer sign-in',
+  standardSignIn: 'Standard sign-in',
 });
 
 /** Sign-in refusals by server code. Wrong password and throttled share the generic text on purpose. */
