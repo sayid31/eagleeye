@@ -89,12 +89,17 @@ body.ee-shell .data-toggle-list[data-view='grid'] > .ee-layer-group {
 body.ee-shell .data-toggle-list[data-view='grid'] > .data-toggle-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* The meta row takes the free height (1fr), which pushes the count/switch
+     footer to the bottom of the tile: tiles in one grid row stretch to equal
+     height, so every footer in that row sits on the same line. */
   grid-template-areas:
     'left left'
     'status status'
+    'meta meta'
     'count switch'
     'controls controls';
-  align-content: start;
+  grid-template-rows: auto auto 1fr auto auto;
+  align-content: stretch;
   align-items: center;
   gap: 4px 6px;
   min-width: 0;
@@ -158,6 +163,16 @@ body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-controls {
   margin-top: 2px;
 }
 
-/* The hover-only meta line would resize a tile under the pointer; its text is
-   on the status tooltip in this view. */
-body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-meta { display: none; }
+/* The meta line (source, freshness) is permanent: one line, cut with an
+   ellipsis, full text in its tooltip. It sits at the top of the free-height row
+   so the footer below it stays pinned to the tile bottom. */
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-meta {
+  grid-area: meta;
+  align-self: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
