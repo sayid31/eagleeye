@@ -239,6 +239,9 @@ Historical planning documents may not match runtime behavior.
   and no optional API call happens until a tile is clicked. The right-hand
   DISPLAY rail (`pp-toggles`) starts collapsed on a first run rather than
   expanded — a stored collapse state still wins.
+- The card has a visible close button (X, `data-first-run-close`, `aria-label="Close"`, 40 px target) at its top-right,
+  next to the "ESC to close" hint. It calls the same `dismiss()` as ESC, so both write the session flag, never the durable
+  "Don't show again" suppression, and return focus to where it was.
 - The ENVIRONMENTAL tile (shown as "ENVIRONMENT"; `ENVIRONMENTAL_LABEL_CHOICE` picks the title) is quakes AND fires — live USGS earthquakes plus
   NASA FIRMS active fires (`layerIds: ['earthquakes', 'local-firms']`). The
   launcher optimizes for the fully configured experience and does not trim
@@ -1903,7 +1906,7 @@ SKIPPED as OWNER-RUN.
 ## UI Shell (theme layer)
 
 - `src/theme/theme.css` loads after `style.css` and holds the redesigned look (`tokens.css`, `base.css`,
-  `shell.css`, `inspector.css`, `chrome.css`, `dock.css`, `adaptive.css`, `close.css`). Every shell rule is scoped to `body.ee-shell`, set by `initShell`.
+  `shell.css`, `inspector.css`, `chrome.css`, `dock.css`, `adaptive.css`, `close.css`, `layerGrid.css`). Every shell rule is scoped to `body.ee-shell`, set by `initShell`.
 - All user-visible UI text (visible text, titles, aria-labels, placeholders, toasts, status and error
   messages) is English. Kept in English: brand and abbreviations (CCTV, HUD, NVG, FLIR, CRT, AIS, UTC,
   ADS-B, FOV), units, provider names, layer `name:` fields (voice focus reads them), voice prompts and tool
@@ -1917,6 +1920,14 @@ SKIPPED as OWNER-RUN.
   Memuat, or Data statis for bundled datasets. A layer in a guidance state (`zoom-in`/`empty`/`idle`) appends
   its prompt, e.g. `Data statis · Perbesar untuk memuat konteks instalasi terpetakan`. `.data-name` text is
   unchanged because voice focus reads it.
+- The Data Layers panel header has a List / Grid switch next to the "N active" pill (`src/shell/layerViewMode.js`,
+  mounted by `initShell`; two icon buttons in a labelled group with `aria-pressed`). List is the default. The choice is
+  remembered in `localStorage['gev:layers-view:v1']` (`list` | `grid`; anything else reads as List). Grid is a CSS layout of
+  the same rows (`#data-toggles[data-view='grid']`, `src/theme/layerGrid.css`): 2 columns at the default panel width, 3 when
+  the panel is wide enough (`auto-fill`, 108 px minimum), group headings full width. Each tile shows the icon, name,
+  status dot + word, count and the switch; a name or status too long for the tile is cut with its full text in the tooltip,
+  and the hover-only source line moves to the status tooltip. A tile whose layer has open row controls (chips, legend)
+  spans the full width. Rows, switches and `data-layer-id` are unchanged, so toggling and voice are not affected.
 - `#cesium-credits` is moved to the status bar's right end (`chrome.css`, `!important` to beat the legacy
   bottom-left rules) and is never hidden. The status bar and the dock no longer overlap.
 - The top bar has no background; the search is for locations only (Ctrl K focuses it). The query stays in
