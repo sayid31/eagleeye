@@ -359,18 +359,16 @@ body.ee-shell .data-icon {
 .ee-layer-status[data-state='static'] .shell-dot { background: var(--ee-accent); }
 .ee-layer-status[data-state='off'] .shell-dot { background: var(--ee-off); }
 
-/* Technical meta (source, error text) shows on hover/focus instead of always. */
+/* Technical meta (source, freshness, error text) is always visible under the
+   status. A layer with no meta text gets no empty line. */
 body.ee-shell .data-toggle-meta {
-  display: none;
+  display: block;
   margin: 2px 0 0 28px;
   font: 400 11px var(--ee-font-sans);
   color: var(--ee-text-dim);
 }
 
-body.ee-shell .data-toggle-row:hover .data-toggle-meta,
-body.ee-shell .data-toggle-row:focus-within .data-toggle-meta {
-  display: block;
-}
+body.ee-shell .data-toggle-meta:empty { display: none; }
 
 body.ee-shell .data-count {
   font-family: var(--ee-font-mono);

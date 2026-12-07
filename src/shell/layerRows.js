@@ -82,9 +82,9 @@ export function applyRowPlan(container, plan) {
     if (status.dataset.state !== entry.statusKey) status.dataset.state = entry.statusKey;
     const text = status.querySelector('.ee-layer-status-text');
     if (text.textContent !== entry.statusText) text.textContent = entry.statusText;
-    // The grid hides the hover-only meta line, so its text (source, error,
-    // age) rides on the status tooltip instead and stays reachable.
-    const meta = row.querySelector('.data-toggle-meta')?.textContent || '';
-    if (status.title !== meta) status.title = meta;
+    // The meta line is always visible; grid tiles cut it with an ellipsis, so
+    // the full text is also its tooltip.
+    const metaEl = row.querySelector('.data-toggle-meta');
+    if (metaEl && metaEl.title !== metaEl.textContent) metaEl.title = metaEl.textContent;
   }
 }
