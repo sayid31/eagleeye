@@ -311,6 +311,9 @@ const cctvLayer = {
         // at catalog build — this runs every detection frame for every camera.
         id: camera.mapLabel || cctvMapLabel(camera),
         type: 'CAM',
+        // Dense corridors: the detection overlay drops callouts that would
+        // cover each other (the marker stays hoverable/clickable).
+        avoidLabelOverlap: true,
       });
       if (objects.length >= maxCount) break;
     }
