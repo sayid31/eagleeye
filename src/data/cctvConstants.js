@@ -294,3 +294,28 @@ export const HLS_STALL_CHECK_MS = 5_000;
 // (a toll-road operator's HLS host, measured 2026-10-08), where hls.js / the native player
 // can sit waiting without ever raising an error.
 export const HLS_CONNECT_TIMEOUT_MS = 20_000;
+
+// ---------------------------------------------------------------------------
+// Group badges (cctvGroupBadges.js / cctvGroupLayer.js)
+// ---------------------------------------------------------------------------
+// Above this camera altitude the layer draws one badge per corridor/city group
+// instead of ~3,100 overlapping icons. It is the lower edge of the 'metro' view
+// scale in detectionPolicy.js (viewScaleForAltitude), kept as one named value
+// here so the CCTV layer does not import the detection stack.
+export const CCTV_BADGE_ENTER_ALTITUDE_M = 4500;
+// Back to individual icons only below this altitude (hysteresis band against
+// flicker while the camera hovers around the enter altitude).
+export const CCTV_BADGE_EXIT_ALTITUDE_M = 4200;
+// Badges whose screen centres are closer than this merge into one super-badge.
+export const CCTV_BADGE_MIN_SEPARATION_PX = 110;
+// A badge click flies to the group and must end below CCTV_BADGE_EXIT_ALTITUDE_M
+// so the badge dissolves into icons; the floor keeps a one-camera group from
+// diving to the ground.
+export const CCTV_GROUP_FLIGHT_MAX_ALTITUDE_M = 3800;
+export const CCTV_GROUP_FLIGHT_MIN_ALTITUDE_M = 600;
+export const CCTV_GROUP_FLIGHT_PADDING = 1.3;
+export const CCTV_GROUP_FLIGHT_DURATION_SEC = 2.4;
+// Camera names listed on a badge hover.
+export const CCTV_GROUP_HOVER_NAMES = 5;
+// Pick id prefix of badge labels (never collides with camera ids).
+export const CCTV_GROUP_ID_PREFIX = 'cctv-group:';

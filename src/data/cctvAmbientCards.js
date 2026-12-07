@@ -5,6 +5,7 @@ import * as Cesium from 'cesium';
 import { horizonOccluder } from './iconOrientation.js';
 import { applyEvictionGrace, selectCctvLod, staticFrameRefreshMs } from './cctvLod.js';
 import { extractPickedCameraId } from './cctvActivation.js';
+import { ambientCardsAllowed } from './cctvGroupBadges.js';
 import { isVideoFeedType, normalizeFeedType } from './cctvCatalog.js';
 import { CARD_FETCH_TICK_MS, CARD_GAP_PX, CARD_VIEW_MARGIN, CCTV_AMBIENT_CARD_DRAIN_CAP, CCTV_OVERLAY_SOURCE_OPTIONS, DEFAULT_CCTV_OVERLAY_HOST, HOVER_PICK_THROTTLE_MS, HOVER_RELEASE_MS } from './cctvConstants.js';
 import { haversineKm } from './cctvMath.js';
@@ -69,6 +70,13 @@ function ensureCardFrameSlot(cameraId) {
 export function refreshAmbientCards() {
   if (!S._enabled || !S._viewer || S._viewer.isDestroyed() || !S._records.length) {
     S._cctvOverlayHost.setEntries(CCTV_OVERLAY_SOURCE_ID, [], CCTV_OVERLAY_SOURCE_OPTIONS);
+    return;
+  }
+  if (!ambientCardsAllowed(S._badgeMode)) {
+    // Group pins show: no ambient cards until they dissolve into cameras.
+    S._cardIds = new Set();
+    S._cardGraceState = new Map();
+    pushAmbientCardEntries();
     return;
   }
   const scene = S._viewer.scene;

@@ -18,6 +18,7 @@ import { stopGeometryLoadQueue } from './cctvGeometryQueue.js';
 import { reprioritizeGeometryQueue } from './cctvPlacementDrain.js';
 import { applyLateGroundPriors, currentSurfaceRegime, handleMapStackChanged, refreshHorizonCulling, resolveCommittedGroundAnchor, resolveGroundPriors } from './cctvGround.js';
 import { pickDefaultCameraId } from './cctvDefaultCamera.js';
+import { buildLayerGroupIndex, destroyGroupBadges, flyToGroupBadge, groupBadgeFromPick, handleGroupBadgeHover } from './cctvGroupLayer.js';
 import { clamp } from './cctvMath.js';
 import { refreshProjectionImage } from './cctvProjectionFrames.js';
 import { ensureProjectionRuntime, startProjectionLoop, stopProjectionLoop } from './cctvProjectionRuntime.js';
@@ -150,6 +151,7 @@ export async function initCctvLayer(viewer) {
     }
 
     S._count = S._records.length;
+    buildLayerGroupIndex();
     if (S._records.length > 0) {
       // Projection runtime + first frame fetch are deferred to enable() so
       // initializing the catalog stays render-cheap.
@@ -207,6 +209,11 @@ export async function initCctvLayer(viewer) {
     bindCctvWorldClickGesture(S._clickHandler, (click) => {
       if (!S._enabled) return;
       const picked = S._viewer.scene.pick(click.position);
+      const badge = groupBadgeFromPick(picked);
+      if (badge) {
+        flyToGroupBadge(badge);
+        return;
+      }
       const cameraId = extractPickedCameraId(picked);
       if (cameraId) {
         activateCctvCameraFromWorldClick(cameraId, setActiveCamera);
@@ -242,7 +249,10 @@ export async function initCctvLayer(viewer) {
       // Item B: hover summons a card on a cardless camera icon. The gesture
       // classifier owns MOUSE_MOVE too, so chain hover work through its seam
       // instead of replacing the travel accumulator's handler.
-      onMouseMove: (movement) => handleHoverMove(movement?.endPosition),
+      // Icons are hidden in badge mode, so only one of the two hovers can apply.
+      onMouseMove: (movement) => (S._badgeMode
+        ? handleGroupBadgeHover(movement?.endPosition)
+        : handleHoverMove(movement?.endPosition)),
     });
 
     await syncHealthState(true);
@@ -284,6 +294,7 @@ export function destroyCctvLayer(viewer) {
     stopGeometryLoadQueue();
     teardownAmbientCards();
     destroyCoverageEntities();
+    destroyGroupBadges(teardownViewer);
     if (S._billboards && teardownViewer) {
       teardownViewer.scene.primitives.remove(S._billboards);
       S._billboards = null;

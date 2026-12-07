@@ -1076,9 +1076,54 @@ silently demoting every later lookup for the session.
   actually rendered. The label QA harness uses time-weighted label exposure for
   churn and requires conclusive solve/frame samples at both its 12,000-object
   pathological field and 5,200-object normal field without relaxing budgets.
+- **CCTV text callouts never overlap each other.** The label arbiter checks overlap (4 px padding) only when it solves, and a
+  label it already shows may keep an overlapping corner; between solves labels also drift against each other as the camera moves.
+  So a final pass (`detectionLabelDeclutter.js`, using the pure greedy `detectionLabelCollision.js`) runs on the rectangles about to
+  be painted, for sources whose detectable objects set `avoidLabelOverlap: true` (today only CCTV, set in `cctv.js`
+  `getDetectableObjects`). Order: selected first, then semantic priority, then labels drawn last frame, then nearest to the
+  screen center, then key; a label whose rectangle (plus 4 px) hits one already kept is skipped, never moved. Rectangles snap outward
+  to a 4 px lattice. Labels of other layers are never dropped and act as fixed obstacles. A skipped label keeps its bracket and
+  stays hoverable/clickable; counts and lists are unaffected, and the budget cap still applies on top.
 - `src/data/detectionDraw.js` performs the batched, DPI-crisp canvas drawing for tier-colored labels, corner brackets, callouts, and distance-scaled tracked boxes. Unit tests cover label measurement and draw geometry.
 - `src/data/trackedReadout.js` publishes a protected shared-host callout above tracked aircraft and satellites or selected mapped installations. It reads only each layer's cached display position—never a fresh entity position evaluation—preventing readout jitter against the rendered target. AIS selection remains in the vessel source's protected card path.
 - **Detection labels/brackets are masked wherever their on-screen RECTANGLE overlaps the active CCTV monitor plane's projected screen rectangle, regardless of 3D depth.** The overlay's own horizon culling (`EllipsoidalOccluder.isPointVisible`) has no awareness of 3D scene geometry, so without this check an object's bracket/label would always composite above whatever 3D geometry sits in front of it in the scene. Each frame, `_collectOcclusionPlanes()` reads `cctvLayer.getOcclusionPlanes()` (via the `DataLayerManager` facade's `callLayerMethod`) — at most one entry, the active camera's plane, only while it's actually showing (§2c one-plane-at-a-time invariant). That plane's four corners are projected into 2D screen space once per frame through the same view-projection matrix used for every object's own screen position (`computeOcclusionPlaneScreenQuads`, `src/data/detectionPlaneOcclusion.js`). Masking is a **rectangle-vs-rectangle** overlap test (`isRectMaskedByPlanesOnScreen`, Separating Axis Theorem — an off-angle plane's screen quad is not axis-aligned), applied at two levels, both required: the bracket's own drawn rectangle (`detection.js`'s per-object loop, `bracketRect = {sx∓halfW, sy∓halfH}`), and every candidate corner placement's label-card rectangle inside `buildLabelPlacements()` (`src/data/detectionLabelGeometry.js`). The card check is the one that matters in practice — a card sits `halfW`/`halfH` + an 8-12px gap + the card's own width/height away from its anchor (routinely 40-100+ px), so an anchor-point-only test (the original approach, superseded) let a card still land on the plane even when the object's own anchor was correctly outside it. A label whose every candidate corner is blocked by the plane is dropped for that frame entirely, rather than forced onto a corner that still overlaps it. Masking is deliberately **not** a 3D depth test: CCTV planes sit at the real-world coordinates of the road/intersection they monitor, so nearby vehicle dots are often at similar-or-nearer camera depth than the plane itself, and a depth-only test (an earlier, since-superseded approach) left them visually overlapping the plane on screen despite passing the depth check. Screen-space masking is re-evaluated every frame, so an object un-masks the instant its projected rectangle clears the plane's. Scoped to this one check; every other layer's "see contacts through terrain" behavior (`disableDepthTestDistance: Number.POSITIVE_INFINITY`) elsewhere in the codebase is unaffected.
+
+### CCTV — group markers (camera pins) at altitude
+
+- **Groups** (`cctvGrouping.js`). Every camera belongs to exactly one group, computed once at layer
+  init: toll cameras named `Tol <Corridor> KM n+m …` group by corridor (the text before ` KM`, case and
+  spacing normalised); everything else by `cityId`, then `city`, then a 1 degree "Other" grid cell. The
+  index holds per group the member ids, the first 5 camera names, a centroid, an anchor (the member
+  camera nearest to the centroid) and a bounding box, both safe across the antimeridian.
+- **Pins above 4,500 m** (`cctvGroupBadges.js`, `cctvGroupLayer.js`, `cctvGroupPins.js`). Above 4,500 m
+  camera altitude (`CCTV_BADGE_ENTER_ALTITUDE_M`, the lower edge of the detection "metro" scale) the
+  layer draws one blue map pin per group with a white CCTV-camera glyph and the group's camera count in
+  a chip on its upper right ("7", "999", "1.2k"), and hides the camera icons; the detection overlay
+  then lists only the selected camera. Back to icons only below 4,200 m (`CCTV_BADGE_EXIT_ALTITUDE_M`);
+  in between the mode stays as it was. The selected camera always keeps its icon and callout.
+- **Pin artwork** (`cctvPinStyle.js`, `cctvPinConstants.js`). An SVG built from the lucide `map-pin`
+  and `cctv` shapes (ISC), body `#1590b8` (the camera accent hue, darkened for a 3.6:1 white glyph),
+  rasterised by the browser from a data URI at the device pixel ratio and cached by (tier, count text,
+  pixel ratio) in a 200-entry LRU. Three sizes by camera count: small under 10, medium 10-49, large
+  from 50 (24 / 30 / 38 px wide); a merged pin is large. The pin tip sits on the group's anchor camera,
+  a real member, not the raw centroid.
+- **Merged pins.** Pin tips closer than 110 px (`CCTV_BADGE_MIN_SEPARATION_PX`) merge, largest group
+  first, into one pin (largest group's anchor) counting the total. Groups behind the horizon or off
+  screen draw nothing.
+- **Names.** No text beside a pin by default. Only the 6 largest groups get a name label to the right
+  of their pin ("`<label>`", "+N" when merged), and only when it fits the viewport and clears every pin
+  and every label kept before it (`cctvPinLabels.js`, `placeLabelsWithoutOverlap`).
+- **When it runs.** Pins are a `BillboardCollection` (pickable by id `cctv-group:<key>`, always on top,
+  horizon-culled at rebuild) and a small `LabelCollection` (names, tooltip). The mode, merge and icon
+  hiding are re-evaluated on camera settle (moveEnd) and on enable, never per frame.
+- **Hover and click.** Hovering a pin grows it, shows the pointer cursor and lists the group label, the
+  full count and the first 5 camera names in a tooltip beside it. A click flies north-up, straight down,
+  to the group's box (union box for a merged pin) at the altitude that fits it, between 600 m and
+  3,800 m, so the pins dissolve into icons; it is ignored while cockpit or a tracked entity owns the
+  camera. It records the Action Log entry `cctv.group_focus` (`level` corridor/city/merged, `count`).
+- **Ambient cards.** While pins show, no ambient thumbnail cards are published (`ambientCardsAllowed`);
+  they return when the pins dissolve into cameras.
+- **Unchanged.** The catalog, picker, search, counts and `getStats()` still cover every camera.
 
 ### CCTV — source catalog cache and live open-data feeds
 

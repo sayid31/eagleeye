@@ -6,6 +6,27 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-07 — CCTV callouts: greedy skip after the arbiter, opt-in per source
+
+**Context.** Dense toll corridors drew tens of CCTV callouts on top of each other. The label arbiter does reject
+overlapping corners (`labelArbiter.js` `overlaps`, 4 px), so the gap was elsewhere: (1) incumbents are re-seated with
+`attempt(candidate, true)`, which allows an overlapping corner so a visible cohort is not replaced; (2) the solve is throttled
+and rectangles are re-projected every frame, so two labels that were clear at solve time drift into each other.
+
+**Decision.** A pass on the final render entries (`detectionLabelDeclutter.js`) keeps the first of any overlapping pair and skips
+the rest. Skip, not displace: moving a label needs a second search and leader lines, and the marker still carries the
+information (hover/click, counts), so dropping loses nothing. It works on painted rectangles, so it fixes both causes without
+touching the arbiter every layer shares.
+
+**Stability.** Order is selected, semantic priority, last frame's winners, nearest to center, key; plus rectangles snapped
+outward to 4 px. Incumbency is the cheapest sound damper: it needs one reused Set and makes a winner keep its place while a
+challenger drifts a few pixels closer, which a pure nearest-first order would flip every frame. Hysteresis timers or a
+lattice alone cost more state or still flip at lattice edges.
+
+**Opt-in per source** (`avoidLabelOverlap` on the detectable object). Aircraft, vessels and satellites were tuned against the
+arbiter's own behaviour and their callouts are tracked identities; hiding any of them would change shipped behaviour. Their
+labels are only treated as fixed obstacles. Another layer opts in with one flag.
+
 ## 2026-12-02 — The splash no longer waits for the photorealistic tileset
 
 **Context.** The owner asked for the map's first load to feel fast. Boot awaited
@@ -44,6 +65,53 @@ hold) and becomes a `background` row that is never counted as missing.
 **Evidence** (`bun run qa:boot-timing -- --allow-dev`, dev server on one
 machine, n=5 medians, before → after): cold splash 2,525.7 → 1,978.9 ms;
 reload-with-hash splash 4,407.7 → 3,053.0 ms.
+
+## 2026-12-07 — CCTV group badges: group by corridor/city, switch at 4,500 m with a 4,200 m return, merge neighbours
+
+- **Why badges.** Seen from 20-150 km, ~3,100 icons are one blue mass and their text labels overlap. A label
+  collision pass cannot fix a count that large; a bounded number of group badges can.
+- **Why corridor and city.** The catalog has no road or region field, but toll cameras are named
+  `Tol <Corridor> KM n+m`, which is how people refer to them; the rest carry `cityId`/`city`. A camera
+  that matches neither falls to a 1 degree "Other" cell, so none is ever ungrouped. Keys are computed
+  once at init, never per frame.
+- **Why 4,500 m, 4,200 m.** 4,500 m is the existing detection "metro" boundary, so labels and badges
+  change at the same height. The 300 m return band stops flicker while the camera hovers at the edge.
+  A badge click lands at most 3,800 m, under the return altitude, so the badge always dissolves.
+- **Why a pixel-merge.** From regional altitude neighbouring groups (e.g. several Jakarta corridors)
+  would overlap again. A greedy largest-first pass on screen-space centres (110 px) folds them into one
+  "+N more" badge; it runs on camera settle only.
+- **Why LabelCollection.** It is a scene primitive like the icon collection, pickable by id, a few dozen
+  items, no DOM or overlay-host plumbing. Trade-off: the hover caption grows in place rather than a tooltip.
+- **Left alone.** The Action Log has no place label for `cctv.group_focus` because the policy allows
+  `label` only for navigation and voice.
+
+## 2026-12-07 — CCTV group markers become camera pins with a count (replaces the text badges above)
+
+- **Why pins, not text.** A text badge is as wide as its name; at regional scale neighbours still overlapped
+  and the map read as a wall of text. A pin has a fixed, small footprint, the camera glyph says what it is,
+  and the count rides on it. Names move to hover, plus a name label for only the 6 largest groups when it
+  clears every pin and label (`placeLabelsWithoutOverlap`, skip not move).
+- **Why a data-URI SVG.** Drawing SVG to a canvas needs an async image load before the first frame; a Cesium
+  billboard accepts the data URI and rasterises it itself, and the count text is part of the SVG. The
+  artwork is our own, from the ISC lucide `map-pin` and `cctv` paths. Rasterised at the device pixel ratio
+  (whole numbers, 1-3) so it stays crisp. Cached by (tier, count text, ratio), LRU 200: counts vary only
+  per group, so the cache is small and cannot grow without bound.
+- **Why the accent hue, darkened.** The layer's icon cyan (`#6be8ff`) is too light for a white glyph
+  (about 1.5:1); `#1590b8` keeps the hue at 3.6:1, and a light ring separates the pin from imagery.
+- **Why these tiers.** Under 10 / 10-49 / 50 and up: most city groups hold a handful of cameras, toll
+  corridors tens, big cities hundreds. Three sizes (24 / 30 / 38 px) let the busy groups stand out
+  without hiding the small ones; a merged pin spans several groups, so it is always large. Counts of 1,000
+  and more show as "1.2k" so the chip stays narrow.
+- **Why the anchor is a member camera.** A corridor is long and curved, so its centroid often sits off the
+  road, in a field or the sea. The pin tip sits on the member nearest to the centroid (computed once when
+  the index is built), so the pin always marks a place that has a camera. The click flight still uses the
+  bounding box.
+- **Merge distance unchanged.** 110 px is already wider than the largest pin image (65 px), so two kept
+  pins never overlap and the constant did not need to grow.
+- **Why hide the ambient cards.** In pin mode the icons are hidden but up to 40 thumbnail cards still
+  floated over the map, which recreated the clutter pins remove. They are not published while the mode is
+  on (`ambientCardsAllowed`, gated on `_badgeMode`) and come back when it ends; the selected camera keeps
+  its own presentation.
 
 ## 2026-12-02 — CCTV: ready when the cameras in view are placed; batched floors; a catalog that never waits on a feed
 

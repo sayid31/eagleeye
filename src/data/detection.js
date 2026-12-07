@@ -51,6 +51,7 @@ import {
   viewScaleForAltitude,
 } from './detectionPolicy.js';
 import { detectionBracketOpacity } from './detectionPresentation.js';
+import { createLabelDeclutter } from './detectionLabelDeclutter.js';
 import {
   computeOcclusionPlaneScreenQuads,
   isRectMaskedByPlanesOnScreen,
@@ -266,6 +267,8 @@ let _allocationStrategy = ALLOCATION_ELASTIC;
 let _lastNonOffMode = MODE_BALANCED;
 /** @type {LabelArbiter} Shared stable callout selector. */
 const _labelArbiter = new LabelArbiter();
+/** Drops overlapping labels of sources that set `avoidLabelOverlap` (CCTV). */
+const _labelDeclutter = createLabelDeclutter();
 let _lastLabelSolveAt = 0;
 let _labelSolveDirty = true;
 let _lastDiagnostics = null;
@@ -981,6 +984,7 @@ function _materializeCandidate(obj, width, height, keyhole, occlusionRects, came
     sourceId,
     type: obj.type || 'UNK',
     priority: obj._cohortPriority,
+    avoidLabelOverlap: obj.avoidLabelOverlap === true,
     screenX: obj._candidateScreenX,
     screenY: obj._candidateScreenY,
     centerDistance,
@@ -1334,7 +1338,10 @@ function _drawOverlay(frame) {
     }
   }
 
-  const renderEntries = _labelArbiter.renderEntries(candidateMap, now);
+  const renderEntries = _labelDeclutter.apply(
+    _labelArbiter.renderEntries(candidateMap, now),
+    { width, height },
+  );
   const fadingCount = countFadingRenderEntries(renderEntries);
   // Demand counts fades in BOTH directions; `fadingCount` above stays the
   // fade-OUT tail because that is what the published diagnostics have always

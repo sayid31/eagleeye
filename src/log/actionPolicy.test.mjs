@@ -5,6 +5,12 @@ import { GEV_TOOL_SCHEMAS } from '../voice/toolSchemas.js';
 
 const ev = (over) => ({ feature: 'layer', action: 'on', outcome: 'ok', ...over });
 
+test('cctv.group_focus keeps level and count and drops other args', () => {
+  const entry = sanitizeAction({ feature: 'cctv', action: 'group_focus', outcome: 'ok', args: { level: 'merged', count: 59, url: 'https://x.example.test' } });
+  assert.deepEqual(entry.args, { level: 'merged', count: 59 });
+  assert.equal(sanitizeAction({ feature: 'cctv', action: 'group_focus', outcome: 'ok', args: { level: 'planet' } }).args.level, undefined);
+});
+
 test('constants cover the design', () => {
   assert.equal(FEATURES.length, 15);
   assert.deepEqual([...OUTCOMES], ['ok', 'fail', 'cancelled']);

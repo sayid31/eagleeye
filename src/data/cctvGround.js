@@ -6,6 +6,7 @@ import { resolveEllipsoidalGround } from './terrainHeights.js';
 import { horizonOccluder } from './iconOrientation.js';
 import { refreshCoverageStyles } from './cctvCoverage.js';
 import { applyFrustumGeometry, updateRecordGeometry } from './cctvGeometry.js';
+import { refreshGroupBadges } from './cctvGroupLayer.js';
 import { iconShouldShow } from './cctvPlaneIconOcclusion.js';
 import { notifyListeners } from './cctvPublicState.js';
 import { S } from './cctvState.js';
@@ -309,6 +310,8 @@ export function handleMapStackChanged() {
  */
 export function refreshHorizonCulling() {
   if (!S._viewer || S._viewer.isDestroyed() || !S._records.length) return;
+  // Badge mode first: it decides which icons the loop below may show.
+  refreshGroupBadges();
   const occluder = horizonOccluder(S._viewer.camera);
   for (const record of S._records) {
     const bb = record.billboard;

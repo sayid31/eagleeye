@@ -327,6 +327,13 @@ export function clearRuntimeState() {
   // Task 5: the applied-regime tracker is record-set-scoped — a fresh init
   // recomputes it against the then-current scene.
   S._lastAppliedRegime = null;
+  // Group badges are catalog-scoped; the label collection itself is removed by destroyGroupBadges.
+  S._groupIndex = [];
+  S._groupByKey = new Map();
+  S._groupPositions = new Map();
+  S._groupBadges = new Map();
+  S._hoveredBadgeId = null;
+  S._badgeMode = false;
 }
 
 /**

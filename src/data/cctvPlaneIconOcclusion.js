@@ -27,12 +27,13 @@ export function pointInConvexQuad(p, quad) {
 }
 
 /**
- * Whether an icon should be shown: horizon-visible and not under the plane.
- * @param {{horizonVisible?: boolean, iconUnderPlane?: boolean}} record
+ * Whether an icon should be shown: horizon-visible, not under the plane and not
+ * replaced by its group badge.
+ * @param {{horizonVisible?: boolean, iconUnderPlane?: boolean, groupCollapsed?: boolean}} record
  * @returns {boolean}
  */
 export function iconShouldShow(record) {
-  return record.horizonVisible !== false && !record.iconUnderPlane;
+  return record.horizonVisible !== false && !record.iconUnderPlane && !record.groupCollapsed;
 }
 
 function writeShow(record) {

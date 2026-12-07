@@ -5,7 +5,25 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Added
+
+- **CCTV is readable from high up.** Above about 4.5 km the ~3,100 camera icons and their overlapping labels are replaced by one
+  pin per toll corridor or city. Pins that would touch merge into one. Hover a pin for its name and first camera names; click it
+  to fly into that area, where the individual cameras appear. The selected camera stays visible at any height, and the camera
+  list, search and counts are unchanged.
+
+### Changed
+
+- **CCTV groups appear as pins with a camera icon and a count.** The group markers are now blue map pins with a white camera
+  glyph and the number of cameras on the pin ("7", "1.2k"); busier groups get bigger pins. Only the largest few show their name
+  beside the pin, and only when there is room; hover any pin for its name. The floating thumbnail cards stay hidden while the
+  pins show and return as you zoom in.
+
 ### Fixed
+
+- **CCTV labels no longer overlap.** Over a dense stretch of cameras (a toll corridor, for example) the text callouts used to pile
+  on top of each other. Now a label that would cover another one is left out; its camera marker stays and can still be hovered or
+  clicked, and camera counts and lists are unchanged. Zoom in and more labels fit. Other layers are not affected.
 
 - **CCTV shows up in seconds instead of minutes.** Turning on CCTV now clears the loading chip as soon as the cameras in view are
   placed (a few seconds), instead of waiting until all ~3,100 cameras worldwide were placed (about 100 seconds). The rest keep

@@ -78,11 +78,12 @@ import { pickDefaultCameraId } from './cctvDefaultCamera.js';
 import { cctvCycleIndex, focusCamera, maybeAutoHop, setActiveCamera } from './cctvActivation.js';
 import { refreshAmbientCards, setCctvCardPresentationOptions, startCardFrameLoop, teardownAmbientCards } from './cctvAmbientCards.js';
 import { normalizeCalibration } from './cctvCalibrationStore.js';
-import { DEFAULT_UPDATE_INTERVAL_MS } from './cctvConstants.js';
+import { CCTV_GROUP_ID_PREFIX, DEFAULT_UPDATE_INTERVAL_MS } from './cctvConstants.js';
+import { hideGroupBadges } from './cctvGroupLayer.js';
 import { activeCctvOcclusionPlanes, getActiveRecord, hideCctvVisuals, nearestCameraIdToViewer, refreshCoverageStyles } from './cctvCoverage.js';
 import { enqueueGeometryRefresh, stopGeometryLoadQueue } from './cctvGeometryQueue.js';
 import { startGeometryLoadQueue } from './cctvPlacementDrain.js';
-import { isGroundResolved, projectionTilesReady } from './cctvGround.js';
+import { isGroundResolved, projectionTilesReady, refreshHorizonCulling } from './cctvGround.js';
 import { destroyCctvLayer, initCctvLayer, setCctvLayerParams } from './cctvLayerLifecycle.js';
 import { refreshProjectionImage } from './cctvProjectionFrames.js';
 import { ensureProjectionRuntime, getActiveProjectionMirrorStream, startProjectionLoop, stopProjectionLoop } from './cctvProjectionRuntime.js';
@@ -142,7 +143,7 @@ const cctvLayer = {
     // coverage polyline entities use `cctv-<cameraId>-<role>` entity ids.
     registerPickOwner('cctv', (pickedId) => {
       if (S._recordById.has(pickedId)) return true;
-      if (typeof pickedId === 'string' && pickedId.startsWith(GIZMO_ID_PREFIX)) return true;
+      if (typeof pickedId === 'string' && (pickedId.startsWith(GIZMO_ID_PREFIX) || pickedId.startsWith(CCTV_GROUP_ID_PREFIX))) return true;
       const coverage = /^cctv-(.+)-(?:ray-tl|ray-tr|ray-br|ray-bl|cap|plane|plane-label)$/.exec(pickedId);
       return Boolean(coverage && S._recordById.has(coverage[1]));
     });
@@ -158,6 +159,8 @@ const cctvLayer = {
     }
     startGeometryLoadQueue();
     refreshCoverageStyles();
+    // Badge mode for the current altitude (the settle listener only fires after a move).
+    refreshHorizonCulling();
     startProjectionLoop();
     // The projection loop self-stops when idle; a focus target appearing
     // (user starts tracking a contact) is the one edge it can't see while
@@ -189,6 +192,7 @@ const cctvLayer = {
     // source entries, pacer timer, in-flight handlers, and caches.
     teardownAmbientCards();
     hideCctvVisuals();
+    hideGroupBadges();
     notifyListeners();
   },
 
@@ -294,23 +298,29 @@ const cctvLayer = {
    */
   getDetectableObjects(options = {}) {
     if (!S._enabled || S._records.length === 0) return [];
+    // Badge mode: group badges carry the text; only the selected camera keeps its callout.
+    const records = S._badgeMode ? [getActiveRecord()].filter(Boolean) : S._records;
+    if (records.length === 0) return [];
     const maxCount = Number.isFinite(options.maxCount)
       ? Math.max(1, Math.floor(options.maxCount))
-      : S._records.length;
+      : records.length;
     const seed = Number.isFinite(options.seed) ? Math.floor(options.seed) : 0;
-    const stride = Math.max(1, Math.ceil(S._records.length / maxCount));
+    const stride = Math.max(1, Math.ceil(records.length / maxCount));
     const start = seed % stride;
 
     const objects = [];
-    for (let i = start; i < S._records.length; i += stride) {
-      const camera = S._records[i].camera;
+    for (let i = start; i < records.length; i += stride) {
+      const camera = records[i].camera;
       objects.push({
-        position: S._records[i].position,
+        position: records[i].position,
         sourceId: camera.id,
         // Callout text only; overlay identity is (layer, sourceId). Precomputed
         // at catalog build — this runs every detection frame for every camera.
         id: camera.mapLabel || cctvMapLabel(camera),
         type: 'CAM',
+        // Dense corridors: the detection overlay drops callouts that would
+        // cover each other (the marker stays hoverable/clickable).
+        avoidLabelOverlap: true,
       });
       if (objects.length >= maxCount) break;
     }
