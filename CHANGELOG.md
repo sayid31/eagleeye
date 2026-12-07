@@ -9,8 +9,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 - **A loading overlay shows what is loading.** When you turn on a layer (or a saved layer is restored), a dimmed card now appears
   over the map listing each layer that is still loading and for how many seconds, with the wait reason when a layer has one.
-  Press "Continue in background" or Esc to dismiss it; the side rail, dock and search keep working, so you can also turn the
-  slow layer off. After 15 seconds it shrinks to a small corner card. Routine refreshes of layers that are already on do not
+  Press "Continue in background" or Esc to drop the dimming; a small corner card stays until loading finishes, so you can see
+  data is still arriving (its close button hides it). The side rail, dock and search keep working, so you can also turn the
+  slow layer off. After 15 seconds it shrinks to the same corner card. Routine refreshes of layers that are already on do not
   show it.
 - **CCTV is readable from high up.** Above about 4.5 km the ~3,100 camera icons and their overlapping labels are replaced by one
   pin per toll corridor or city. Pins that would touch merge into one. Hover a pin for its name and first camera names; click it
@@ -23,6 +24,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   "CelesTrak · 6m ago") no longer waits for the pointer; it is visible in List and in Grid, where it is cut with an
   ellipsis and the full text shows on hover. In Grid the count and the switch now sit in a footer at the bottom of every
   tile, so the tiles line up whatever the length of their names.
+- **The small "Loading live data" pill at the top is gone.** The loading overlay shows the same information, including the
+  "queued at the OSM map server" wait note, so the pill and the second queue pill under it were removed. Refreshes still show
+  "Updating live data".
 - **The Data Layers panel is twice as wide.** It is 560 px (it was 280 px) in both List and Grid, so layer names no longer
   wrap to three lines or get cut off, and Grid shows three columns. On narrow screens it behaves as before. The header no
   longer lets "DATA LAYERS" run into the "N active" pill: the title or the pill is shortened instead, and the close button
@@ -34,6 +38,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **The loading overlay shows every time a layer waits for data.** It used to appear only the first time a layer was turned
+  on; switching a layer off and on again showed nothing. It also now sits in front of the layers menu and every other panel
+  instead of hiding behind them.
 - **CCTV labels no longer overlap.** Over a dense stretch of cameras (a toll corridor, for example) the text callouts used to pile
   on top of each other. Now a label that would cover another one is left out; its camera marker stays and can still be hovered or
   clicked, and camera counts and lists are unchanged. Zoom in and more labels fit. Other layers are not affected.

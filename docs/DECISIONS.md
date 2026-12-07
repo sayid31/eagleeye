@@ -26,7 +26,33 @@ data, or `lifecycleState === 'enabling'`) count; the chip still reports refreshe
 once every layer is idle, so the next batch shows it again.
 
 **One source of truth.** The overlay reuses `aggregateLayerLoading` and the traffic queue copy rather than tracking layers
-itself, so it can never disagree with the chip.
+itself, so it never disagrees with the layer status.
+
+### Follow-ups (same day)
+
+**Re-enable counts as a wait (root cause).** `normalizeLayerLoading` classifies a loading layer as a refresh when it has
+`count > 0` or a `lastUpdate`. Layers keep both across a disable (traffic only clears them in `destroy`), so after the
+second switch-on settled from `enabling` to `enabled`, its fetch read as a refresh and was dropped; only the very first
+load, with empty stats, was shown. The model now remembers which layers were switched on since they last settled
+(`trackSwitchedOn`) and counts those while loading, unless the layer reports `stats.refreshing` (revalidating data it
+already shows). Periodic polls never enter that set, so a refresh still never counts. Cache hits stay quiet through the
+600 ms delay.
+
+**The compact card stays after dismissal.** With the top chip gone, "Continue in background" would have left no sign that
+data is still arriving, the original complaint. Dismissal now drops only the scrim; the compact card (same one as after
+15 s) stays until the loads finish, and its close button hides it for that batch.
+
+**The top chip no longer announces first loads.** The overlay carries the same information, so a second pill saying
+"LOADING LIVE DATA" (and the traffic chip's "queued at the OSM map server") was noise. The status line stays for refreshes
+("UPDATING LIVE DATA"), turn-off, failures and notices, which the overlay does not cover. The queue note lives in the
+overlay rows only.
+
+**Z-order: scrim 90, card 500.** One element cannot be both under the panels and over them, so the wrapper is
+`display: contents` and the scrim is its `::before`. The scrim stays under the shell (status bar 95, rail 119, top bar 120,
+dock 145, panels 147-151) so a slow layer can be switched off; the card sits above every other value in the stylesheets
+(next highest 310) and below only the splash (1000), during which it is never shown. The card stays centred rather than
+offset by the open panel's width: offsetting needs live panel measurements for little gain, since a 360 px centred card
+rarely reaches a left panel on desktop.
 
 ## 2026-12-07 — CCTV callouts: greedy skip after the arbiter, opt-in per source
 
