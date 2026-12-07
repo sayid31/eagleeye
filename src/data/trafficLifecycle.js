@@ -162,6 +162,8 @@ export function getTrafficStats() {
       count: S._count,
       lastUpdate: S._lastUpdate,
       loading,
+      // Raw OSM queue note, read by the loading overlay (loadingFeedback.js).
+      waitLabel,
       mode: feed.mode,
       error: feed.error,
       flowCoveragePct: S._flowCoveragePct,

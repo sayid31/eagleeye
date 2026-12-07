@@ -121,6 +121,8 @@ export const disposeMixin = {
       this._loadingVisibilityHandler = null;
     }
     this._stopLoadingFeedbackTicker();
+    this._loadingOverlay?.destroy();
+    this._loadingOverlay = null;
     if (this._globalKeydownHandler) {
       document.removeEventListener('keydown', this._globalKeydownHandler);
       this._globalKeydownHandler = null;

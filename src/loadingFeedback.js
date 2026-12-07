@@ -45,6 +45,8 @@ export function normalizeLayerLoading(layer = {}) {
     unavailable,
     keyRequired,
     degraded,
+    // Why the wait is long (traffic's OSM queue copy); empty when the layer has none.
+    waitNote: String(stats.waitLabel || ''),
   };
 }
 

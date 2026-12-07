@@ -1,0 +1,138 @@
+/* Blocking "Loading data" overlay (src/loadingOverlay.js, #loading-overlay).
+   z-index 90 sits UNDER every shell control (status bar 95, rail 119, top bar
+   120, dock 145, panels 147+), so the scrim blocks the map but the user can
+   still turn a slow layer off. Plain DOM; token colours only. */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 14, 0.58);
+  /* The scrim swallows pointer input so the map underneath cannot be panned. */
+  pointer-events: auto;
+  font-family: var(--ee-font-sans);
+}
+#loading-overlay[hidden] { display: none; }
+
+/* After 15 s the scrim goes away; only a small corner card remains. */
+#loading-overlay[data-mode='compact'] {
+  inset: auto 16px calc(var(--ee-statusbar-h) + 16px) auto;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+#loading-overlay[data-mode='compact'] .loading-overlay-card { pointer-events: auto; }
+#loading-overlay[data-mode='compact'] .loading-overlay-dismiss { display: none; }
+#loading-overlay[data-mode='blocking'] .loading-overlay-close { display: none; }
+
+.loading-overlay-card {
+  width: min(360px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--ee-border-strong);
+  border-radius: var(--ee-radius);
+  background: var(--ee-surface);
+  color: var(--ee-text);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+.loading-overlay-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loading-overlay-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.loading-overlay-rows {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.loading-overlay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.loading-overlay-note {
+  display: block;
+  margin: 2px 0 0 22px;
+  color: var(--ee-text-muted);
+  font-size: 12px;
+}
+
+.loading-overlay-spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ee-border-strong);
+  border-top-color: var(--ee-accent);
+  border-radius: 50%;
+  animation: loading-overlay-spin 0.9s linear infinite;
+}
+.loading-overlay-spinner-sm { width: 12px; height: 12px; border-width: 2px; }
+@keyframes loading-overlay-spin { to { transform: rotate(360deg); } }
+/* Reduced motion: no rotation; a static ring with one filled quarter stays. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-overlay-spinner { animation: none; }
+}
+
+.loading-overlay-dismiss,
+.loading-overlay-close {
+  border: 1px solid var(--ee-border-strong);
+  border-radius: var(--ee-radius-sm);
+  background: var(--ee-surface-2);
+  color: var(--ee-text);
+  font: inherit;
+  cursor: pointer;
+}
+.loading-overlay-dismiss {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.loading-overlay-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.loading-overlay-dismiss:hover,
+.loading-overlay-close:hover { border-color: var(--ee-accent); }
+.loading-overlay-dismiss:focus-visible,
+.loading-overlay-close:focus-visible {
+  outline: 2px solid var(--ee-accent);
+  outline-offset: 2px;
+}
+
+/* Visually hidden live region. */
+.loading-overlay-sr {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.ui-clean-view #loading-overlay,
+body.recording-mode #loading-overlay { display: none; }
+
+@media (max-width: 480px) {
+  #loading-overlay[data-mode='compact'] { inset: auto 16px calc(var(--ee-statusbar-h) + 72px) 16px; }
+  #loading-overlay[data-mode='compact'] .loading-overlay-card { width: 100%; }
+}

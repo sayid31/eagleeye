@@ -6,6 +6,7 @@ import {
   presentGlobalLoadingStatus,
   reduceLoadingFeedback,
 } from './loadingFeedback.js';
+import { createLoadingOverlay } from './loadingOverlay.js';
 import { holdContinuousRender, releaseContinuousRender } from './renderGovernor.js';
 import { setSplitFlapText } from './splitFlap.js';
 
@@ -20,6 +21,7 @@ export const loadingFeedbackMixin = {
    */
   _updateGlobalLoadingFeedback(now = performance.now()) {
     if (!this._globalLoadingStatus) return;
+    this._ensureLoadingOverlay()?.update();
     const summary = aggregateLayerLoading(this._dataManager?.getAll?.() || []);
     this._loadingFeedbackState = reduceLoadingFeedback(
       this._loadingFeedbackState,
@@ -59,6 +61,24 @@ export const loadingFeedbackMixin = {
     // list that churns as layers join would be noise, not delight.
     setSplitFlapText(this._globalLoadingLabel, presentation.label);
     this._globalLoadingDetail.textContent = presentation.detail;
+  },
+
+/**
+   * Lazily build the blocking loading overlay. It samples the same manager
+   * summary as the chip above, so there is one source of loading truth.
+   * @returns {{update: () => void, destroy: () => void}|null} Controller, or null without its markup.
+   */
+  _ensureLoadingOverlay() {
+    if (this._loadingOverlay || this._disposed) return this._loadingOverlay || null;
+    const root = document.getElementById('loading-overlay');
+    const announce = document.getElementById('loading-overlay-announce');
+    if (!root || !announce) return null;
+    this._loadingOverlay = createLoadingOverlay({
+      root,
+      announce,
+      sample: () => aggregateLayerLoading(this._dataManager?.getAll?.() || []),
+    });
+    return this._loadingOverlay;
   },
 
 /** Show a message in the universal top-center status banner. */

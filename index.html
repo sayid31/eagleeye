@@ -67,6 +67,21 @@
     <span id="global-loading-label">LOADING LIVE DATA</span>
     <span id="global-loading-detail"></span>
   </div>
+  <!-- Blocking "Loading data" overlay (src/loadingOverlay.js). The scrim sits
+       under the shell controls so a slow layer can still be turned off. The
+       live region is separate and only changes when the layer set changes. -->
+  <p id="loading-overlay-announce" class="loading-overlay-sr" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div id="loading-overlay" data-mode="blocking" hidden>
+    <div class="loading-overlay-card">
+      <div class="loading-overlay-head">
+        <span class="loading-overlay-spinner" aria-hidden="true"></span>
+        <p class="loading-overlay-title" data-loading-overlay-title>Loading data</p>
+        <button type="button" class="loading-overlay-close" data-loading-overlay-close aria-label="Close loading panel">&times;</button>
+      </div>
+      <ul class="loading-overlay-rows" data-loading-overlay-rows></ul>
+      <button type="button" class="loading-overlay-dismiss" data-loading-overlay-dismiss>Continue in background</button>
+    </div>
+  </div>
   <div id="traffic-sync-chip" aria-live="polite">
     <span id="traffic-sync-label">syncing road network</span>
     <span id="traffic-sync-progress">0%</span>
