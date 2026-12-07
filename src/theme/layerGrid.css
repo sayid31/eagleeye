@@ -15,9 +15,24 @@ body.ee-shell { --layers-panel-width: min(560px, calc(100vw - var(--left-stack-x
   body.ee-shell #data-panel:not(.collapsed) { width: var(--layers-panel-width); }
 }
 
-/* Header: title, "N active" pill, view switch and close share one 248px row. */
-body.ee-shell #data-panel .panel-header { gap: 8px; }
-body.ee-shell #data-panel .panel-title { min-width: 0; white-space: nowrap; }
+/* Header: title, "N active" pill, view switch and close share one row. Title and
+   pill may shrink (min-width: 0) and are cut with an ellipsis instead of running
+   under their neighbours; the switch and the close button never shrink, so the
+   close button stays reachable. The hidden divider is the old flex spacer. */
+body.ee-shell #data-panel .panel-header { gap: 8px; min-width: 0; }
+body.ee-shell #data-panel .panel-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.ee-shell #data-panel .panel-header .ee-active-count {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 body.ee-shell #data-panel .panel-header .panel-collapse-btn[data-collapse-target] { margin-left: 0; }
 
 .ee-layer-view {
