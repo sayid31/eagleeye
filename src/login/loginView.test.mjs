@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findGlossaryViolations } from '../copy/en/glossary.js';
 import { LOGIN_COPY, LOGIN_NOTICES, SIGN_IN_ERRORS, SIGN_IN_GENERIC_ERROR } from '../copy/en/login.js';
-import { MAX_NEXT_HASH_LENGTH, afterSignInLocation, loginFieldProblems, loginMessage, loginPageState, nextWithHash, showGoogleButton, signInErrorText, signInFocusTarget } from './loginView.js';
+import { MAX_NEXT_HASH_LENGTH, afterSignInLocation, developerSignInLink, loginFieldProblems, loginMessage, loginPageState, nextWithHash, showGoogleButton, signInErrorText, signInFocusTarget } from './loginView.js';
 
 const q = (query) => new URLSearchParams(query);
 const signedIn = (role, home, extra = {}) => ({ configured: true, signedIn: true, home, googleSignIn: false, user: { role, mustChangePassword: false, ...extra } });
@@ -50,6 +50,22 @@ test('Google button: only with next=/dev… AND googleSignIn from /api/me', () =
   assert.equal(showGoogleButton(q('next=//dev'), me), false);
   assert.equal(showGoogleButton(q('next=/dev'), { ...me, googleSignIn: false }), false);
   assert.equal(showGoogleButton(q('next=/dev'), null), false);
+});
+
+test('developerSignInLink: "Developer sign-in" on the standard page, "Standard sign-in" in developer mode, nothing without Google', () => {
+  const me = { configured: true, signedIn: false, googleSignIn: true };
+  const toDev = { href: '/login?next=/dev', label: 'Developer sign-in' };
+  const toStandard = { href: '/login', label: 'Standard sign-in' };
+  assert.deepEqual(developerSignInLink(q(''), me), toDev);
+  assert.deepEqual(developerSignInLink(q('next=/admin'), me), toDev);
+  assert.deepEqual(developerSignInLink(q('notice=session'), me), toDev);
+  assert.deepEqual(developerSignInLink(q('next=/dev'), me), toStandard);
+  assert.deepEqual(developerSignInLink(q('next=/dev/keys'), me), toStandard);
+  const noGoogle = { ...me, googleSignIn: false };
+  for (const query of ['', 'next=/dev', 'next=/dev/keys', 'next=/admin']) {
+    assert.equal(developerSignInLink(q(query), noGoogle), null, `no link without Google (${query})`);
+  }
+  assert.equal(developerSignInLink(q(''), null), null);
 });
 
 test('signInErrorText: every outcome in Indonesian; wrong/throttled share one generic text', () => {

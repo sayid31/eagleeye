@@ -76,6 +76,20 @@ test('LoginApp: the card has exactly one <h1>, the title, the way back home and 
   assert.doesNotMatch(html, /<form/, 'the form waits for /api/me');
 });
 
+test('FooterLinks: the sign-in switch is a real link next to "Back to home" and absent without one', async () => {
+  const { FooterLinks } = await load('LoginApp');
+  const dev = render(h(FooterLinks, { switchLink: { href: '/login?next=/dev', label: 'Developer sign-in' } }));
+  assert.match(dev, /<a href="\/login\?next=\/dev"[^>]*>Developer sign-in<\/a>/);
+  assert.match(dev, /href="\/"[^>]*>(?:(?!<\/a>).)*Back to home/);
+  assert.match(dev, /focus-visible:ring-3/, 'visible focus ring');
+  const standard = render(h(FooterLinks, { switchLink: { href: '/login', label: 'Standard sign-in' } }));
+  assert.match(standard, /<a href="\/login"[^>]*>Standard sign-in<\/a>/);
+  const none = render(h(FooterLinks, { switchLink: null }));
+  assert.doesNotMatch(none, /Developer sign-in|Standard sign-in/);
+  assert.match(none, /Back to home/);
+  assert.doesNotMatch(dev, /<h1/);
+});
+
 test('PasswordChangeForm: three labelled fields with the right autocomplete, requirement list from the shared minimum', async () => {
   const { PasswordChangeForm } = await load('PasswordChangeForm');
   const html = render(h(PasswordChangeForm, { identity: { email: 'budi@example.test', name: 'Budi', role: 'user' }, onChanged: noop }));
