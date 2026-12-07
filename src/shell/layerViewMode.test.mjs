@@ -104,9 +104,8 @@ test('grid CSS keeps the switch, status and name visible and headings full width
   assert.match(grid, /display: grid;/);
   assert.match(grid, /repeat\(auto-fill, minmax\(var\(--layers-tile-min, 132px\), 1fr\)\)/);
   assert.match(css, /> \.ee-layer-group \{\s*grid-column: 1 \/ -1;/);
-  // Only the hover-only meta line is hidden; nothing else is removed in grid.
-  const hidden = [...css.matchAll(/([^{}]+)\{[^}]*display: none;[^}]*\}/g)].map((m) => m[1].trim());
-  assert.deepEqual(hidden, ["body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-meta"]);
+  // Nothing is removed in grid.
+  assert.doesNotMatch(css, /display: none;/);
   assert.match(css, /\.data-toggle-btn \{ grid-area: switch; \}/);
   assert.match(css, /\.ee-layer-status \{[^}]*grid-area: status;/);
   // Tiles holding open row controls span the row.
@@ -117,4 +116,41 @@ test('the switcher buttons have a pressed shape, hover and focus ring', () => {
   assert.match(css, /\.ee-layer-view-btn\[aria-pressed='true'\] \{[^}]*background: var\(--ee-accent\)/);
   assert.match(css, /\.ee-layer-view-btn:hover/);
   assert.match(css, /\.ee-layer-view-btn:focus-visible \{[^}]*outline: 2px solid/);
+});
+
+const shellCss = stripComments(readFileSync(new URL('../theme/shell.css', import.meta.url), 'utf8'));
+const rowsSource = readFileSync(new URL('./layerRows.js', import.meta.url), 'utf8');
+const panelSource = readFileSync(new URL('../data/managerTogglePanel.js', import.meta.url), 'utf8');
+
+test('the meta line never depends on hover or focus, in either view', () => {
+  for (const [name, sheet] of [['shell.css', shellCss], ['layerGrid.css', css]]) {
+    const selectors = [...sheet.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
+    const bad = selectors.filter((s) => s.includes('.data-toggle-meta') && /:(hover|focus)/.test(s));
+    assert.deepEqual(bad, [], `${name} has no hover/focus rule for the meta line`);
+  }
+  assert.match(shellCss, /\.data-toggle-meta \{\s*display: block;/);
+  assert.match(shellCss, /\.data-toggle-meta:empty \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.data-toggle-meta \{[^}]*display: none/);
+});
+
+test('the meta line is rendered from the existing meta text and tooltipped', () => {
+  assert.match(panelSource, /bottomRow\.className = 'data-toggle-meta';\s*bottomRow\.textContent = this\._buildMetaText\(layer\)/);
+  assert.match(rowsSource, /metaEl\.title = metaEl\.textContent/);
+  // The status tooltip no longer stands in for the hidden meta line.
+  assert.doesNotMatch(rowsSource, /status\.title/);
+});
+
+test('grid tile footer: count left, switch right, pinned to the tile bottom', () => {
+  const tile = css.match(/> \.data-toggle-row \{([^}]*)\}/)?.[1] || '';
+  assert.match(tile, /'meta meta'\s*'count switch'\s*'controls controls'/);
+  assert.match(tile, /grid-template-rows: auto auto 1fr auto auto;/);
+  assert.match(tile, /align-content: stretch;/);
+  assert.match(css, /\.data-count \{\s*grid-area: count;/);
+  assert.match(css, /\.data-toggle-btn \{ grid-area: switch; \}/);
+  assert.match(css, /\.data-toggle-meta \{\s*grid-area: meta;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/);
+});
+
+test('tiles with open row controls still span the full width', () => {
+  assert.match(css, /\.data-toggle-row:has\(> \.data-toggle-controls:not\(\[hidden\]\)\) \{\s*grid-column: 1 \/ -1;/);
+  assert.match(css, /\.data-toggle-controls \{\s*grid-area: controls;/);
 });
