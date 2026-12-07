@@ -43,33 +43,22 @@ test('a clock that runs backwards never yields a negative counter', () => {
   assert.equal(osmWaitLabel(50_000, 10_000), null);
 });
 
-test('keyless wait copy still leads with SIMULASI and never claims live', () => {
+test('the traffic chip copy never carries the OSM queue note; the overlay does', () => {
   const waitLabel = osmWaitLabel(0, 20_000);
-  const feed = trafficFeedPresentation({ liveMode: false, fetching: true, waitLabel });
-  assert.equal(feed.loadingLabel, `SIMULATION — ${waitLabel}`);
-  assert.ok(!LIVE_CLAIM.test(feed.loadingLabel));
-  assert.equal(feed.error, null);
+  const keyless = trafficFeedPresentation({ liveMode: false, fetching: true, waitLabel });
+  assert.equal(keyless.loadingLabel, 'SIMULATION — add a TomTom key for live');
+  assert.ok(!LIVE_CLAIM.test(keyless.loadingLabel));
+  assert.equal(keyless.error, null);
+  const keyed = trafficFeedPresentation({ liveMode: true, fetching: true, waitLabel });
+  assert.equal(keyed.loadingLabel, 'syncing LIVE traffic flow');
+  assert.doesNotMatch(keyed.loadingLabel, /queued/i);
 });
 
-test('wait copy is ignored when nothing is fetching', () => {
-  const waitLabel = osmWaitLabel(0, 20_000);
-  assert.equal(
-    trafficFeedPresentation({ liveMode: false, fetching: false, waitLabel }).loadingLabel,
-    'SIMULATION — add a TomTom key for live',
-  );
-});
-
-test('a keyed layer shows the queue note while fetching, and the outage copy still wins', () => {
-  const waitLabel = osmWaitLabel(0, 20_000);
-  assert.equal(
-    trafficFeedPresentation({ liveMode: true, fetching: true, waitLabel }).loadingLabel,
-    waitLabel,
-  );
+test('the outage copy still wins while fetching', () => {
   const down = trafficFeedPresentation({
     liveMode: true,
     fetching: true,
     flowError: 'TomTom daily quota used up',
-    waitLabel,
   });
   assert.equal(down.loadingLabel, 'SIMULATION — TomTom daily quota used up');
 });

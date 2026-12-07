@@ -4,12 +4,14 @@ import {
   OVERLAY_COLLAPSE_AFTER_MS,
   OVERLAY_MIN_VISIBLE_MS,
   OVERLAY_SHOW_DELAY_MS,
+  closeLoadingOverlay,
   createLoadingOverlayState,
   dismissLoadingOverlay,
   nextOverlayWakeMs,
   presentLoadingOverlay,
   reduceLoadingOverlay,
   selectFirstLoads,
+  trackSwitchedOn,
 } from './loadingOverlayModel.js';
 import { aggregateLayerLoading } from './loadingFeedback.js';
 
@@ -93,15 +95,84 @@ test('collapses to the non-blocking compact card after 15 s of visibility', () =
   assert.equal(view.rows.length, 2);
 });
 
-test('dismissal sticks for the batch; a new batch after idle shows again', () => {
+test('dismissal keeps the compact card for the batch; closing it hides it; a new batch after idle shows again', () => {
   let state = run([[0, [traffic]], [700, [traffic]]]);
   state = dismissLoadingOverlay(state);
-  assert.equal(presentLoadingOverlay(state, 700), null);
+  assert.equal(presentLoadingOverlay(state, 700).mode, 'compact', 'still visible, no scrim');
   state = reduceLoadingOverlay(state, [traffic, cctv], 5000);
-  assert.equal(presentLoadingOverlay(state, 5000), null, 'a layer joining the batch stays dismissed');
+  const joined = presentLoadingOverlay(state, 5000);
+  assert.equal(joined.mode, 'compact', 'a layer joining the batch stays compact');
+  assert.equal(joined.rows.length, 2);
   state = reduceLoadingOverlay(state, [], 6000);
+  assert.equal(presentLoadingOverlay(state, 6000), null, 'gone when every load finished');
   state = run([[7000, [traffic]], [7600, [traffic]]], state);
-  assert.ok(presentLoadingOverlay(state, 7600));
+  assert.equal(presentLoadingOverlay(state, 7600).mode, 'blocking', 'a new batch blocks again');
+
+  state = closeLoadingOverlay(dismissLoadingOverlay(state));
+  assert.equal(presentLoadingOverlay(state, 8000), null);
+  state = reduceLoadingOverlay(state, [traffic, cctv], 9000);
+  assert.equal(presentLoadingOverlay(state, 9000), null, 'closed for the rest of the batch');
+  state = reduceLoadingOverlay(state, [], 10000);
+  state = run([[11000, [traffic]], [11600, [traffic]]], state);
+  assert.ok(presentLoadingOverlay(state, 11600), 'and shown again for the next batch');
+});
+
+test('switch-on cycle: a re-enable whose stale count looks like a refresh still shows the overlay', () => {
+  // Regression: traffic keeps count and lastUpdate across a disable, so after the
+  // first enable settles, its re-fetch normalised to refresh=true and was dropped.
+  const stale = { count: 120, lastUpdate: 5 };
+  const sample = (lifecycleState, stats, enabled = lifecycleState !== 'disabled') => aggregateLayerLoading([
+    { id: 'traffic', name: 'Traffic', enabled, lifecycleState, stats },
+  ]);
+  const cycle = [
+    ['enabling', { loading: true, count: 0 }, 0],
+    ['enabled', { loading: true, count: 0 }, 100],
+    ['enabled', { loading: false, ...stale }, 2000],
+    ['disabled', { loading: false, ...stale }, 3000],
+    ['enabling', { loading: true, ...stale }, 4000],
+    ['enabled', { loading: true, ...stale }, 4100],
+    ['enabled', { loading: true, ...stale }, 4800],
+  ];
+  let switchedOn = {};
+  let state = createLoadingOverlayState();
+  const shown = [];
+  for (const [lifecycle, stats, at] of cycle) {
+    const summary = sample(lifecycle, stats);
+    switchedOn = trackSwitchedOn(switchedOn, summary);
+    const rows = selectFirstLoads(summary, switchedOn);
+    state = reduceLoadingOverlay(state, rows, at);
+    shown.push(Boolean(presentLoadingOverlay(state, at)));
+  }
+  assert.deepEqual(shown, [false, false, false, false, false, false, true]);
+  // The pre-fix selection (no switch-on memory) is what dropped the re-enable.
+  assert.deepEqual(selectFirstLoads(sample('enabled', { loading: true, ...stale })), []);
+});
+
+test('switch-on tracking ends once the layer settles, so later polling refreshes never count', () => {
+  const layer = (lifecycleState, stats) => ({ id: 'traffic', name: 'Traffic', enabled: true, lifecycleState, stats });
+  const stale = { count: 120, lastUpdate: 5 };
+  let switchedOn = trackSwitchedOn({}, aggregateLayerLoading([layer('enabling', { loading: true, ...stale })]));
+  assert.deepEqual(Object.keys(switchedOn), ['traffic']);
+  const loading = aggregateLayerLoading([layer('enabled', { loading: true, ...stale })]);
+  switchedOn = trackSwitchedOn(switchedOn, loading);
+  assert.deepEqual(selectFirstLoads(loading, switchedOn).map((row) => row.id), ['traffic']);
+  switchedOn = trackSwitchedOn(switchedOn, aggregateLayerLoading([layer('enabled', { loading: false, ...stale })]));
+  assert.deepEqual(switchedOn, {});
+  const poll = aggregateLayerLoading([layer('enabled', { loading: true, ...stale })]);
+  assert.deepEqual(selectFirstLoads(poll, trackSwitchedOn(switchedOn, poll)), [], 'a periodic refresh does not count');
+});
+
+test('a re-enabled layer that reports refreshing while it shows data is a refresh', () => {
+  const layer = (lifecycleState, stats) => ({ id: 'cctv', name: 'CCTV', enabled: true, lifecycleState, stats });
+  const first = aggregateLayerLoading([layer('enabling', { count: 40, lastUpdate: 5 })]);
+  const switchedOn = trackSwitchedOn({}, first);
+  const revalidating = aggregateLayerLoading([layer('enabled', { refreshing: true, count: 40, lastUpdate: 5 })]);
+  assert.deepEqual(selectFirstLoads(revalidating, trackSwitchedOn(switchedOn, revalidating)), []);
+});
+
+test('an instant cache hit under 600 ms never shows the overlay', () => {
+  const state = run([[0, [traffic]], [250, [traffic]], [500, []]]);
+  assert.equal(presentLoadingOverlay(state, 500), null);
 });
 
 test('splash or a modal keeps it hidden and it appears once they lift', () => {
@@ -133,5 +204,6 @@ test('wake timing: show delay, one-second ticks, hold, nothing when idle', () =>
   assert.equal(nextOverlayWakeMs(blockedLong, 5000), 1000);
   const shown = run([[0, [traffic]], [700, [traffic]]]);
   assert.equal(nextOverlayWakeMs(shown, 1200), 500);
-  assert.equal(nextOverlayWakeMs(dismissLoadingOverlay(shown), 1200), null);
+  assert.equal(nextOverlayWakeMs(dismissLoadingOverlay(shown), 1200), 500, 'the compact card keeps counting seconds');
+  assert.equal(nextOverlayWakeMs(closeLoadingOverlay(shown), 1200), null);
 });

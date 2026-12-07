@@ -81,7 +81,11 @@ test('universal notice masks active loading only for its own fixed dwell', () =>
   const notice = createGlobalStatusNotice('Shared Satelit unavailable', 300);
 
   assert.equal(presentGlobalLoadingStatus(notice, loading, summary, 301).label, 'Shared Satelit unavailable');
-  assert.equal(presentGlobalLoadingStatus(notice, loading, summary, notice.hideAt).label, 'LOADING LIVE DATA');
+  assert.equal(
+    presentGlobalLoadingStatus(notice, loading, summary, notice.hideAt),
+    null,
+    'a first load is the overlay\'s, so nothing is left once the notice expires',
+  );
 });
 
 test('terminal failure preempts a finite notice, whose full dwell starts afterward', () => {
@@ -190,13 +194,34 @@ test('delays initial loading so instant operations never flash', () => {
   assert.equal(presentLoadingFeedback(finished, aggregateLayerLoading([]), 150), null);
 });
 
-test('reveals sustained loading and then a bounded completion state', () => {
+test('the top chip no longer announces first loads; the loading overlay owns them', () => {
   const summary = aggregateLayerLoading([{ id: 'a', name: 'A', lifecycleState: 'enabling' }]);
   const pending = reduceLoadingFeedback(createLoadingFeedbackState(), summary, 100);
   const visible = reduceLoadingFeedback(pending, summary, 300);
-  assert.equal(presentLoadingFeedback(visible, summary, 300).label, 'LOADING LIVE DATA');
+  assert.equal(presentLoadingFeedback(visible, summary, 300), null);
+  const complete = reduceLoadingFeedback(visible, aggregateLayerLoading([]), 350);
+  assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 350), null);
+});
+
+test('the top chip keeps the updating indication and a bounded completion state for refreshes', () => {
+  const summary = aggregateLayerLoading([
+    { id: 'a', name: 'A', enabled: true, stats: { loading: true, count: 8, lastUpdate: 5 } },
+  ]);
+  const pending = reduceLoadingFeedback(createLoadingFeedbackState(), summary, 100);
+  const visible = reduceLoadingFeedback(pending, summary, 300);
+  assert.equal(presentLoadingFeedback(visible, summary, 300).label, 'UPDATING LIVE DATA');
   const complete = reduceLoadingFeedback(visible, aggregateLayerLoading([]), 350);
   assert.equal(presentLoadingFeedback(complete, aggregateLayerLoading([]), 350).label, 'LOAD COMPLETE');
+});
+
+test('the top chip still reports a failed first load', () => {
+  const summary = aggregateLayerLoading([{ id: 'a', name: 'A', lifecycleState: 'enabling' }]);
+  let state = reduceLoadingFeedback(createLoadingFeedbackState(), summary, 100);
+  state = reduceLoadingFeedback(state, summary, 300);
+  state = reduceLoadingFeedback(state, aggregateLayerLoading([]), 350, {
+    type: 'visibility-failed', layerId: 'a', error: new Error('offline'),
+  });
+  assert.equal(presentLoadingFeedback(state, aggregateLayerLoading([]), 350).label, 'LOAD FAILED');
 });
 
 test('terminal loading feedback centers its label without an empty detail slot', () => {
