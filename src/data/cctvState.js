@@ -133,6 +133,8 @@ export const S = {
   _groupByKey: new Map(),
   _groupPositions: new Map(),
   _groupLabels: null,
+  _groupBillboards: null,
+  _groupTooltip: null,
   _groupBadges: new Map(),
   _hoveredBadgeId: null,
   _badgeMode: false,

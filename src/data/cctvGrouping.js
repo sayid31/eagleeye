@@ -67,10 +67,33 @@ export function lonArc(lons) {
 }
 
 /**
+ * The member nearest to a point (equirectangular distance, antimeridian-safe).
+ * A corridor is long and curved, so its centroid can lie far from every camera;
+ * the pin's tip sits on this real member instead. The first of equals wins.
+ * @param {Array<{lat: number, lon: number}>} members
+ * @param {{lat: number, lon: number}} point
+ * @returns {{lat: number, lon: number}}
+ */
+export function nearestMember(members, point) {
+  const cosLat = Math.cos((point.lat * Math.PI) / 180);
+  let best = members[0];
+  let bestDistance = Infinity;
+  for (const member of members) {
+    const dLon = wrapLon(member.lon - point.lon) * cosLat;
+    const distance = dLon * dLon + (member.lat - point.lat) ** 2;
+    if (distance < bestDistance) {
+      best = member;
+      bestDistance = distance;
+    }
+  }
+  return { lat: best.lat, lon: best.lon };
+}
+
+/**
  * Builds the group index of a catalog (every camera is in exactly one group).
  * @param {Array<{id: string, name?: string, lat: number, lon: number}>} cameras
  * @returns {Array<{key: string, label: string, kind: string, count: number, ids: string[], names: string[],
- *   centroid: {lat: number, lon: number}, bbox: {south: number, north: number, west: number, span: number}}>}
+ *   centroid: {lat: number, lon: number}, anchor: {lat: number, lon: number}, bbox: {south: number, north: number, west: number, span: number}}>}
  *   Largest group first. `bbox.west + bbox.span` may pass the antimeridian.
  */
 export function buildGroupIndex(cameras) {
@@ -79,7 +102,7 @@ export function buildGroupIndex(cameras) {
     const group = cctvGroupKey(camera);
     let entry = byKey.get(group.key);
     if (!entry) {
-      entry = { ...group, ids: [], names: [], lats: [], lons: [] };
+      entry = { ...group, ids: [], names: [], lats: [], lons: [], members: [] };
       byKey.set(group.key, entry);
     }
     entry.ids.push(camera.id);
@@ -87,18 +110,21 @@ export function buildGroupIndex(cameras) {
     if (Number.isFinite(camera.lat) && Number.isFinite(camera.lon)) {
       entry.lats.push(camera.lat);
       entry.lons.push(camera.lon);
+      entry.members.push({ lat: camera.lat, lon: camera.lon });
     }
   }
   const groups = [];
-  for (const { lats, lons, ...entry } of byKey.values()) {
+  for (const { lats, lons, members, ...entry } of byKey.values()) {
     // A group whose cameras have no coordinates cannot be placed; its cameras
     // stay reachable through the picker and counts, which do not use groups.
     if (!lats.length) continue;
     const arc = lonArc(lons);
+    const centroid = { lat: lats.reduce((sum, v) => sum + v, 0) / lats.length, lon: arc.mid };
     groups.push({
       ...entry,
       count: entry.ids.length,
-      centroid: { lat: lats.reduce((sum, v) => sum + v, 0) / lats.length, lon: arc.mid },
+      centroid,
+      anchor: nearestMember(members, centroid),
       bbox: { south: Math.min(...lats), north: Math.max(...lats), west: arc.west, span: arc.span },
     });
   }
