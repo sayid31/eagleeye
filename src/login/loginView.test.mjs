@@ -52,10 +52,10 @@ test('Google button: only with next=/dev… AND googleSignIn from /api/me', () =
   assert.equal(showGoogleButton(q('next=/dev'), null), false);
 });
 
-test('developerSignInLink: "Developer sign-in" on the standard page, "Standard sign-in" in developer mode, nothing without Google', () => {
+test('developerSignInLink: "Developer login" on the standard page, "Standard login" in developer mode, nothing without Google', () => {
   const me = { configured: true, signedIn: false, googleSignIn: true };
-  const toDev = { href: '/login?next=/dev', label: 'Developer sign-in' };
-  const toStandard = { href: '/login', label: 'Standard sign-in' };
+  const toDev = { href: '/login?next=/dev', label: 'Developer login' };
+  const toStandard = { href: '/login', label: 'Standard login' };
   assert.deepEqual(developerSignInLink(q(''), me), toDev);
   assert.deepEqual(developerSignInLink(q('next=/admin'), me), toDev);
   assert.deepEqual(developerSignInLink(q('notice=session'), me), toDev);

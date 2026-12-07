@@ -43,8 +43,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
-- **A way to the developer sign-in from the login page.** When Google sign-in is set up, the login page has a "Developer sign-in"
-  link under the form (it opens `/login?next=/dev`, where the Google button shows), and "Standard sign-in" takes you back.
+- **A way to the developer login from the login page.** When Google sign-in is set up, the login page has a "Developer login"
+  link under the form (it opens `/login?next=/dev`, where the Google button shows), and "Standard login" takes you back.
 
 - **Action Log shows how a destination was chosen.** Voice "fly to" and location-search records now include which path decided the
   destination (preset city, coordinates, curated landmark, geocoder or nearby-place recovery) and why.

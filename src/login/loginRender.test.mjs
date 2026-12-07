@@ -78,14 +78,14 @@ test('LoginApp: the card has exactly one <h1>, the title, the way back home and 
 
 test('FooterLinks: the sign-in switch is a real link next to "Back to home" and absent without one', async () => {
   const { FooterLinks } = await load('LoginApp');
-  const dev = render(h(FooterLinks, { switchLink: { href: '/login?next=/dev', label: 'Developer sign-in' } }));
-  assert.match(dev, /<a href="\/login\?next=\/dev"[^>]*>Developer sign-in<\/a>/);
+  const dev = render(h(FooterLinks, { switchLink: { href: '/login?next=/dev', label: 'Developer login' } }));
+  assert.match(dev, /<a href="\/login\?next=\/dev"[^>]*>Developer login<\/a>/);
   assert.match(dev, /href="\/"[^>]*>(?:(?!<\/a>).)*Back to home/);
   assert.match(dev, /focus-visible:ring-3/, 'visible focus ring');
-  const standard = render(h(FooterLinks, { switchLink: { href: '/login', label: 'Standard sign-in' } }));
-  assert.match(standard, /<a href="\/login"[^>]*>Standard sign-in<\/a>/);
+  const standard = render(h(FooterLinks, { switchLink: { href: '/login', label: 'Standard login' } }));
+  assert.match(standard, /<a href="\/login"[^>]*>Standard login<\/a>/);
   const none = render(h(FooterLinks, { switchLink: null }));
-  assert.doesNotMatch(none, /Developer sign-in|Standard sign-in/);
+  assert.doesNotMatch(none, /Developer login|Standard login/);
   assert.match(none, /Back to home/);
   assert.doesNotMatch(dev, /<h1/);
 });
