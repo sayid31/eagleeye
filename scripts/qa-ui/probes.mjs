@@ -67,7 +67,8 @@ export const PROBES = [
       await press(page, 'ArrowDown');
       assert.equal((await focusInfo(page, '[role="menu"]')).inside, true, 'arrow keys move focus into the menu');
       const items = await page.$$eval('[role="menu"] [role^="menuitem"]', (nodes) => nodes.map((n) => n.textContent.trim()));
-      for (const wanted of ['Open map', 'Open Admin area', 'Sign out']) assert.ok(items.some((t) => t.includes(wanted)), `menu item "${wanted}" in ${items.join(' | ')}`);
+      assert.ok(items.some((t) => t.includes('Sign out')), `menu item "Sign out" in ${items.join(' | ')}`);
+      assert.ok(!items.some((t) => /Open map|Open Admin area|Open Developer area/.test(t)), `the map and area links moved to the sidebar: ${items.join(' | ')}`);
       assert.ok(!items.some((t) => /theme|light|dark|system/i.test(t)), `the account menu has no theme item: ${items.join(' | ')}`);
       await expectEscapeRestoresFocus(page, '[role="menu"]', USER_MENU);
     },
@@ -126,6 +127,11 @@ export const PROBES = [
         assert.ok(next >= at, `mobile menu is missing "${wanted}" (or it is out of the original order)`);
         at = next + wanted.length;
       }
+      for (const wanted of ['Switch to', 'Open map', 'Open Admin area']) {
+        const next = text.indexOf(wanted, at);
+        assert.ok(next >= at, `mobile menu is missing the "${wanted}" group item (or it is not below the page menu)`);
+        at = next + wanted.length;
+      }
       await expectFocusTrapped(page, '[role="dialog"]', 8);
       await expectEscapeRestoresFocus(page, '[role="dialog"]', SIDEBAR_TRIGGER);
     },
@@ -135,6 +141,8 @@ export const PROBES = [
     async run(page, env) {
       const labels = await page.$$eval('nav[aria-label$="navigation"] a', (nodes) => nodes.map((n) => n.textContent.trim()));
       assert.deepEqual(labels, DEV_ITEMS.map(([label]) => label), 'sidebar items equal the original menu, in order');
+      const switchLinks = await page.$$eval('[data-slot="sidebar"] nav[aria-labelledby="sidebar-switch-title"] a', (nodes) => nodes.map((n) => [n.textContent.trim(), n.getAttribute('href')]));
+      assert.deepEqual(switchLinks, [['Open map', '/app'], ['Open Admin area', '/admin']], 'the "Switch to" group sits beside the menu, not inside it');
       for (const [label, path, title] of DEV_ITEMS) {
         await page.goto(`${env.url}/dev${path === '/' ? '' : path}`, { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#main-content h1');

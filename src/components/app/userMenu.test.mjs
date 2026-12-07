@@ -32,6 +32,14 @@ test('UserMenu with a photo mounts the avatar image with empty alt, and keeps th
   assert.match(source, /<AvatarImage src=\{photo\} alt=""/);
 });
 
+test('UserMenu no longer holds the map or area links (they live in the sidebar "Switch to" group)', async () => {
+  const source = readFileSync(new URL('./UserMenu.jsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /openMap|areaLink|mapHref|areaSwitch/);
+  assert.match(source, /SHELL_COPY\.signOut\b/);
+  const html = await renderMenu({ email: 'a@b.test', role: 'super_admin' });
+  assert.doesNotMatch(html, /Open map|Open Admin area|Open Developer area/);
+});
+
 test('UserMenu ignores a non-same-origin avatarUrl and shows initials', async () => {
   const html = await renderMenu({ name: 'Budi Santoso', email: 'budi@example.test', role: 'user', avatarUrl: 'https://evil.example/a.png' });
   assert.doesNotMatch(html, /evil\.example/);

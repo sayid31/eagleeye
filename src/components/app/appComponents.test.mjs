@@ -165,7 +165,8 @@ test('AppShell (dev): skip link first, one labelled sidebar nav with group title
     assert.ok(next >= at, `sidebar has "${text}" after the previous item (original order)`);
     at = next;
   }
-  for (const gone of ['Access', 'Controls', 'Activity', 'Switch', 'Server logs']) assert.ok(!html.includes(gone), `no "${gone}"`);
+  for (const gone of ['Access', 'Controls', 'Activity', 'Server logs']) assert.ok(!html.includes(gone), `no "${gone}"`);
+  assert.ok(!html.includes('>Switch<'), 'no old "Switch" menu entry (only the "Switch to" group title)');
   assert.ok(!html.includes('Component catalog'), 'hidden item is not in the sidebar');
   assert.match(html, />Developer</);
   assert.match(html, /aria-current="page"[^>]*>(?:<svg[^>]*><\/svg>|<svg[\s\S]*?<\/svg>)<span>Usage &amp; Cost/);
@@ -173,6 +174,12 @@ test('AppShell (dev): skip link first, one labelled sidebar nav with group title
   assert.doesNotMatch(html, /aria-label="Account menu/, 'no aria-label that would differ from the visible text (WCAG 2.5.3)');
   assert.match(html, /<h1>Page content<\/h1>/);
   assert.match(html, /aria-label="Open or close the side menu"/);
+  // "Switch to" group: its own landmark after the page menu, before the account menu, real links.
+  assert.match(html, /<nav aria-labelledby="sidebar-switch-title"/);
+  assert.match(html, /id="sidebar-switch-title"[^>]*>Switch to</);
+  assert.ok(html.indexOf('>Audit<') < html.indexOf('>Switch to<') && html.indexOf('>Switch to<') < html.indexOf('data-account-menu'), 'group sits between the page menu and the account menu');
+  assert.match(html, /<a [^>]*href="\/app"[^>]*><svg[\s\S]*?<\/svg><span>Open map<\/span>/);
+  assert.match(html, /<a [^>]*href="\/admin"[^>]*><svg[\s\S]*?<\/svg><span>Open Admin area<\/span>/);
 });
 
 test('AppShell (admin): no Developer badge and the four admin items', async () => {
@@ -186,6 +193,8 @@ test('AppShell (admin): no Developer badge and the four admin items', async () =
   assert.match(html, /<nav aria-label="Admin navigation"/);
   for (const text of ['Overview', 'Users', 'Login Log', 'Audit']) assert.ok(html.includes(`>${text}<`), text);
   assert.ok(!html.includes('Activity'));
+  assert.match(html, /<span>Open map<\/span>/);
+  assert.doesNotMatch(html, /Open Admin area|Open Developer area/, 'an admin is offered no other area');
 });
 
 test('AppShell (dev): a nested page marks only itself current, not its parent page (/server-log/audit vs /server-log)', async () => {
