@@ -1974,9 +1974,13 @@ SKIPPED as OWNER-RUN.
   The panel is 560 px wide in both views (`--layers-panel-width` in `layerGrid.css`, twice the old 280 px), capped to
   `100vw - var(--left-stack-x) - 16px`; from 721 px up only `#data-panel` takes it, and at 720 px and below the stacked panels
   stay full width as before. A tile name wraps to two lines and is then cut, the full name stays in the tooltip. The header is one
-  flex row: the title and the "N active" pill may shrink (`min-width: 0`, ellipsis); the List/Grid switch and the close button never do. Each tile shows the icon, name,
-  status dot + word, count and the switch; a name or status too long for the tile is cut with its full text in the tooltip,
-  and the hover-only source line moves to the status tooltip. A tile whose layer has open row controls (chips, legend)
+  flex row: the title and the "N active" pill may shrink (`min-width: 0`, ellipsis); the List/Grid switch and the close button never do. Each tile shows, top to bottom, the icon and name,
+  the status dot + word, the meta line (source and freshness, always visible in both views, one line with an ellipsis and
+  the full text in its tooltip in Grid; a layer with no meta text gets no empty line, `.data-toggle-meta:empty`) and a footer
+  with the count on the left and the switch on the right. The footer is pinned to the tile bottom: the tile is a grid
+  whose meta row is `1fr`, and tiles in one grid row stretch to equal height, so all footers in a row share one line even
+  when names wrap differently. A name or status too long for the tile is cut with its full text in the tooltip. In List the
+  meta line sits under the status. A tile whose layer has open row controls (chips, legend)
   spans the full width. Rows, switches and `data-layer-id` are unchanged, so toggling and voice are not affected.
 - `#cesium-credits` is moved to the status bar's right end (`chrome.css`, `!important` to beat the legacy
   bottom-left rules) and is never hidden. The status bar and the dock no longer overlap.

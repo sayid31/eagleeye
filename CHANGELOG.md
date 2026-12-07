@@ -19,6 +19,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Data Layers shows each layer's source and freshness all the time.** The line under the status (for example
+  "CelesTrak · 6m ago") no longer waits for the pointer; it is visible in List and in Grid, where it is cut with an
+  ellipsis and the full text shows on hover. In Grid the count and the switch now sit in a footer at the bottom of every
+  tile, so the tiles line up whatever the length of their names.
 - **The Data Layers panel is twice as wide.** It is 560 px (it was 280 px) in both List and Grid, so layer names no longer
   wrap to three lines or get cut off, and Grid shows three columns. On narrow screens it behaves as before. The header no
   longer lets "DATA LAYERS" run into the "N active" pill: the title or the pill is shortened instead, and the close button
