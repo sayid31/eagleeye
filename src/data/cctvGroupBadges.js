@@ -40,6 +40,16 @@ export function iconCollapsed(badgeMode, cameraId, exemptIds) {
   return true;
 }
 
+/**
+ * Whether the ambient thumbnail cards may show: not while the group pins do
+ * (they come back when the pins dissolve into individual cameras).
+ * @param {boolean} badgeMode
+ * @returns {boolean}
+ */
+export function ambientCardsAllowed(badgeMode) {
+  return !badgeMode;
+}
+
 /** Badge caption: "<label> · <count>". */
 export function badgeCaption(label, count) {
   return `${label} · ${count}`;
