@@ -37,6 +37,8 @@ export function normalizeLayerLoading(layer = {}) {
     label: layerLabel(String(layer.id || ''), String(layer.name || layer.id || 'Layers')),
     loading,
     disabling,
+    // Explicit "revalidating data that is already on screen" flag from the layer or manager.
+    revalidating: stats.refreshing === true,
     refresh: loading && layer.enabled && (stats.refreshing === true || accepted),
     lifecycleState,
     count,
@@ -287,6 +289,10 @@ export function reduceLoadingFeedback(previous, summary, nowMs, event = null) {
 /** Build the user-facing status copy for the current loading state. */
 export function presentLoadingFeedback(state, summary, nowMs) {
   if (!state?.visible) return null;
+  // Switching a layer on and waiting for its data is the loading overlay's job
+  // (loadingOverlay.js); this status line keeps refreshes, turn-off and failures.
+  if (state.phase === 'loading' && state.operation === 'loading') return null;
+  if (state.phase === 'terminal' && state.operation === 'loading' && state.terminal === 'complete') return null;
   if (state.phase === 'terminal') {
     const labels = { complete: 'LOAD COMPLETE', cancelled: 'LOAD CANCELLED', error: 'LOAD FAILED' };
     const label = state.operation === 'disabling' && state.terminal === 'complete'

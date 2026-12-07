@@ -1,7 +1,7 @@
 /**
  * @file DOM controller for the blocking "Loading data" overlay (#loading-overlay).
  *
- * Reads the same layer summary as the loading chip (passed in as `sample`),
+ * Reads the layer summary (passed in as `sample`),
  * runs it through the pure model in loadingOverlayModel.js and paints the
  * result. Work happens on layer status events (`update`) plus ONE timeout that
  * is armed only while something is pending or visible; nothing runs per frame.
@@ -9,12 +9,14 @@
  * @module loadingOverlay
  */
 import {
+  closeLoadingOverlay,
   createLoadingOverlayState,
   dismissLoadingOverlay,
   nextOverlayWakeMs,
   presentLoadingOverlay,
   reduceLoadingOverlay,
   selectFirstLoads,
+  trackSwitchedOn,
 } from './loadingOverlayModel.js';
 
 /** Selector for modal surfaces that must not be covered by the overlay. */
@@ -39,7 +41,7 @@ export function isLoadingOverlayBlocked(doc) {
  * @param {() => object} options.sample - Returns the current `aggregateLayerLoading` summary.
  * @param {Document} [options.doc] - Document (injectable for tests).
  * @param {() => number} [options.now] - Clock in ms.
- * @returns {{update: () => void, dismiss: () => void, destroy: () => void}} Controller.
+ * @returns {{update: () => void, dismiss: () => void, close: () => void, destroy: () => void}} Controller.
  */
 export function createLoadingOverlay({
   root, announce, sample, doc = document, now = () => performance.now(),
@@ -49,13 +51,14 @@ export function createLoadingOverlay({
   const button = root.querySelector('[data-loading-overlay-dismiss]');
   const closeButton = root.querySelector('[data-loading-overlay-close]');
   let state = createLoadingOverlayState();
+  let switchedOn = {};
   let timer = null;
   let paintedKey = '';
   let announced = '';
   let keyListening = false;
 
   const onKeydown = (event) => {
-    if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+    if (event.key === 'Escape' && !event.defaultPrevented && root.dataset.mode === 'blocking') dismiss();
   };
   const setKeyListener = (on) => {
     if (on === keyListening) return;
@@ -114,7 +117,9 @@ export function createLoadingOverlay({
 
   function update() {
     const at = now();
-    state = reduceLoadingOverlay(state, selectFirstLoads(sample()), at, {
+    const summary = sample();
+    switchedOn = trackSwitchedOn(switchedOn, summary);
+    state = reduceLoadingOverlay(state, selectFirstLoads(summary, switchedOn), at, {
       blocked: isLoadingOverlayBlocked(doc),
     });
     const view = presentLoadingOverlay(state, at);
@@ -126,24 +131,33 @@ export function createLoadingOverlay({
     arm();
   }
 
+  /** Drop the scrim but keep the compact card while loads continue. */
   function dismiss() {
     state = dismissLoadingOverlay(state);
+    paint(presentLoadingOverlay(state, now()));
+    arm();
+  }
+
+  /** Hide the compact card for this batch. */
+  function close() {
+    state = closeLoadingOverlay(state);
     paint(null);
     arm();
   }
 
   button?.addEventListener('click', dismiss);
-  closeButton?.addEventListener('click', dismiss);
+  closeButton?.addEventListener('click', close);
 
   return {
     update,
     dismiss,
+    close,
     destroy() {
       clearTimeout(timer);
       timer = null;
       setKeyListener(false);
       button?.removeEventListener('click', dismiss);
-      closeButton?.removeEventListener('click', dismiss);
+      closeButton?.removeEventListener('click', close);
       root.hidden = true;
     },
   };

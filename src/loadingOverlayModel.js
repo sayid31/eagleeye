@@ -1,8 +1,8 @@
 /**
  * @file Pure state machine for the blocking "Loading data" overlay.
  *
- * It consumes the SAME layer summary as the top-centre loading chip
- * (`aggregateLayerLoading` in loadingFeedback.js) and only decides when the
+ * It consumes the layer summary (`aggregateLayerLoading` in
+ * loadingFeedback.js) and only decides when the
  * overlay shows, collapses and hides. No DOM, no timers: the caller passes
  * the clock, so every transition is testable with a fake one.
  *
@@ -19,16 +19,38 @@ export const OVERLAY_MIN_VISIBLE_MS = 500;
 export const OVERLAY_COLLAPSE_AFTER_MS = 15000;
 
 /**
- * Pick the layers that are loading their FIRST data. Periodic refreshes of an
- * enabled layer, layers being turned off and failed layers never count.
+ * Remember which layers were switched on and have not settled yet. A layer
+ * keeps its count and last-update stamp across a disable, so on a re-enable
+ * those stale values would make its first fetch look like a periodic refresh;
+ * this set is what tells the two apart.
+ * @param {Record<string, true>} previous - Prior set (id -> true).
  * @param {{records?: object[]}} summary - `aggregateLayerLoading` result.
- * @returns {{id: string, label: string, note: string}[]} One row per first load.
+ * @returns {Record<string, true>} Next set: ids enabling now, or still loading since they were.
  */
-export function selectFirstLoads(summary) {
+export function trackSwitchedOn(previous, summary) {
+  const next = {};
+  for (const record of summary?.records || []) {
+    if (record.disabling) continue;
+    if (record.lifecycleState === 'enabling') next[record.id] = true;
+    else if (previous?.[record.id] && record.loading) next[record.id] = true;
+  }
+  return next;
+}
+
+/**
+ * Pick the layers that are waiting for data they have not shown yet: just
+ * switched on and loading. Periodic refreshes of a layer already showing data,
+ * layers being turned off and failed layers never count.
+ * @param {{records?: object[]}} summary - `aggregateLayerLoading` result.
+ * @param {Record<string, true>} [switchedOn] - `trackSwitchedOn` result for this sample.
+ * @returns {{id: string, label: string, note: string}[]} One row per layer waiting for data.
+ */
+export function selectFirstLoads(summary, switchedOn = {}) {
   return (summary?.records || [])
     .filter((record) => record.loading
       && !record.disabling
-      && (record.lifecycleState === 'enabling' || !record.refresh)
+      && (record.lifecycleState === 'enabling'
+        || (switchedOn[record.id] ? !record.revalidating : !record.refresh))
       && !record.error && !record.unavailable && !record.keyRequired)
     .map((record) => ({ id: record.id, label: record.label, note: record.waitNote || '' }));
 }
@@ -41,6 +63,7 @@ export function createLoadingOverlayState() {
     pendingSince: null,
     visibleSince: null,
     dismissed: false,
+    closed: false,
     holdRows: [],
   };
 }
@@ -67,18 +90,28 @@ export function reduceLoadingOverlay(previous, rows, now, { blocked = false } = 
 
   const pendingSince = state.pendingSince ?? now;
   const next = { ...state, starts, rows, pendingSince, holdRows: rows };
-  if (blocked || state.dismissed) return { ...next, visibleSince: null };
+  if (blocked || state.closed) return { ...next, visibleSince: null };
   if (state.visibleSince !== null) return next;
   return now - pendingSince >= OVERLAY_SHOW_DELAY_MS ? { ...next, visibleSince: now } : next;
 }
 
 /**
- * "Continue in background": hide until the batch goes idle.
+ * "Continue in background" / Esc: drop the scrim but keep the compact corner
+ * card until the loads finish, so the user still sees something is loading.
  * @param {object} state - Current state.
- * @returns {object} State with the batch dismissed.
+ * @returns {object} State with the batch dismissed to the compact card.
  */
 export function dismissLoadingOverlay(state) {
-  return { ...state, dismissed: true, visibleSince: null };
+  return { ...state, dismissed: true };
+}
+
+/**
+ * Close button of the compact card: hide it until the batch goes idle.
+ * @param {object} state - Current state.
+ * @returns {object} State with the batch closed.
+ */
+export function closeLoadingOverlay(state) {
+  return { ...state, dismissed: true, closed: true, visibleSince: null };
 }
 
 /**
@@ -98,7 +131,7 @@ export function presentLoadingOverlay(state, now) {
     note: row.note ? row.note.charAt(0).toUpperCase() + row.note.slice(1) : '',
   }));
   const names = rows.map((row) => row.label).join(', ');
-  const compact = now - state.visibleSince >= OVERLAY_COLLAPSE_AFTER_MS;
+  const compact = state.dismissed || now - state.visibleSince >= OVERLAY_COLLAPSE_AFTER_MS;
   return {
     mode: compact ? 'compact' : 'blocking',
     title: compact ? `Still loading: ${rows.map((row) => row.label).join(' · ')}` : 'Loading data',
@@ -120,8 +153,8 @@ export function nextOverlayWakeMs(state, now) {
     waits.push(1000 - ((now - state.visibleSince) % 1000));
     if (!state.rows.length) waits.push(OVERLAY_MIN_VISIBLE_MS - (now - state.visibleSince));
     const collapseIn = OVERLAY_COLLAPSE_AFTER_MS - (now - state.visibleSince);
-    if (collapseIn > 0) waits.push(collapseIn);
-  } else if (state.pendingSince !== null && !state.dismissed && state.rows.length) {
+    if (collapseIn > 0 && !state.dismissed) waits.push(collapseIn);
+  } else if (state.pendingSince !== null && !state.closed && state.rows.length) {
     // Past the delay yet still hidden means the splash or a modal blocks it:
     // re-check once a second until it lifts.
     const left = OVERLAY_SHOW_DELAY_MS - (now - state.pendingSince);
