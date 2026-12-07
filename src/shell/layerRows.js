@@ -70,6 +70,8 @@ export function applyRowPlan(container, plan) {
       left.appendChild(label);
     }
     if (label && label.textContent !== entry.label) label.textContent = entry.label;
+    // Grid tiles truncate long names, so the full name is always in the tooltip.
+    if (label && label.title !== entry.label) label.title = entry.label;
     let status = row.querySelector(':scope > .ee-layer-status');
     if (!status) {
       status = document.createElement('div');
@@ -80,5 +82,9 @@ export function applyRowPlan(container, plan) {
     if (status.dataset.state !== entry.statusKey) status.dataset.state = entry.statusKey;
     const text = status.querySelector('.ee-layer-status-text');
     if (text.textContent !== entry.statusText) text.textContent = entry.statusText;
+    // The grid hides the hover-only meta line, so its text (source, error,
+    // age) rides on the status tooltip instead and stays reachable.
+    const meta = row.querySelector('.data-toggle-meta')?.textContent || '';
+    if (status.title !== meta) status.title = meta;
   }
 }

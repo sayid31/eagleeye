@@ -7,6 +7,9 @@ import { ellipsoidalToMslDisplayM, geoidHeight } from '../data/geoid.js';
 import { activeCount, applyRowPlan, planRows } from './layerRows.js';
 import { summarizeSources } from './layerStatus.js';
 import {
+  layerViewSwitcherMarkup, normalizeLayerView, readLayerView, writeLayerView,
+} from './layerViewMode.js';
+import {
   formatAltitude, formatDms, formatMgrs, formatUtcClock, healthLabels,
 } from './shellFormat.js';
 import { mapTone } from './mapTone.js';
@@ -96,6 +99,41 @@ export function initShell({ viewer, dataManager, mapStackController }) {
     syncPanelHeader(layers);
   }
 
+  // List/grid switch for the layer panel. Only `data-view` on the container and
+  // the pressed state change; the rows themselves are untouched.
+  function mountLayerView() {
+    const header = document.querySelector('#data-panel .panel-header');
+    const container = $('data-toggles');
+    if (!header || !container) return () => {};
+    let storage = null;
+    try {
+      storage = window.localStorage;
+    } catch {
+      // Blocked storage: the choice just is not remembered.
+    }
+    const apply = (mode) => {
+      container.dataset.view = mode;
+      for (const button of header.querySelectorAll('[data-layer-view]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.layerView === mode));
+      }
+    };
+    header.querySelector('.panel-collapse-btn')
+      ?.insertAdjacentHTML('beforebegin', layerViewSwitcherMarkup(readLayerView(storage)));
+    apply(readLayerView(storage));
+    const onClick = (event) => {
+      const mode = event.target.closest?.('[data-layer-view]')?.dataset.layerView;
+      if (!mode) return;
+      apply(normalizeLayerView(mode));
+      writeLayerView(mode, storage);
+    };
+    header.addEventListener('click', onClick);
+    return () => {
+      header.removeEventListener('click', onClick);
+      header.querySelector('.ee-layer-view')?.remove();
+      delete container.dataset.view;
+    };
+  }
+
   function syncPanelHeader(layers) {
     const header = document.querySelector('#data-panel .panel-header');
     if (!header) return;
@@ -136,6 +174,7 @@ export function initShell({ viewer, dataManager, mapStackController }) {
 
   const tick = () => { $('shell-clock').textContent = formatUtcClock(new Date()); };
   tick();
+  cleanups.push(mountLayerView());
   refreshLayers();
   refreshPosition();
   const timers = [

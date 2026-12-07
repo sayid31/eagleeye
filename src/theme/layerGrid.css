@@ -1,0 +1,131 @@
+/* Data Layers panel: List / Grid switch and the grid tiles. Grid is only a
+   different layout of the same rows (#data-toggles[data-view='grid']), so the
+   switch, counts, row controls and every data attribute stay where they are.
+   Loaded last, after close.css, because it adjusts the header that file styles. */
+
+/* Header: title, "N active" pill, view switch and close share one 248px row. */
+body.ee-shell #data-panel .panel-header { gap: 8px; }
+body.ee-shell #data-panel .panel-title { min-width: 0; white-space: nowrap; }
+body.ee-shell #data-panel .panel-header .panel-collapse-btn[data-collapse-target] { margin-left: 0; }
+
+.ee-layer-view {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--ee-border);
+  border-radius: 8px;
+}
+
+.ee-layer-view-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--ee-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ee-layer-view-btn .material-symbols-outlined { font-size: 16px; }
+
+.ee-layer-view-btn:hover { background: var(--ee-surface-2); color: var(--ee-text); }
+
+/* Pressed is shape (filled chip) as well as colour. */
+.ee-layer-view-btn[aria-pressed='true'] {
+  color: var(--ee-on-accent);
+  background: var(--ee-accent);
+}
+
+.ee-layer-view-btn:focus-visible {
+  outline: 2px solid var(--ee-accent);
+  outline-offset: 2px;
+}
+
+/* ---- grid tiles ---------------------------------------------------------------
+   2 columns at the default 280px panel (each >= 108px), 3 once the panel is wide
+   enough for three, so a wider panel uses its width instead of stretching tiles. */
+body.ee-shell .data-toggle-list[data-view='grid'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  align-content: start;
+  gap: 6px;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] > .ee-layer-group {
+  grid-column: 1 / -1;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] > .data-toggle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'left left'
+    'status status'
+    'count switch'
+    'controls controls';
+  align-content: start;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--ee-surface-2);
+  border: 1px solid var(--ee-border);
+}
+
+/* Tiles that carry open row controls (chips, legend) take the full width. */
+body.ee-shell .data-toggle-list[data-view='grid'] > .data-toggle-row:has(> .data-toggle-controls:not([hidden])) {
+  grid-column: 1 / -1;
+}
+
+/* Re-parent the row's two inner wrappers into the tile grid. */
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-top,
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-right { display: contents; }
+
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-left {
+  grid-area: left;
+  min-width: 0;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] .ee-layer-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] .ee-layer-status {
+  grid-area: status;
+  min-width: 0;
+  margin: 0;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] .ee-layer-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] .shell-dot { flex: none; }
+
+body.ee-shell .data-toggle-list[data-view='grid'] .data-count {
+  grid-area: count;
+  min-width: 0;
+  text-align: left;
+}
+
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-btn { grid-area: switch; }
+
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-controls {
+  grid-area: controls;
+  padding-left: 0;
+  margin-top: 2px;
+}
+
+/* The hover-only meta line would resize a tile under the pointer; its text is
+   on the status tooltip in this view. */
+body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-meta { display: none; }
