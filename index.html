@@ -882,6 +882,10 @@
        src/firstRunExperience.js for the full show policy. -->
   <aside id="first-run-launcher" role="dialog" aria-labelledby="first-run-title" aria-describedby="first-run-description" hidden>
     <div class="first-run-scanline" aria-hidden="true"></div>
+    <!-- Same dismissal as ESC (wired to dismiss() in src/firstRunExperience.js). -->
+    <button type="button" class="first-run-close" data-first-run-close aria-label="Close">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
     <header class="first-run-header">
       <span class="first-run-kicker">MISSION CONTROL · FIRST LAUNCH</span>
     </header>

@@ -9125,6 +9125,40 @@ body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minim
 
 .first-run-kicker { color: rgba(54, 220, 255, 0.86); }
 
+/* Visible close, top-right. Same look as the panel close icon, 40px target. */
+.first-run-close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: rgba(171, 210, 220, 0.7);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.first-run-close .material-symbols-outlined { font-size: 20px; }
+
+.first-run-close:hover {
+  color: rgba(225, 244, 248, 0.95);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.first-run-close:focus-visible {
+  outline: 2px solid #36dcff;
+  outline-offset: 2px;
+}
+
+/* Keep the title clear of the close button on a narrow card. */
+#first-run-launcher h2 { padding-right: 2.6rem; }
+
 #first-run-launcher h2 {
   margin-top: 0.6rem;
   font-family: var(--font-mono);
@@ -9358,7 +9392,8 @@ body.scene-playback-mode #first-run-launcher {
 @media (prefers-reduced-motion: reduce) {
   #first-run-launcher,
   .first-run-choices button,
-  .first-run-arrow { transition: none; }
+  .first-run-arrow,
+  .first-run-close { transition: none; }
   /* Scrolling a tile into view must not animate either. */
   .first-run-choices { scroll-behavior: auto; }
 }

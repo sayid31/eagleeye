@@ -542,6 +542,9 @@ export function initFirstRunExperience({
   }
 
   for (const button of buttons) button.addEventListener('click', onChoice);
+  // The visible close button and ESC share one path, so they cannot diverge:
+  // both write the session flag and return focus through dismiss().
+  root.querySelector('[data-first-run-close]')?.addEventListener('click', () => dismiss());
   suppressBox?.addEventListener('change', onSuppressChange);
   // Capture phase: the app binds its own global hotkeys (including bare letters
   // that cycle detection and styles), and the launcher owns the keyboard first.
