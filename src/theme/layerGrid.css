@@ -3,6 +3,18 @@
    switch, counts, row controls and every data attribute stay where they are.
    Loaded last, after close.css, because it adjusts the header that file styles. */
 
+/* ---- panel width -------------------------------------------------------------
+   One knob for the Data Layers panel, in both List and Grid. It is 560px (twice
+   the old 280px panel), capped to what is left of the viewport after the rail and
+   the side margins. Only #data-panel is widened: Scenes, CCTV and the right-hand
+   panels keep their own widths. Up to 720px style.css makes every stacked panel
+   full width, so the rule starts above that and phones are unchanged. */
+body.ee-shell { --layers-panel-width: min(560px, calc(100vw - var(--left-stack-x) - 16px)); }
+
+@media (min-width: 721px) {
+  body.ee-shell #data-panel:not(.collapsed) { width: var(--layers-panel-width); }
+}
+
 /* Header: title, "N active" pill, view switch and close share one 248px row. */
 body.ee-shell #data-panel .panel-header { gap: 8px; }
 body.ee-shell #data-panel .panel-title { min-width: 0; white-space: nowrap; }
@@ -46,11 +58,11 @@ body.ee-shell #data-panel .panel-header .panel-collapse-btn[data-collapse-target
 }
 
 /* ---- grid tiles ---------------------------------------------------------------
-   2 columns at the default 280px panel (each >= 108px), 3 once the panel is wide
-   enough for three, so a wider panel uses its width instead of stretching tiles. */
+   The 132px tile minimum gives 3 columns in the 560px panel and 2 on a phone, and
+   leaves room for a name to wrap to two lines (see the label rule below). */
 body.ee-shell .data-toggle-list[data-view='grid'] {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--layers-tile-min, 132px), 1fr));
   align-content: start;
   gap: 6px;
 }
@@ -90,11 +102,16 @@ body.ee-shell .data-toggle-list[data-view='grid'] .data-toggle-left {
   min-width: 0;
 }
 
+/* Names wrap to two lines; the full name stays in the tooltip. */
 body.ee-shell .data-toggle-list[data-view='grid'] .ee-layer-label {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 body.ee-shell .data-toggle-list[data-view='grid'] .ee-layer-status {
