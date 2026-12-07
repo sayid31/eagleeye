@@ -51,8 +51,6 @@ export function deriveTrafficFlowError(error) {
  * @param {string|null} [input.flowError] - `deriveTrafficFlowError` result, if any.
  * @param {number} [input.coveragePct] - Matched-road coverage, 0–100.
  * @param {boolean} [input.statusUnavailable] - The status probe itself failed.
- * @param {string|null} [input.waitLabel] - `osmWaitLabel` copy while the road
- *   fetch is queued at the OSM mirror; replaces the in-flight label only.
  * @returns {{mode:'live'|'sim', error:string|null, loadingLabel:string}}
  */
 export function trafficFeedPresentation({
@@ -61,7 +59,6 @@ export function trafficFeedPresentation({
   flowError = null,
   coveragePct = 0,
   statusUnavailable = false,
-  waitLabel = null,
 } = {}) {
   // `mode` is the CONFIGURED source (live key present vs keyless), not this
   // instant's health — health rides on `error`. The qa-traffic harness pins
@@ -80,22 +77,21 @@ export function trafficFeedPresentation({
       mode,
       error: null,
       loadingLabel: fetching
-        ? (waitLabel || 'syncing LIVE traffic flow')
+        ? 'syncing LIVE traffic flow'
         : `LIVE · TomTom flow · coverage ${coveragePct}%`,
     };
   }
   // Keyless simulation — one terse line that names the mode and the remedy
   // (owner's copy shape). The chip's own progress text carries "working";
   // this line must never imply a live feed.
-  // A queued road fetch is the one thing worth saying over the remedy line,
-  // and it keeps the leading mode word so it still cannot read as live.
+  // The OSM queue note is not here: the loading overlay carries it.
   const idleLabel = statusUnavailable
     ? 'SIMULATION — traffic service unreachable'
     : 'SIMULATION — add a TomTom key for live';
   return {
     mode,
     error: null,
-    loadingLabel: fetching && waitLabel ? `SIMULATION — ${waitLabel}` : idleLabel,
+    loadingLabel: idleLabel,
   };
 }
 

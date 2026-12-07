@@ -151,7 +151,6 @@ export function getTrafficStats() {
     const loading = S._fetching || S._flowPending > 0;
     const waitLabel = osmWaitLabel(S._osmWaitStartedAt, performance.now());
     const feed = trafficFeedPresentation({
-      waitLabel,
       liveMode: S._liveMode,
       fetching: loading,
       flowError: S._flowError,
