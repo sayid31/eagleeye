@@ -102,7 +102,7 @@ test('grid CSS keeps the switch, status and name visible and headings full width
   assert.ok(theme.indexOf('layerGrid.css') > theme.indexOf('close.css'), 'loads after close.css');
   const grid = css.match(/\.data-toggle-list\[data-view='grid'\] \{([^}]*)\}/)?.[1] || '';
   assert.match(grid, /display: grid;/);
-  assert.match(grid, /repeat\(auto-fill, minmax\(108px, 1fr\)\)/);
+  assert.match(grid, /repeat\(auto-fill, minmax\(var\(--layers-tile-min, 132px\), 1fr\)\)/);
   assert.match(css, /> \.ee-layer-group \{\s*grid-column: 1 \/ -1;/);
   // Only the hover-only meta line is hidden; nothing else is removed in grid.
   const hidden = [...css.matchAll(/([^{}]+)\{[^}]*display: none;[^}]*\}/g)].map((m) => m[1].trim());
