@@ -6,6 +6,27 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-07 — CCTV callouts: greedy skip after the arbiter, opt-in per source
+
+**Context.** Dense toll corridors drew tens of CCTV callouts on top of each other. The label arbiter does reject
+overlapping corners (`labelArbiter.js` `overlaps`, 4 px), so the gap was elsewhere: (1) incumbents are re-seated with
+`attempt(candidate, true)`, which allows an overlapping corner so a visible cohort is not replaced; (2) the solve is throttled
+and rectangles are re-projected every frame, so two labels that were clear at solve time drift into each other.
+
+**Decision.** A pass on the final render entries (`detectionLabelDeclutter.js`) keeps the first of any overlapping pair and skips
+the rest. Skip, not displace: moving a label needs a second search and leader lines, and the marker still carries the
+information (hover/click, counts), so dropping loses nothing. It works on painted rectangles, so it fixes both causes without
+touching the arbiter every layer shares.
+
+**Stability.** Order is selected, semantic priority, last frame's winners, nearest to center, key; plus rectangles snapped
+outward to 4 px. Incumbency is the cheapest sound damper: it needs one reused Set and makes a winner keep its place while a
+challenger drifts a few pixels closer, which a pure nearest-first order would flip every frame. Hysteresis timers or a
+lattice alone cost more state or still flip at lattice edges.
+
+**Opt-in per source** (`avoidLabelOverlap` on the detectable object). Aircraft, vessels and satellites were tuned against the
+arbiter's own behaviour and their callouts are tracked identities; hiding any of them would change shipped behaviour. Their
+labels are only treated as fixed obstacles. Another layer opts in with one flag.
+
 ## 2026-12-02 — The splash no longer waits for the photorealistic tileset
 
 **Context.** The owner asked for the map's first load to feel fast. Boot awaited

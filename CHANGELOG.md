@@ -7,6 +7,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **CCTV labels no longer overlap.** Over a dense stretch of cameras (a toll corridor, for example) the text callouts used to pile
+  on top of each other. Now a label that would cover another one is left out; its camera marker stays and can still be hovered or
+  clicked, and camera counts and lists are unchanged. Zoom in and more labels fit. Other layers are not affected.
+
 - **CCTV shows up in seconds instead of minutes.** Turning on CCTV now clears the loading chip as soon as the cameras in view are
   placed (a few seconds), instead of waiting until all ~3,100 cameras worldwide were placed (about 100 seconds). The rest keep
   loading in the background, nearest first, and whatever you fly to next is placed first. Camera floor heights are looked up in a
