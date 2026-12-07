@@ -7,6 +7,11 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **A loading overlay shows what is loading.** When you turn on a layer (or a saved layer is restored), a dimmed card now appears
+  over the map listing each layer that is still loading and for how many seconds, with the wait reason when a layer has one.
+  Press "Continue in background" or Esc to dismiss it; the side rail, dock and search keep working, so you can also turn the
+  slow layer off. After 15 seconds it shrinks to a small corner card. Routine refreshes of layers that are already on do not
+  show it.
 - **CCTV is readable from high up.** Above about 4.5 km the ~3,100 camera icons and their overlapping labels are replaced by one
   pin per toll corridor or city. Pins that would touch merge into one. Hover a pin for its name and first camera names; click it
   to fly into that area, where the individual cameras appear. The selected camera stays visible at any height, and the camera

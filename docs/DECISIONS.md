@@ -6,6 +6,28 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-07 — Loading overlay: blocking, with an escape hatch, for first loads only
+
+**Context.** The top-centre chip ("LOADING LIVE DATA") and the per-row "Loading" word were easy to miss, so users did not
+realise data was still arriving and read the empty map as broken. The owner asked for an indicator that blocks the view.
+
+**Decision.** A scrim plus centred card (`#loading-overlay`) blocks the map, but it sits under the shell controls and always
+has a way out: "Continue in background", Esc, and an automatic collapse to a non-blocking corner card after 15 s. Blocking
+makes the wait unmissable; the escape hatches keep it from holding a user hostage when a source is slow (the OSM queue alone
+can take about 45 s) and keep the layer toggles reachable to turn a slow layer off.
+
+**Values.** 600 ms before it appears (cache hits and quick toggles settle under it, so they never flash); 500 ms minimum
+visible (a card that vanishes instantly reads as a glitch); 15 s until it collapses (long enough to read and wait out a
+normal load, short enough that a stuck source stops covering the map).
+
+**Refreshes do not trigger it.** A layer that already has data and polls again is not "loading" to the user: the map is
+already usable and the data merely updates. A blocking card every poll would be unbearable, so only first loads (no accepted
+data, or `lifecycleState === 'enabling'`) count; the chip still reports refreshes. Dismissal lasts for the batch and resets
+once every layer is idle, so the next batch shows it again.
+
+**One source of truth.** The overlay reuses `aggregateLayerLoading` and the traffic queue copy rather than tracking layers
+itself, so it can never disagree with the chip.
+
 ## 2026-12-07 — CCTV callouts: greedy skip after the arbiter, opt-in per source
 
 **Context.** Dense toll corridors drew tens of CCTV callouts on top of each other. The label arbiter does reject
