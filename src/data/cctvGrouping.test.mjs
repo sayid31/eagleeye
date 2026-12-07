@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bboxExtentKm, buildGroupIndex, cctvGroupKey, lonArc, unionBBoxes } from './cctvGrouping.js';
+import { bboxExtentKm, buildGroupIndex, cctvGroupKey, lonArc, nearestMember, unionBBoxes } from './cctvGrouping.js';
 
 // Fake cameras and coordinates only (test-only).
 const cam = (id, name, extra = {}) => ({ id, name, lat: -6.2, lon: 106.8, ...extra });
@@ -105,4 +105,32 @@ test('bbox extent in km shrinks east-west with latitude', () => {
   const north60 = bboxExtentKm({ south: 59.5, north: 60.5, span: 1 });
   assert.ok(Math.abs(equator.heightKm - 111.32) < 1e-6);
   assert.ok(north60.widthKm < equator.widthKm * 0.55);
+});
+
+test('anchor: the member nearest to the centroid, a real camera', () => {
+  const cams = [
+    { id: 'a', name: 'Tol Ring KM 1+000', lat: 0, lon: 0 },
+    { id: 'b', name: 'Tol Ring KM 2+000', lat: 0, lon: 0.4 },
+    { id: 'c', name: 'Tol Ring KM 3+000', lat: 0, lon: 1 },
+  ];
+  const [group] = buildGroupIndex(cams);
+  assert.deepEqual(group.anchor, { lat: 0, lon: 0.4 });
+});
+
+test('anchor: a curved corridor whose centroid is far from every member', () => {
+  // A U-shaped corridor: the centroid lies in the empty middle of the U.
+  const cams = [[0, 0], [0.5, 0], [1, 0], [1, 1], [1, 2], [0.5, 2], [0, 2]].map(([lat, lon], i) => ({
+    id: `u${i}`, name: `Tol U KM ${i}+000`, lat, lon,
+  }));
+  const [group] = buildGroupIndex(cams);
+  const members = cams.map(({ lat, lon }) => `${lat}:${lon}`);
+  assert.ok(members.includes(`${group.anchor.lat}:${group.anchor.lon}`));
+  const dist = (p) => Math.hypot(p.lat - group.centroid.lat, p.lon - group.centroid.lon);
+  assert.ok(dist(group.anchor) > 0.1, 'centroid is not on any camera');
+  for (const cam of cams) assert.ok(dist(group.anchor) <= dist(cam) + 1e-9);
+});
+
+test('anchor: nearest member is found across the antimeridian', () => {
+  const near = nearestMember([{ lat: 0, lon: -179.9 }, { lat: 0, lon: 170 }], { lat: 0, lon: 179.95 });
+  assert.deepEqual(near, { lat: 0, lon: -179.9 });
 });

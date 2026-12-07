@@ -7,7 +7,7 @@ import {
   CCTV_GROUP_FLIGHT_MAX_ALTITUDE_M,
   CCTV_GROUP_FLIGHT_MIN_ALTITUDE_M,
 } from './cctvConstants.js';
-import { badgeCaption, groupFlightTarget, iconCollapsed, mergeBadges, nextBadgeMode } from './cctvGroupBadges.js';
+import { ambientCardsAllowed, badgeCaption, groupFlightTarget, iconCollapsed, mergeBadges, nextBadgeMode } from './cctvGroupBadges.js';
 import { iconShouldShow } from './cctvPlaneIconOcclusion.js';
 import { viewScaleForAltitude } from './detectionPolicy.js';
 
@@ -36,6 +36,11 @@ test('selected camera is always an individual icon', () => {
   assert.equal(iconCollapsed(true, 'a', ['a']), false);
   assert.equal(iconCollapsed(true, 'b', ['a', null]), true);
   assert.equal(iconCollapsed(false, 'b', []), false);
+});
+
+test('ambient cards are hidden in pin mode and return when it is off', () => {
+  assert.equal(ambientCardsAllowed(true), false);
+  assert.equal(ambientCardsAllowed(false), true);
 });
 
 test('a collapsed record is hidden by the shared icon rule', () => {
