@@ -26,6 +26,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **"Open map" and the area switch are in the side menu.** In the admin and developer areas, "Open map" and the link to the other
+  area (super admins only) now sit in their own "Switch to" group below the menu instead of inside the account menu, which keeps
+  your email, role and "Sign out". They also work in the icon-only sidebar and the mobile menu.
 - **The map appears sooner; 3D tiles load in after.** The loading screen lifts as soon as the base map is drawn instead of
   waiting for Google Photorealistic 3D Tiles. Google 3D loads in the background; picking it before it is ready waits for it.
 - **Sign out asks first.** Every "Sign out" (landing, map, account page and the admin and developer menu) now opens a "Sign out?"
