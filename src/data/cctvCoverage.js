@@ -9,6 +9,7 @@ import { computeFrustumGeometry, frustumCartesians, frustumFrameEcef } from './c
 import { groundPriorAltFor } from './cctvGround.js';
 import { haversineKm } from './cctvMath.js';
 import { clearProjectionOverlay, setPlaneVisible } from './cctvProjectionPlane.js';
+import { applyIconCollapse } from './cctvGroupLayer.js';
 import { restoreIconsUnderPlane } from './cctvPlaneIconOcclusion.js';
 import { isLivePlaneOn, shouldShowCoverageWireframe, shouldShowViewshedVolume } from './cctvCoverageVisibility.js';
 import { destroyProjectionRuntime, ensureProjectionRuntime, pauseInactiveProjectionFeeds } from './cctvProjectionRuntime.js';
@@ -265,6 +266,8 @@ export function refreshCoverageStyles() {
   }
   // Icons hidden under the live plane come back the moment it stops showing.
   if (!livePlaneOn) restoreIconsUnderPlane(S._records);
+  // The active camera is always drawn, so a new selection re-evaluates the badge collapse.
+  applyIconCollapse();
   for (const record of S._records) {
     const isActive = record.camera.id === activeId;
     if (record.billboard) {

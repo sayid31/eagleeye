@@ -98,7 +98,11 @@ const OTHER = {
     stop: { args: { sceneId: ID }, result: {} },
     load_shot: { args: { sceneId: ID, shotId: ID }, result: {} },
   },
-  cctv: { select: { args: { cameraId: ID, layerId: ID }, result: {} } },
+  cctv: {
+    select: { args: { cameraId: ID, layerId: ID }, result: {} },
+    // No place label: the policy allows `label` only for nav/voice results (actionPolicy.test.mjs).
+    group_focus: { args: { level: en('corridor', 'city', 'merged'), count: NUM }, result: {} },
+  },
   ui: {
     hud_toggle: { args: { visible: BOOL }, result: {} },
     hud_visible: { args: { visible: BOOL }, result: {} },
