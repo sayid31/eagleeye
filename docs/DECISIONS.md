@@ -82,8 +82,36 @@ reload-with-hash splash 4,407.7 → 3,053.0 ms.
   "+N more" badge; it runs on camera settle only.
 - **Why LabelCollection.** It is a scene primitive like the icon collection, pickable by id, a few dozen
   items, no DOM or overlay-host plumbing. Trade-off: the hover caption grows in place rather than a tooltip.
-- **Left alone.** The ambient thumbnail cards keep their own selection; the Action Log has no place
-  label for `cctv.group_focus` because the policy allows `label` only for navigation and voice.
+- **Left alone.** The Action Log has no place label for `cctv.group_focus` because the policy allows
+  `label` only for navigation and voice.
+
+## 2026-12-07 — CCTV group markers become camera pins with a count (replaces the text badges above)
+
+- **Why pins, not text.** A text badge is as wide as its name; at regional scale neighbours still overlapped
+  and the map read as a wall of text. A pin has a fixed, small footprint, the camera glyph says what it is,
+  and the count rides on it. Names move to hover, plus a name label for only the 6 largest groups when it
+  clears every pin and label (`placeLabelsWithoutOverlap`, skip not move).
+- **Why a data-URI SVG.** Drawing SVG to a canvas needs an async image load before the first frame; a Cesium
+  billboard accepts the data URI and rasterises it itself, and the count text is part of the SVG. The
+  artwork is our own, from the ISC lucide `map-pin` and `cctv` paths. Rasterised at the device pixel ratio
+  (whole numbers, 1-3) so it stays crisp. Cached by (tier, count text, ratio), LRU 200: counts vary only
+  per group, so the cache is small and cannot grow without bound.
+- **Why the accent hue, darkened.** The layer's icon cyan (`#6be8ff`) is too light for a white glyph
+  (about 1.5:1); `#1590b8` keeps the hue at 3.6:1, and a light ring separates the pin from imagery.
+- **Why these tiers.** Under 10 / 10-49 / 50 and up: most city groups hold a handful of cameras, toll
+  corridors tens, big cities hundreds. Three sizes (24 / 30 / 38 px) let the busy groups stand out
+  without hiding the small ones; a merged pin spans several groups, so it is always large. Counts of 1,000
+  and more show as "1.2k" so the chip stays narrow.
+- **Why the anchor is a member camera.** A corridor is long and curved, so its centroid often sits off the
+  road, in a field or the sea. The pin tip sits on the member nearest to the centroid (computed once when
+  the index is built), so the pin always marks a place that has a camera. The click flight still uses the
+  bounding box.
+- **Merge distance unchanged.** 110 px is already wider than the largest pin image (65 px), so two kept
+  pins never overlap and the constant did not need to grow.
+- **Why hide the ambient cards.** In pin mode the icons are hidden but up to 40 thumbnail cards still
+  floated over the map, which recreated the clutter pins remove. They are not published while the mode is
+  on (`ambientCardsAllowed`, gated on `_badgeMode`) and come back when it ends; the selected camera keeps
+  its own presentation.
 
 ## 2026-12-02 — CCTV: ready when the cameras in view are placed; batched floors; a catalog that never waits on a feed
 
