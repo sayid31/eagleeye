@@ -14,6 +14,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **The Data Layers panel is twice as wide.** It is 560 px (it was 280 px) in both List and Grid, so layer names no longer
+  wrap to three lines or get cut off, and Grid shows three columns. On narrow screens it behaves as before. The header no
+  longer lets "DATA LAYERS" run into the "N active" pill: the title or the pill is shortened instead, and the close button
+  stays in place.
 - **CCTV groups appear as pins with a camera icon and a count.** The group markers are now blue map pins with a white camera
   glyph and the number of cameras on the pin ("7", "1.2k"); busier groups get bigger pins. Only the largest few show their name
   beside the pin, and only when there is room; hover any pin for its name. The floating thumbnail cards stay hidden while the

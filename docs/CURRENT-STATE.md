@@ -1968,8 +1968,12 @@ SKIPPED as OWNER-RUN.
 - The Data Layers panel header has a List / Grid switch next to the "N active" pill (`src/shell/layerViewMode.js`,
   mounted by `initShell`; two icon buttons in a labelled group with `aria-pressed`). List is the default. The choice is
   remembered in `localStorage['gev:layers-view:v1']` (`list` | `grid`; anything else reads as List). Grid is a CSS layout of
-  the same rows (`#data-toggles[data-view='grid']`, `src/theme/layerGrid.css`): 2 columns at the default panel width, 3 when
-  the panel is wide enough (`auto-fill`, 108 px minimum), group headings full width. Each tile shows the icon, name,
+  the same rows (`#data-toggles[data-view='grid']`, `src/theme/layerGrid.css`): `auto-fill` with a 132 px tile minimum
+  (`--layers-tile-min`), so 3 columns at the full panel width and 2 on a phone, group headings full width.
+  The panel is 560 px wide in both views (`--layers-panel-width` in `layerGrid.css`, twice the old 280 px), capped to
+  `100vw - var(--left-stack-x) - 16px`; from 721 px up only `#data-panel` takes it, and at 720 px and below the stacked panels
+  stay full width as before. A tile name wraps to two lines and is then cut, the full name stays in the tooltip. The header is one
+  flex row: the title and the "N active" pill may shrink (`min-width: 0`, ellipsis); the List/Grid switch and the close button never do. Each tile shows the icon, name,
   status dot + word, count and the switch; a name or status too long for the tile is cut with its full text in the tooltip,
   and the hover-only source line moves to the status tooltip. A tile whose layer has open row controls (chips, legend)
   spans the full width. Rows, switches and `data-layer-id` are unchanged, so toggling and voice are not affected.
