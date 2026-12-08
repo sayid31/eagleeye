@@ -13,7 +13,7 @@ import {
   formatAltitude, formatDms, formatMgrs, formatUtcClock, healthLabels,
 } from './shellFormat.js';
 import { mapTone } from './mapTone.js';
-import { panelsToCollapse } from './railPlan.js';
+import { RAIL_PANELS_CHANGED_EVENT } from './railPanelExclusive.js';
 import { RAIL_ITEMS, railMarkup, statusBarMarkup, topBarMarkup } from './shellMarkup.js';
 import { mountShellSearch } from './shellSearch.js';
 import { mountStylePicker } from './stylePickerMount.js';
@@ -64,17 +64,13 @@ export function initShell({ viewer, dataManager, mapStackController }) {
     const button = event.target.closest?.('.shell-rail-btn');
     if (!button) return;
     const item = RAIL_ITEMS.find((entry) => entry.id === button.dataset.railId);
-    const panelId = RAIL_PANELS[item?.id];
-    if (panelId && document.getElementById(panelId)?.classList.contains('collapsed')) {
-      const expanded = [...document.querySelectorAll('.panel-collapsible:not(.collapsed)')].map((el) => el.id);
-      for (const id of panelsToCollapse(panelId, expanded)) {
-        document.querySelector(`.panel-collapse-btn[data-collapse-target="${id}"]`)?.click();
-      }
-    }
+    // Exclusivity lives in setPanelCollapsed, which the proxied click reaches.
     document.querySelector(item?.target || '')?.click();
     syncRail();
   };
   $('shell-rail').addEventListener('click', onRailClick);
+  window.addEventListener(RAIL_PANELS_CHANGED_EVENT, syncRail);
+  cleanups.push(() => window.removeEventListener(RAIL_PANELS_CHANGED_EVENT, syncRail));
   cleanups.push(mountStylePicker());
 
   function syncRail() {
@@ -83,6 +79,7 @@ export function initShell({ viewer, dataManager, mapStackController }) {
       const open = !document.getElementById(panelId)?.classList.contains('collapsed');
       button?.classList.toggle('active', open);
       button?.setAttribute('aria-pressed', open ? 'true' : 'false');
+      button?.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
   }
 

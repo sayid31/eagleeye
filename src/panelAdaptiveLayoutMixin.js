@@ -9,6 +9,7 @@ import { resolveHudRailLayout } from './cockpitMath.js';
 import { PANEL_POSITION_STORAGE_VERSION, PANEL_Z_BASE, PANEL_Z_MAX } from './panelPositionConstants.js';
 import { createObstacleSizeGate, isLayoutRelevantMutation, isLayoutRelevantResize } from './panelLayoutTriggers.js';
 import { retainPanelScroll } from './panelScrollRetention.js';
+import { announceRailPanelsChanged, closeOtherRailPanels } from './shell/railPanelExclusive.js';
 
 /** Versioned localStorage namespace prefix to invalidate stale panel layouts. */
 const PANEL_LAYOUT_STORAGE_VERSION = 'v6';
@@ -1151,6 +1152,9 @@ export const panelAdaptiveLayoutMixin = {
       }
       return;
     }
+    // One rail panel at a time (palette tray included). A restore applies a saved
+    // state panel by panel and must not close the panels it has yet to apply.
+    if (!nextCollapsed && !restore) closeOtherRailPanels(this, panelId, { persist, syncShare });
     panelEl.classList.remove('layout-auto-collapsed');
     if (!nextCollapsed && this.cockpitView?.active && panelId === 'data-panel') {
       this._cockpitContextCollapsedForDataPanel = !this.cockpitView.contextCollapsed;
@@ -1185,6 +1189,7 @@ export const panelAdaptiveLayoutMixin = {
     }
     this._syncPanelCollapseButton(panelEl);
     if (persist !== false) this._savePanelCollapsedState(panelId, nextCollapsed);
+    announceRailPanelsChanged();
     if (panelId === 'pp-toggles') {
       this._layoutRightPanels();
     }
