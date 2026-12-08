@@ -6,6 +6,16 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-08 — Rail panels: every one is exclusive, the palette tray included
+
+**Symptom.** The palette tray (styles + Map Source) opened on top of an open panel, and choosing a style opened View over it.
+**Causes.** The exclusivity lived in the rail click handler only (five panels, `railPlan.js`), so the tray, voice, CCTV,
+Radio and the first-run launcher bypassed it; `_revealStyleParameters` called `setPanelCollapsed('pp-toggles', false)`.
+**Decision (owner, rule "a").** All six rail panels are mutually exclusive, enforced inside `setPanelCollapsed` so no opener
+can skip it. This supersedes the older exception that Context and Layer data must not close each other (the open Radio
+task): opening Context now replaces Layer data. Style selection opens nothing; the sliders stay in View.
+**Kept on purpose.** A pinned tray (pin means keep open), Cockpit's context strip and share-link restores are not closed.
+
 ## 2026-12-08 — Place framing: the extent of the place sets the camera height
 
 **Symptom.** Flying to Sulawesi ended at ~1.4 km altitude over unreadable terrain; the same for most large places.

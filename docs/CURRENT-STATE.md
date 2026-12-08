@@ -1995,9 +1995,14 @@ SKIPPED as OWNER-RUN.
   The brand is larger at the top-left. The status bar has no background. The attribution is small and dim
   in the bottom-right corner, still rendered. The legacy top-left HUD readout (mission id, mode, summary)
   and the decorative REC/ORB readout (top-right) are hidden outside cockpit mode. DISPLAY and CONTEXT open beside the rail (not on the right); CAMERA opens on the right edge under the globe buttons.
-  The rail keeps one panel open at a time: opening Layer data, Camera, Scenes, View or Context from the
-  rail collapses every other one of those first (`railPlan.js`). A panel opened another way (voice `open_panel`,
-  a share link) does not close the others; the right-rail layout rules below still apply to it.
+  All rail panels are mutually exclusive: Layer data, Camera, Scenes, View, Context and the palette tray
+  (`#control-panel`: visual styles + Map Source) never stay open together. `setPanelCollapsed` is the one choke
+  point (`closeOtherRailPanels`, `src/shell/railPanelExclusive.js`; pure model `railPanelModel.js`), so the rail,
+  voice, CCTV, scenes, Radio, the first-run launcher and tracking all close the others the same way; opening
+  Context replaces Layer data. Exceptions: a pinned palette tray stays open, Cockpit keeps its context strip, and
+  a share-link restore applies each saved panel as saved. Choosing a style opens nothing: its sliders sit in
+  the View panel until View is opened from the rail. Picking a Map Source keeps the tray open. The rail buttons
+  follow state through `gev:rail-panels-changed` (`aria-expanded` / `aria-pressed`).
 - The rail has no globe-reset or share entry (`#top-center-actions` has both: `#reset-globe-view` and the
   🔗 `#share-btn`). Its bottom slot holds the visual-style picker: `mountStylePicker`
   (`src/shell/stylePickerMount.js`) moves `#control-panel` there from the dock at shell mount (the element

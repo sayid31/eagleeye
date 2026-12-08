@@ -20,6 +20,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Side panels no longer stack on top of each other.** The style and Map Source tray now closes whichever panel was open (and
+  the other way round), and opening Context replaces Layer data. Only one panel from the left rail is open at a time.
+- **Picking a visual style no longer pops open the View panel** over the Map Source tray. Open View from the rail to adjust the
+  style's sliders.
 - **Searching for an island, sea, province, lake or mountain no longer drops you into an unreadable close-up.** The camera now
   flies to a height that fits the whole place: Sulawesi, Java or Flores from about 1,500 km, a province from about 1,000 km,
   Lake Toba from 40 km, Mount Everest from 12 km. Countries with far-away territories (New Zealand, Norway, France, the United
