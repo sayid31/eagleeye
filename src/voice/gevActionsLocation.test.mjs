@@ -71,7 +71,10 @@ test('a geocode more than 30 km from the model coordinates falls back to the coo
   assert.deepEqual(calls.map((c) => c.fn), ['geocode', 'landmark']);
   assert.equal(calls[1].lat, -8.112);
   assert.equal(calls[1].lon, 115.088);
-  assert.equal(calls[1].options.range, 250);
+  // SINGARAJA asks for an overview: the unconfirmed coordinates are never a 250 m close-up.
+  assert.equal(calls[1].options.range, 50000);
+  assert.equal(calls[1].options.pitch, -90);
+  assert.equal(result.navigationMode, 'overview-coordinate');
   assert.equal(result.resolvedBy, 'coordinates');
   assert.equal(result.resolveReason, 'geocode-disagreed');
 });

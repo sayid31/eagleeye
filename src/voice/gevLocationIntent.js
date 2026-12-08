@@ -96,16 +96,38 @@ export function coordinateQueryOutcome(destination) {
   return { useGeocode: true, reason: 'coordinates-confirmed-by-geocode' };
 }
 
+/** Share of a place's extent (km) the model's coordinates may sit from the geocoder's anchor. See docs/DECISIONS.md. */
+export const COORDINATE_AGREEMENT_EXTENT_SHARE = 0.25;
+
+/** Share of a bounding box's span added on each side before "inside the box" is tested. */
+const COORDINATE_AGREEMENT_BOX_PAD = 0.1;
+
+function insideViewport(coordinates, viewport) {
+  const { southwest, northeast } = viewport || {};
+  if (![southwest?.lat, southwest?.lng, northeast?.lat, northeast?.lng].every(Number.isFinite)) return false;
+  const latPad = (northeast.lat - southwest.lat) * COORDINATE_AGREEMENT_BOX_PAD;
+  const lonPad = (northeast.lng - southwest.lng) * COORDINATE_AGREEMENT_BOX_PAD;
+  return coordinates.lat >= southwest.lat - latPad && coordinates.lat <= northeast.lat + latPad
+    && coordinates.lon >= southwest.lng - lonPad && coordinates.lon <= northeast.lng + lonPad;
+}
+
 /**
- * Whether a geocoded point confirms the model's coordinates.
+ * Whether a geocoded point confirms the model's coordinates: within
+ * `max(radiusKm, 0.25 x the place's extent)` of the geocoder's anchor, or inside the
+ * place's (padded) bounding box. A large place's centroid is far from the geocoder's anchor
+ * (Sulawesi 78 km, Papua 717 km), a true namesake of a small place is not near at all.
  * @param {{lat: number, lon: number}} coordinates
- * @param {{lat: number, lon: number}} point
+ * @param {{lat: number, lon: number, extentKm?: number|null,
+ *   viewport?: {southwest:{lat:number,lng:number}, northeast:{lat:number,lng:number}}|null}} point
+ *   `viewport` is passed only when its box is trustworthy (not an antimeridian artefact).
  * @param {number} [radiusKm]
  * @returns {boolean}
  */
 export function geocodeAgreesWithCoordinates(coordinates, point, radiusKm = COORDINATE_AGREEMENT_RADIUS_KM) {
   if (!Number.isFinite(point?.lat) || !Number.isFinite(point?.lon)) return false;
-  return distanceKm(coordinates, point) <= radiusKm;
+  const extentKm = Number.isFinite(point.extentKm) ? point.extentKm : 0;
+  if (distanceKm(coordinates, point) <= Math.max(radiusKm, COORDINATE_AGREEMENT_EXTENT_SHARE * extentKm)) return true;
+  return insideViewport(coordinates, point.viewport);
 }
 
 /**

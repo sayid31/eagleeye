@@ -9,7 +9,14 @@ import {
   shouldGeocodeCoordinateQuery,
 } from './gevLocationIntent.js';
 
+import { ARRIVAL_CLEARANCE_M } from '../arrivalClearance.js';
+import { resolveGroundFloorCellsBounded } from '../data/groundFloor.js';
+
 const DEFAULT_FLY = { flyToLandmark, flyToPOI, flyToPresetLocation, searchAndFlyTo };
+/** Camera range for the model's own coordinates when no geocode confirmed them. */
+const COORDINATE_CLOSE_RANGE_M = 250;
+/** Same, for an "overview" ask: regional scale, so an overview is never a close-up. */
+const COORDINATE_OVERVIEW_RANGE_M = 50_000;
 const CANCELLED = Object.freeze({ cancelled: true });
 
 /**
@@ -154,11 +161,18 @@ export async function flyToRequestedLocation(viewer, args, {
       reason = outcome.reason;
       generation = attempt.generation;
     }
+    // An overview ask the geocoder could not confirm still must not end in a 250 m close-up:
+    // the model's point is flown to at city-to-metro scale, straight down (north-up).
+    const overviewFallback = args.viewMode === 'overview' && !rangeM;
+    const fallbackRangeM = rangeM || (overviewFallback ? COORDINATE_OVERVIEW_RANGE_M : COORDINATE_CLOSE_RANGE_M);
+    // Wait (bounded) for the terrain height so a close flight over highlands clears the ground.
+    await resolveGroundFloorCellsBounded([{ lat: latitude, lon: longitude }]);
     const flyCoordinates = () => fly.flyToLandmark(viewer, latitude, longitude, {
-      range: rangeM || 250,
-      pitch: -35,
+      range: fallbackRangeM,
+      pitch: overviewFallback ? -90 : -35,
       heading: 0,
       buildingHeight: 0,
+      minClearanceM: ARRIVAL_CLEARANCE_M,
       duration: 2.2,
       onStart: immediateOnStart,
       ...arrivalHooks,
@@ -174,8 +188,8 @@ export async function flyToRequestedLocation(viewer, args, {
       latitude,
       longitude,
       label: coordinateLabel,
-      rangeM: Math.round(rangeM || 250),
-      navigationMode: rangeM ? 'explicit-range' : 'close-coordinate',
+      rangeM: Math.round(fallbackRangeM),
+      navigationMode: rangeM ? 'explicit-range' : (overviewFallback ? 'overview-coordinate' : 'close-coordinate'),
       ...resolution('coordinates', reason),
     };
     return afterArrival(response, response.label);
