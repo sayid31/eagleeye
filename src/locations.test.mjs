@@ -532,13 +532,13 @@ test('geocoded Location branches forward the resolved-navigation ownership hook'
   const search = source.slice(searchStart, searchEnd);
   assert.equal(
     (search.match(/onStart: options\.onStart/g) || []).length,
-    3,
-    'swath, viewport, and landmark flights must each forward onStart',
+    4,
+    'extent, swath, viewport, and landmark flights must each forward onStart',
   );
   assert.equal(
     (search.match(/onCancel: options\.onCancel/g) || []).length,
-    3,
-    'swath, viewport, and landmark flights must each forward onCancel',
+    4,
+    'extent, swath, viewport, and landmark flights must each forward onCancel',
   );
   assert.ok(search.indexOf('return null;') < search.indexOf('onStart: options.onStart'));
 });
@@ -624,7 +624,8 @@ test('searchAndFlyTo reaches the same flight through the default Nominatim provi
   try {
     const viewer = stubViewer();
     const result = await searchAndFlyTo(viewer, 'austin', {});
-    assert.equal(result.navigationMode, 'city-overview');
+    // A Nominatim city is framed by its extent (placeFraming), named after its kind.
+    assert.equal(result.navigationMode, 'locality-overview');
     assert.equal(viewer.flights.length, 1);
     assert.ok(requestedUrls[0].startsWith('/api/nominatim/search'), 'must hit the server-side proxy, not Google');
   } finally {

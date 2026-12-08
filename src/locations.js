@@ -9,6 +9,9 @@ import {
   resolveActiveCameraPitchDeg,
 } from './cameraAngleMode.js';
 import { uprightHeadingDeg } from './cameraUpright.js';
+import { ARRIVAL_CLEARANCE_M, rangeForClearance } from './arrivalClearance.js';
+import { cachedGroundFloor, resolveGroundFloorCellsBounded } from './data/groundFloor.js';
+import { planPlaceFraming } from './placeFraming.js';
 
 /**
  * Points of Interest per city.
@@ -315,6 +318,7 @@ export const LOCATIONS = Object.entries(CITY_POIS).map(([id, city]) => ({
  * @param {number} options.heading - Camera heading in degrees (default 0)
  * @param {number} options.buildingHeight - Estimated landmark center height above ground (default 30)
  * @param {number} options.groundElevation - Fallback ground elevation when terrain isn't loaded (default 0)
+ * @param {number} options.minClearanceM - Least camera height above the believed ground; lengthens `range` to keep it (default 0 = off)
  * @param {number} options.duration - Flight duration in seconds (default 3.0)
  * @returns {{ targetPosition: Cesium.Cartesian3 }} The computed target for orbit use
  */
@@ -325,6 +329,7 @@ export function flyToLandmark(viewer, lat, lon, options = {}) {
     heading = 0,
     buildingHeight = 30,
     groundElevation = 0,
+    minClearanceM = 0,
     duration = 3.0,
     onStart = null,
     onComplete = null,
@@ -336,15 +341,18 @@ export function flyToLandmark(viewer, lat, lon, options = {}) {
   const targetCartographic = Cesium.Cartographic.fromDegrees(lon, lat);
   const sampledHeight = viewer.scene.globe?.getHeight(targetCartographic);
 
-  // Use sampled height if available, otherwise fall back to pre-baked city ground elevation.
+  // Use sampled height if available, otherwise fall back to pre-baked city ground elevation,
+  // then the shared ground-floor cache (a searched place has no pre-baked elevation).
   // Google 3D Tiles don't populate globe terrain, so first fly-to always gets the fallback.
-  const terrainHeight = (sampledHeight != null && sampledHeight > 0) ? sampledHeight : groundElevation;
+  let terrainHeight = groundElevation;
+  if (sampledHeight != null && sampledHeight > 0) terrainHeight = sampledHeight;
+  else if (!(groundElevation > 0)) terrainHeight = cachedGroundFloor(lat, lon) ?? groundElevation;
 
   const bounds = normalizeBuildingBounds(buildingBounds);
   const targetHeight = bounds ? terrainHeight + bounds.height / 2 : terrainHeight + buildingHeight;
   const targetPosition = Cesium.Cartesian3.fromDegrees(lon, lat, targetHeight);
   const boundingRadius = bounds ? buildingBoundingRadius(bounds) : 0;
-  const framingRange = bounds
+  const wantedRange = bounds
     ? Math.max(rangeForBoundingSphere(viewer, boundingRadius), boundingRadius * 1.35)
     : range;
 
@@ -353,6 +361,7 @@ export function flyToLandmark(viewer, lat, lon, options = {}) {
   // gevActionsTracking's two and gevActionsLocation's one. In SAMPING the
   // caller's curated `pitch` passes through untouched; in ATAS it goes nadir.
   const resolvedPitch = resolveActiveCameraPitchDeg(pitch);
+  const framingRange = rangeForClearance(wantedRange, resolvedPitch, targetHeight - terrainHeight, minClearanceM);
 
   // The upright chokepoint, same reasoning as the pitch one above: every
   // system flight that frames a point lands with readable north-up labels, so a
@@ -477,6 +486,9 @@ export function findPoiByName(query) {
   return best ? { cityId: best.cityId, index: best.index } : null;
 }
 
+/** Extent-framed flights below this altitude wait for the terrain height before flying. */
+const ARRIVAL_GROUND_WARM_MAX_ALTITUDE_M = 100_000;
+
 /** Distinguishes an authority veto from a genuine not-found result. */
 export const CANCELLED_SEARCH = Object.freeze({ cancelled: true });
 /** A destination the caller's `acceptDestination` refused; nothing flew. */
@@ -526,16 +538,54 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
   } else if (!result) {
     return null;
   }
+  const explicitOverview = options.viewMode === 'overview';
+  // A Nominatim result carries its category, type and box: the place's EXTENT sets the
+  // camera height (islands, seas, provinces, lakes, peaks), not a fixed close-up. Buildings
+  // and points of interest keep the building framing below unless an overview was asked.
+  const plan = recovered || !result?.place
+    ? null
+    : planPlaceFraming({ ...result.place, lat, lon: lng }, { explicitOverview });
+
   // A caller holding its own coordinates (voice) can refuse a destination before any flight.
-  if (typeof options.acceptDestination === 'function' && !options.acceptDestination({ lat, lon: lng })) {
+  // It also gets the place's size: a large place's centroid is far from the geocoder's anchor.
+  if (typeof options.acceptDestination === 'function' && !options.acceptDestination({
+    lat,
+    lon: lng,
+    extentKm: plan ? plan.extentM / 1000 : viewportMetrics(viewport)?.spanKm ?? null,
+    viewport: plan ? (plan.source === 'box' ? viewport : null) : viewport,
+  })) {
     return REJECTED_SEARCH;
   }
 
   const requestedRange = finitePositive(options.range);
   const duration = finitePositive(options.duration) || 3.0;
   const navigationMode = geocodeNavigationMode(types);
-
-  const explicitOverview = options.viewMode === 'overview';
+  const framedByExtent = plan && !requestedRange && !options.forceClose
+    && (plan.kind !== 'poi' || explicitOverview);
+  if (framedByExtent) {
+    // Low flights wait (bounded) for the terrain height so the camera clears the ground.
+    if (plan.altitudeM < ARRIVAL_GROUND_WARM_MAX_ALTITUDE_M) {
+      await resolveGroundFloorCellsBounded([{ lat: plan.center.lat, lon: plan.center.lng }]);
+    }
+    if (!mayFly()) return CANCELLED_SEARCH;
+    flyToLandmark(viewer, plan.center.lat, plan.center.lng, {
+      range: plan.rangeM,
+      pitch: plan.pitchDeg,
+      heading: Cesium.Math.toDegrees(plan.headingRad),
+      buildingHeight: 0,
+      minClearanceM: ARRIVAL_CLEARANCE_M,
+      duration,
+      onStart: options.onStart,
+      onComplete: options.onComplete,
+      onCancel: options.onCancel,
+    });
+    return {
+      label,
+      navigationMode: `${plan.kind}-overview`,
+      rangeM: plan.rangeM,
+      ...source,
+    };
+  }
 
   // Frame the geocode viewport for area-like modes — and for an EXPLICIT overview ask
   // ("give me an overview of X"), which previously fell through to building range.
@@ -606,13 +656,17 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
     ? await resolveBuildingBounds(lat, lng, query)
     : null;
   const range = requestedRange || defaultRangeForNavigationMode(navigationMode);
+  const flightLat = buildingBounds?.lat ?? lat;
+  const flightLon = buildingBounds?.lon ?? lng;
+  await resolveGroundFloorCellsBounded([{ lat: flightLat, lon: flightLon }]);
   if (!mayFly()) return CANCELLED_SEARCH;
-  const flight = flyToLandmark(viewer, buildingBounds?.lat ?? lat, buildingBounds?.lon ?? lng, {
+  const flight = flyToLandmark(viewer, flightLat, flightLon, {
     range,
     pitch: buildingPitch(buildingBounds),
     heading: 30,
     buildingHeight: 30,
     buildingBounds,
+    minClearanceM: ARRIVAL_CLEARANCE_M,
     duration,
     onStart: options.onStart,
     onComplete: options.onComplete,

@@ -99,6 +99,10 @@ test('acceptDestination can refuse the destination before any flight', async () 
     acceptDestination: (point) => { seen.push(point); return false; },
   });
   assert.equal(destination, REJECTED_SEARCH);
-  assert.deepEqual(seen, [{ lat: -8.112, lon: 115.088 }]);
+  // The point also carries the place's size (extentKm, viewport) for the voice agreement rule.
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].lat, -8.112);
+  assert.equal(seen[0].lon, 115.088);
+  assert.ok('extentKm' in seen[0] && 'viewport' in seen[0]);
   assert.equal(viewer.flights.length, 0);
 });
