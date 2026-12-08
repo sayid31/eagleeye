@@ -2034,7 +2034,7 @@ SKIPPED as OWNER-RUN.
 - The desktop right rail (`#right-context-rail`) owns `DISPLAY`, `CCTV`, its active parameter controls, and `GLOBAL CONTEXT` as one fixed responsive stack in that order. Its compact buttons use the same 176 px width as the left accordion and one consistent 50 px height, share the left stack's 52 px edge inset and measured top baseline across HUD variants, then constrain themselves against visible HUD/chrome rectangles and the remaining vertical corridor. `DISPLAY` is no longer draggable and legacy saved coordinates are ignored.
 - The right rail is labeled **DISPLAY** (formerly "MOVE") and groups, in order, HUD, DETECT, Bloom, Sharpen, 3D, Clean-UI (HUD + DETECT promoted to the top). Its expanded controls retain the same compact 176 px width as the right-side tabs instead of growing to the wider Context detail-card width. It starts expanded on first run and respects the user's later `v6` collapse choice. Collapses/expands with directional chevrons (`◀` collapsed, `▶` expanded).
 - **Sudut (camera angle) is one persisted mode governing every pitch-bearing camera flight.** `src/cameraAngleMode.js` is the single source of truth, a module singleton in the `scopeMask.js` `get`/`set` idiom so `locations.js`, `worldFocus.js`, `camera.js` and `cctvActivation.js` read the live mode without taking a `StyleManager` dependency. The `Sudut` segmented control (`#camera-angle-atas` / `#camera-angle-samping`) is the user-facing path; `styleManager.setCameraAngle(mode)` is the public setter, and the mode travels in the share hash as `ca`. Clicking a segment also tilts the camera immediately — see below.
-  - **It is a small `2D | 3D` pill in the top-right, immediately left of the three globe-action icons (`#camera-angle-row`, `.globe-angle-seg`), not in the DISPLAY rail or inside the nav.** It is `position: fixed` at `top: 17px; right: 150px` (nav inset 16 px + three 36 px buttons + two 8 px gaps + a 10 px gap), vertically centred on the icons. `2D` is `atas` (top-down) and `3D` is `samping` (oblique, default); ids, `data-camera-angle` values, persistence and the `ca` share key keep the `atas`/`samping` names — only the visible face changed. It is 22 px tall so it reads as a status control, not a toolbar, and hides with the rest of the chrome in clean view, recording and Cockpit. The reason it left DISPLAY (collapsed on first run, so invisible) still holds: it needs no open panel.
+  - **It is a small `2D | 3D` pill in the top-right, immediately left of the three globe-action icons (`#camera-angle-row`, `.globe-angle-seg`), not in the DISPLAY rail or inside the nav.** It is `position: fixed` at `top: 17px` with `right` computed from `--top-actions-count` (nav inset 16 px + N 36 px buttons + N-1 8 px gaps + a 10 px gap; 150 px for the default N = 3), vertically centred on the icons. The account chrome appends Admin and Sign out to the same nav, so `src/topActionsInset.js` keeps `--top-actions-count` equal to the nav's real button count (a `MutationObserver` started in `mountAccountChrome`); the pill therefore never sits under the reset button, with 3 to 6 buttons. `2D` is `atas` (top-down) and `3D` is `samping` (oblique, default); ids, `data-camera-angle` values, persistence and the `ca` share key keep the `atas`/`samping` names — only the visible face changed. It is 22 px tall so it reads as a status control, not a toolbar, and hides with the rest of the chrome in clean view, recording and Cockpit. The reason it left DISPLAY (collapsed on first run, so invisible) still holds: it needs no open panel.
   - **Clicking a segment tilts the live camera in place, and also stores the preference.** The two halves are separable: `src/cameraAngleTilt.js` owns the immediate motion, `src/cameraAngleMode.js` the standing preference. The tilt is in place in a strong sense — `_tiltCameraToAngle` resolves the point on the globe the camera is currently aimed at (`pickEllipsoid` at canvas center), measures the eye-to-target distance, then `flyToBoundingSphere`es a ZERO-RADIUS sphere at that point with the same heading (made upright when it is not readable — see "System camera poses land upright" below) and the same range at the new pitch. A naive re-pitch about the camera's own eye point would slide the ground away, so the operator would ask to look down at Jakarta and end up looking down somewhere else. `resolveTiltPitchDeg` is a separate resolver from `resolveCameraPitchDeg` because a tilt has no destination and no curation to preserve — only distance varies: `Atas` is always `NADIR_PITCH_DEG`, `Samping` is `GLOBE_OBLIQUE_PITCH_DEG` at or above `GLOBAL_VIEW_ALTITUDE_M` (150,000 m, matching `viewScaleForAltitude`'s `global` band) and `OBLIQUE_PITCH_DEG` below it.
   - **The lit segment follows the settled camera, not only the stored mode.** On every `camera.moveEnd` the pill shows whichever mode's pitch at the current altitude is nearer the live pitch (`cameraAngleShownForCamera`, same −90 / −35 (−80 ≥150 km) pair the tilt flies to). A whole-city search lands straight down in either mode, so the pill now reads 2D there and a single click on 3D tilts the camera (it used to stay lit on 3D and needed 2D then 3D). A camera move never rewrites the stored mode, the share link, or what voice reports; a click still sets both. See `docs/DECISIONS.md` 2026-11-12.
   - **The tilt declines rather than fights whoever owns the camera.** `planTiltInPlace` returns a machine-readable `reason` in the manner of `CCTV_FOCUS_RESULT`: `cockpit-active` and `tracking-holds-view` are the same two refusals `focusCctvRecord` makes, because both owners drive the camera every frame; `no-ground-target` when the view axis misses the planet past the limb; `already-there` within a 0.5° epsilon, so re-clicking the active mode is not a pointless animation. In every refusal the MODE still lands — only the motion is skipped — and `setCameraAngle` reports `{tilted, tiltReason}`. The standoff is clamped to `MIN_TILT_RANGE_M` (120 m) so a close-in `Atas` is a view change, not a collision.
@@ -2320,6 +2320,40 @@ detection off by hand — would not have.
   caller's elevation (0 m), so the clearance is relative to that.
 - **Geocode framing has an off-centre sanity gate.** (Google results only; Nominatim
   results use the extent rule above.) A viewport that is both
+
+- **Place search picks by name, with the view as a tie-breaker.** `/api/nominatim/search`
+  asks Nominatim for up to 5 candidates (`limit=5`), with `namedetails=1` and
+  `accept-language=en` fixed by the proxy (the UI language is English, so labels come
+  back as "Russia", not "Россия"; a client cannot override either). The search sends the
+  camera's view as an unbounded `viewbox` ranking bias. The client merges the biased
+  hits with an unbiased lookup (run when the biased top hit is not a city/region that
+  carries the query's name) and with a lookup of the query minus leading/trailing filler
+  words ("Pulau Sulawesi" → "Sulawesi", "the New Zealand" / "New Zealand country" → "New
+  Zealand"; `queryVariant`). `pickGeocodeCandidate` (`src/geocodeCandidatePick.js`) then:
+  (1) keeps only hits whose NAME equals the query, ignoring case, diacritics and filler
+  words (`pulau`, `kota`, `kabupaten`, `island`, `city`, `the`, …) and also matching
+  `namedetails` aliases (`short_name`, `alt_name`: "Monas" is the National Monument);
+  (2) among those keeps the first, view-biased, one unless a later one outranks it: a
+  major place at least 3x as important, an island/archipelago/region/state/country/
+  continent over a village, hamlet or street/POI of that name, or a rank ≤ 24 place that
+  is not less important than a rank ≥ 25 street/POI; (3) with no name match, falls back
+  to the 3x-importance override, where islands, archipelagos, regions, states, countries
+  and continents count as major places besides `place_rank` ≤ 16. From a Bali view:
+  "Lombok" → the island (not Jalan Pulau Lombok), "Mentawai" → Kepulauan Mentawai,
+  "Zürich" → the city (not an insurance office), "Papua" → the Indonesian province,
+  "Scandinavia" → the region in Sweden, "Capitol" near Austin → the Austin one.
+  Rationale: `docs/DECISIONS.md` 2026-11-14 and 2026-12-08.
+- **A failed search is not "not found".** `forwardGeocode` resolves to `null` only when
+  the search ran and found nothing (HTTP 200, empty list). A non-OK proxy answer
+  (502, 429, …), a timeout (15 s), a network error, an unreadable answer, or a Google
+  status other than `OK`/`ZERO_RESULTS` throws `GeocodeUpstreamError` (`reason:
+  'upstream'`, message without the query; `isGeocodeUpstreamError`). A failed
+  cross-check alone only loses the cross-check. `searchAndFlyTo` lets the Places
+  recovery try first, then re-throws it. The search box shows "Location not found" for
+  an empty answer and "Search failed. Try again." for a failure
+  (`src/locationSearchCopy.js`), and logs the failure as `nav.search` with
+  `resolveReason: geocode-upstream-error` (allowlisted in `actionPolicyTable.js`).
+- **Geocode framing has an off-centre sanity gate.** A viewport that is both
   bigger than any city (>300 km diagonal) and not centred on its own geocoded
   location (anchor >15% of the diagonal from the centroid) is replaced by a
   40 km metro box on that location. This is what stops "Tokyo" — which geocodes

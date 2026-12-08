@@ -51,6 +51,17 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Searching a place finds the place, not a namesake near you.** From a Bali view, "Lombok" used to fly to a street called
+  Jalan Pulau Lombok, "Mentawai" to an art shop, "Nusa Penida" to a ferry terminal, "Monas" to a noodle cafe and "Zürich" to
+  an insurance office. Search now prefers the place whose name is what you typed (ignoring case, accents and words like
+  "pulau", "kota" or "island"), so islands, regions and countries win over a street or shop of the same name. "Papua" finds
+  the Indonesian province, "Scandinavia" the region, and "the New Zealand" or "New Zealand country" the country. When two
+  places share the name, the one in view still wins.
+- **A failed search no longer says "Location not found".** If the search service is down, busy or unreachable, the search box
+  now says "Search failed. Try again." and keeps "Location not found" for places that really are not there.
+- **Search results are labelled in English.** Place names come back as "Russia" and "China" instead of "Россия" and "中国".
+- **The 2D/3D switch no longer covers the top-right buttons.** With the Admin and Sign out buttons shown, the switch used to
+  sit on top of the reset button; it now moves left to make room for however many buttons there are.
 - **The loading overlay shows every time a layer waits for data.** It used to appear only the first time a layer was turned
   on; switching a layer off and on again showed nothing. It also now sits in front of the layers menu and every other panel
   instead of hiding behind them.

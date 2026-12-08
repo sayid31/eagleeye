@@ -61,6 +61,39 @@ Sulawesi Selatan 78 -> 1,416 km; Sulawesi Tengah 78 -> 1,340 km; Jawa Barat 78 -
 Singaraja 32 -> 26 km; Danau Toba 250 m -> 40 km; Himalayas 250 m -> 3,000 km (the `place=region` hit; the natural hit
 gives 40 km); Mount Everest 250 m -> 12 km; Java Sea 250 m -> 600 km; Eiffel Tower 250 m -> 400 m.
 
+## 2026-12-08 — Place search: the name decides, the view only breaks ties
+
+**Context.** The 2026-11-14 rule (a clearly more important unbiased city beats the view-biased hit) only covered cities
+(`place_rank` ≤ 16) and asked Nominatim for one hit. From a Bali view the biased top hit was still a namesake: "Lombok" a
+street (Jalan Pulau Lombok), "Mentawai" a shop, "Nusa Penida" a ferry terminal, "Monas" a bakso cafe, "Pulau Sulawesi" a
+road, "Zürich" an insurance office (importance 0.50 against 0.75, a ratio of 1.5, below the 3x bar). Islands are rank 17, so
+they could never win.
+
+**Decision.**
+- Ask for 5 candidates, with `namedetails` and `accept-language=en` (the UI language is English; the proxy owns both).
+- A hit whose NAME equals the query (case, diacritics and filler words like `pulau`/`kota`/`island` ignored, aliases from
+  `namedetails` counted) is a different kind of evidence than a hit that merely contains the words. Name match comes first;
+  importance and rank only arbitrate inside the group of equal names. This is why "Zürich" no longer needs a big ratio:
+  "Asuransi Zurich" is not named Zurich.
+- Islands, archipelagos, regions, states, countries and continents count as major places. Their `place_rank` (17-22 for
+  islands and regions) says little about how much a person means them, and a village or street of the same name is the
+  namesake. Within equal names they outrank a village, hamlet or street/POI even when the village has the higher
+  importance (the Wisconsin village "Scandinavia", 0.38, against the region, 0.16).
+- The view bias (the order of the biased hits) stays a tie-breaker: with equal names, equal kinds and no 3x gap the first,
+  view-biased hit wins, so "Capitol" in Austin is the Austin one and "Sixth Street" is the one on screen. It stays
+  unbounded so a real match outside the view is never excluded.
+- A query with leading/trailing filler words also runs without them ("Pulau Sulawesi" finds the island next to the islet of
+  that name in a theme park; "the New Zealand" finds the country, not the pub). Cost: at most one extra throttled request,
+  only for such queries.
+
+**Failure is not absence.** `forwardGeocode` used to return `null` for a non-OK proxy answer, so a 502 or 429 read as
+"Location not found". It now throws a typed `GeocodeUpstreamError`; `null` means the search ran and found nothing.
+
+**Reset-button overlap.** The 2D/3D pill was fixed at `right: 150px`, sized for a nav of 3 buttons. The account chrome adds
+Admin and Sign out to the same nav, so the pill covered the reset button. Moving the pill into the nav would let its
+`button` rules (36 px circles) hit the pill, so instead `right` is computed from `--top-actions-count`, which a
+`MutationObserver` keeps equal to the nav's button count.
+
 ## 2026-12-07 — Loading overlay: blocking, with an escape hatch, for first loads only
 
 **Context.** The top-centre chip ("LOADING LIVE DATA") and the per-row "Loading" word were easy to miss, so users did not
