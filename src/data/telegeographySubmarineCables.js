@@ -1,6 +1,11 @@
 import * as Cesium from 'cesium';
 import { uprightHeading } from '../cameraUpright.js';
 import {
+  meanLonLat,
+  pickGroundLonLat,
+  resolveCableFlightTarget,
+} from './cableFlightTarget.js';
+import {
   clearOverlaySource,
   setOverlayEntries,
   setOverlaySourceVisible,
@@ -795,6 +800,9 @@ export function createTeleGeographySubmarineCableLayer({
     const tip = Cesium.Cartesian3.fromDegrees(reference.lon, reference.lat, 2500);
     const info = {
       kind,
+      // The stem stands on the reference point, not on the cable line, so a
+      // click on it centres the reference rather than a ground pick.
+      clickTarget: 'reference',
       reference,
       label,
       featureId: feature?.id || feature?.properties?.id || null,
@@ -905,7 +913,8 @@ export function createTeleGeographySubmarineCableLayer({
       const picked = viewer.scene.pick(click.position);
       const record = resolvePickRecord(picked);
       if (!record?.reference) return;
-      flyToReference(viewer, record.reference);
+      const target = resolveCableFlightTarget(record, pickGroundLonLat(viewer, click.position));
+      flyToReference(viewer, target);
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
   }
 
@@ -936,6 +945,7 @@ export function createTeleGeographySubmarineCableLayer({
 
   function flyToReference(viewer, reference) {
     if (!viewer || !reference) return;
+    // Replaced by flyToCableTarget in the next commit.
     const destination = Cesium.Cartesian3.fromDegrees(reference.lon, reference.lat, 6500);
     viewer.camera.cancelFlight();
     viewer.camera.flyTo({
@@ -973,16 +983,7 @@ export function createTeleGeographySubmarineCableLayer({
     collectLonLat(geometry.coordinates, coords);
     if (!coords.length) return null;
 
-    let lonSum = 0;
-    let latSum = 0;
-    for (const [lon, lat] of coords) {
-      lonSum += lon;
-      latSum += lat;
-    }
-    return {
-      lon: lonSum / coords.length,
-      lat: latSum / coords.length,
-    };
+    return meanLonLat(coords);
   }
 
   function coordsFromProperty(value) {
