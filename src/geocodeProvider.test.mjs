@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   forwardGeocode,
+  isGeocodeUpstreamError,
   nominatimTypesToGoogle,
   nominatimBoundingBoxToViewport,
 } from './geocodeProvider.js';
@@ -125,13 +126,71 @@ test('forwardGeocode: an empty Nominatim result array resolves to null', async (
   assert.equal(result, null);
 });
 
-test('forwardGeocode: a non-OK proxy response resolves to null rather than throwing', async () => {
-  const result = await withStub(
+// A failed search must not read as "no such place" (it used to resolve to null).
+for (const status of [502, 429, 500]) {
+  test(`forwardGeocode: HTTP ${status} from the proxy is a failed search, not a missing place`, async () => {
+    await withStub(
+      {},
+      async () => ({ ok: false, status, json: async () => ({}) }),
+      () => assert.rejects(
+        forwardGeocode('austin'),
+        (error) => isGeocodeUpstreamError(error) && error.reason === 'upstream' && error.message.includes(String(status)),
+      ),
+    );
+  });
+}
+
+test('forwardGeocode: a timeout or network error is a failed search', async () => {
+  for (const failure of [new DOMException('timed out', 'TimeoutError'), new TypeError('fetch failed')]) {
+    await withStub(
+      {},
+      async () => { throw failure; },
+      () => assert.rejects(forwardGeocode('austin'), isGeocodeUpstreamError),
+    );
+  }
+});
+
+test('forwardGeocode: an unreadable or non-list answer is a failed search', async () => {
+  for (const json of [async () => { throw new SyntaxError('bad json'); }, async () => ({ error: 'x' })]) {
+    await withStub({}, async () => ({ ok: true, json }), () => assert.rejects(forwardGeocode('austin'), isGeocodeUpstreamError));
+  }
+});
+
+test('forwardGeocode: a lookup the caller aborted is rethrown as the abort, not as a search failure', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await withStub(
     {},
-    async () => ({ ok: false, json: async () => ({}) }),
-    () => forwardGeocode('austin'),
+    async (url, { signal }) => { throw signal.reason; },
+    () => assert.rejects(
+      forwardGeocode('austin', { signal: controller.signal }),
+      (error) => error.name === 'AbortError' && !isGeocodeUpstreamError(error),
+    ),
   );
-  assert.equal(result, null);
+});
+
+test('forwardGeocode: the error message never carries the searched text', async () => {
+  await withStub(
+    {},
+    async () => ({ ok: false, status: 502, json: async () => ({}) }),
+    () => assert.rejects(forwardGeocode('my secret place'), (error) => !error.message.includes('secret')),
+  );
+});
+
+test('forwardGeocode: Google statuses other than OK/ZERO_RESULTS are failed searches', async () => {
+  const win = { __GEOCODE_PROVIDER__: 'google', __GOOGLE_MAPS_PROXY_AVAILABLE__: true };
+  await withStub(win, async () => ({ json: async () => ({ status: 'OVER_QUERY_LIMIT' }) }),
+    () => assert.rejects(forwardGeocode('austin'), isGeocodeUpstreamError));
+  assert.equal(await withStub(win, async () => ({ json: async () => ({ status: 'ZERO_RESULTS', results: [] }) }),
+    () => forwardGeocode('austin')), null);
+});
+
+test('forwardGeocode: the proxy owns language and limit, so the client sends only the query and the view', async () => {
+  const urls = [];
+  await withStub({}, async (url) => { urls.push(String(url)); return { ok: true, json: async () => [] }; },
+    () => forwardGeocode('lombok', { viewportBias: { south: -8.9, west: 114.9, north: -8.4, east: 115.5 } }));
+  const keys = [...new URL(urls[0], 'http://localhost').searchParams.keys()].sort();
+  assert.deepEqual(keys, ['q', 'viewbox']);
 });
 
 test('forwardGeocode: viewportBias becomes a Nominatim viewbox=lon,lat,lon,lat param', async () => {

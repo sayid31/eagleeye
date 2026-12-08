@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium';
 import { placesNearViewRecovery } from './annotations/annotationResolver.js';
-import { activeGeocodeProvider, forwardGeocode, viewerRectDegrees } from './geocodeProvider.js';
+import { activeGeocodeProvider, forwardGeocode, isGeocodeUpstreamError, viewerRectDegrees } from './geocodeProvider.js';
 import { LOCATION_SEARCH_OSM_CREDIT, registerDynamicCredit } from './data/dataCredits.js';
 import {
   CAMERA_ANGLE_MODES,
@@ -508,7 +508,16 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
   // Viewport-biased geocode — the same bias annotationResolver's geocodePlace uses:
   // "Sixth Street" spoken over Austin must prefer the Sixth Street on screen, not a
   // same-named road in another city (or the wrong end of town — the W 6th vs E 6th bug).
-  const result = await forwardGeocode(query, { viewportBias: viewerRectDegrees(viewer) });
+  // A failed search (as opposed to an empty one) is held back until the Places recovery
+  // below has had its chance, then re-thrown so callers can tell it from "not found".
+  let result = null;
+  let searchFailure = null;
+  try {
+    result = await forwardGeocode(query, { viewportBias: viewerRectDegrees(viewer) });
+  } catch (error) {
+    if (!isGeocodeUpstreamError(error)) throw error;
+    searchFailure = error;
+  }
   if (result && activeGeocodeProvider() === 'nominatim') {
     registerDynamicCredit(viewer, LOCATION_SEARCH_OSM_CREDIT);
   }
@@ -536,6 +545,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
     types = recovered.types || [];
     viewport = placesViewportToBounds(recovered.viewport) || viewport;
   } else if (!result) {
+    if (searchFailure) throw searchFailure;
     return null;
   }
   const explicitOverview = options.viewMode === 'overview';

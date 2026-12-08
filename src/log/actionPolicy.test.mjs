@@ -132,6 +132,19 @@ test('destination source is kept as an enum and free text is dropped', () => {
   assert.deepEqual(navCoords.result, {}, 'the search box never resolves by coordinates');
 });
 
+test('a failed search is logged with the geocode-upstream-error reason, for the search box and for voice', () => {
+  const failed = sanitizeAction({
+    feature: 'nav', action: 'search', outcome: 'fail',
+    result: { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' },
+  });
+  assert.deepEqual(failed.result, { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' });
+  const voice = sanitizeAction({
+    feature: 'voice', action: 'fly_to_location', outcome: 'fail',
+    result: { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' },
+  });
+  assert.equal(voice.result.resolveReason, 'geocode-upstream-error');
+});
+
 test('pose validation drops non-finite numbers', () => {
   const out = sanitizeAction(ev({ feature: 'camera', action: 'inverted', outcome: 'fail', pose: { lat: -7.25, lon: 112.75, h: NaN, heading: 10, pitch: Infinity, roll: 170, upDot: -0.9, settled: true, extra: 1 } }));
   assert.deepEqual(out.pose, { lat: -7.25, lon: 112.75, heading: 10, roll: 170, upDot: -0.9, settled: true });

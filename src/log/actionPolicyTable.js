@@ -28,10 +28,10 @@ const RESOLVED_BY = ['preset', 'coordinates', 'poi', 'geocode', 'places-recovery
 const PLACES_RECOVERY_REASONS = ['places-recovery-accepted', 'places-recovery-rejected-name', 'places-recovery-rejected-type', 'places-recovery-rejected-distance', 'places-recovery-no-hit'];
 const RESOLVE_REASONS = [
   'query-matches-preset', 'coordinates-near-preset', 'preset-only', 'query-names-preset', 'preset-mismatch', 'coordinates', 'place-query',
-  'coordinates-confirmed-by-geocode', 'geocode-disagreed', 'geocode-failed',
+  'coordinates-confirmed-by-geocode', 'geocode-disagreed', 'geocode-failed', 'geocode-upstream-error',
   ...PLACES_RECOVERY_REASONS,
 ];
-const SEARCH_SOURCE = { resolvedBy: en('geocode', 'places-recovery'), resolveReason: en(...PLACES_RECOVERY_REASONS) };
+const SEARCH_SOURCE = { resolvedBy: en('geocode', 'places-recovery'), resolveReason: en(...PLACES_RECOVERY_REASONS, 'geocode-upstream-error') };
 const OK_ONLY = { args: {}, result: {} };
 
 /** Camera-moving tools report where they ended up through `result.label`/`pose`. */

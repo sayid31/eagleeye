@@ -10,6 +10,8 @@ import {
 } from './navigationPolicy.js';
 import { suspendDetection, resumeDetection } from './data/detection.js';
 import { beginAction } from './log/actionLog.js';
+import { isGeocodeUpstreamError } from './geocodeProvider.js';
+import { SEARCH_FAILED_TOAST, SEARCH_NOT_FOUND_TOAST } from './locationSearchCopy.js';
 
 /** Display labels shown in the mini-status readout for each active style. */
 const STYLE_STATUS_LABELS = {
@@ -323,13 +325,15 @@ export const navigationLocationMixin = {
             });
           } else {
             act.fail('not found');
-            this._showToast('Location not found');
+            this._showToast(SEARCH_NOT_FOUND_TOAST);
           }
         } catch (err) {
           console.error('[Search] Geocoding failed:', err);
-          act.fail(err);
+          act.fail(err, isGeocodeUpstreamError(err)
+            ? { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' }
+            : undefined);
           if (this._disposed || generation !== this._navigationGeneration) return;
-          this._showToast('Search failed');
+          this._showToast(SEARCH_FAILED_TOAST);
         } finally {
           act.cancel('superseded'); // no-op once the search ended or failed above
           this._settleLocationSearchUi(generation);
