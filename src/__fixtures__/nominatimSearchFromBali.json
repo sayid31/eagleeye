@@ -1,0 +1,1398 @@
+{
+ "Lombok_biased": [
+  {
+   "place_id": 30372903,
+   "osm_type": "way",
+   "osm_id": 580368568,
+   "lat": "-8.6778360",
+   "lon": "115.2132875",
+   "category": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.0534,
+   "addresstype": "residential",
+   "name": "Jalan Pulau Lombok",
+   "display_name": "Jalan Pulau Lombok, Dauh Puri Kelod, Denpasar Barat, Denpasar, Bali, 80114, Indonesia",
+   "boundingbox": [
+    "-8.6781006",
+    "-8.6775714",
+    "115.2132823",
+    "115.2132927"
+   ],
+   "namedetails": {
+    "name": "Jalan Pulau Lombok"
+   }
+  },
+  {
+   "place_id": 30429849,
+   "osm_type": "way",
+   "osm_id": 316775413,
+   "lat": "-8.6775731",
+   "lon": "115.2127892",
+   "category": "highway",
+   "type": "tertiary",
+   "place_rank": 26,
+   "importance": 0.0534,
+   "addresstype": "tertiary",
+   "name": "Jalan Pulau Lombok",
+   "display_name": "Jalan Pulau Lombok, Dauh Puri Kelod, Denpasar Barat, Denpasar, Bali, 80114, Indonesia",
+   "boundingbox": [
+    "-8.6775740",
+    "-8.6775714",
+    "115.2122856",
+    "115.2132927"
+   ],
+   "namedetails": {
+    "name": "Jalan Pulau Lombok"
+   }
+  },
+  {
+   "place_id": 30284018,
+   "osm_type": "relation",
+   "osm_id": 7219495,
+   "lat": "-8.5835637",
+   "lon": "116.3580819",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.5435,
+   "addresstype": "island",
+   "name": "Lombok",
+   "display_name": "Lombok, West Nusa Tenggara, Indonesia",
+   "boundingbox": [
+    "-8.9561016",
+    "-8.2103136",
+    "115.8212014",
+    "116.7251070"
+   ],
+   "namedetails": {
+    "name": "Lombok",
+    "name:en": "Lombok"
+   }
+  },
+  {
+   "place_id": 30381111,
+   "osm_type": "way",
+   "osm_id": 362938190,
+   "lat": "-8.6730191",
+   "lon": "115.2244767",
+   "category": "amenity",
+   "type": "restaurant",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "Rasa Lombok",
+   "display_name": "Rasa Lombok, 68, Raya Puputan, Dangin Puri Kelod, East Denpasar, Denpasar, Bali, 80234, Indonesia",
+   "boundingbox": [
+    "-8.6730907",
+    "-8.6728684",
+    "115.2244114",
+    "115.2245506"
+   ],
+   "namedetails": {
+    "name": "Rasa Lombok"
+   }
+  },
+  {
+   "place_id": 30394949,
+   "osm_type": "way",
+   "osm_id": 607571082,
+   "lat": "-8.6821723",
+   "lon": "115.1789592",
+   "category": "amenity",
+   "type": "restaurant",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "Dapoer Lombok - Padangsambian Klod",
+   "display_name": "Dapoer Lombok - Padangsambian Klod, Gang II, Padangsambian Kelod, Denpasar Barat, Denpasar, Bali, 80117, Indonesia",
+   "boundingbox": [
+    "-8.6822138",
+    "-8.6821308",
+    "115.1789294",
+    "115.1789890"
+   ],
+   "namedetails": {
+    "name": "Dapoer Lombok - Padangsambian Klod"
+   }
+  }
+ ],
+ "Lombok_unbiased": [
+  {
+   "place_id": 30284018,
+   "osm_type": "relation",
+   "osm_id": 7219495,
+   "lat": "-8.5835637",
+   "lon": "116.3580819",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.5435,
+   "addresstype": "island",
+   "name": "Lombok",
+   "display_name": "Lombok, West Nusa Tenggara, Indonesia",
+   "boundingbox": [
+    "-8.9561016",
+    "-8.2103136",
+    "115.8212014",
+    "116.7251070"
+   ],
+   "namedetails": {
+    "name": "Lombok",
+    "name:en": "Lombok"
+   }
+  },
+  {
+   "place_id": 29192446,
+   "osm_type": "node",
+   "osm_id": 1308619201,
+   "lat": "-1.6160263",
+   "lon": "116.1563401",
+   "category": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.2612,
+   "addresstype": "village",
+   "name": "Lombok",
+   "display_name": "Lombok, Paser, East Kalimantan, 76282, Indonesia",
+   "boundingbox": [
+    "-1.6360263",
+    "-1.5960263",
+    "116.1363401",
+    "116.1763401"
+   ],
+   "namedetails": {
+    "name": "Lombok"
+   }
+  },
+  {
+   "place_id": 261217609,
+   "osm_type": "node",
+   "osm_id": 1308656773,
+   "lat": "0.3994401",
+   "lon": "120.1679738",
+   "category": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.2182,
+   "addresstype": "village",
+   "name": "Lombok",
+   "display_name": "Lombok, Parigi Moutong Regency, Central Sulawesi, Indonesia",
+   "boundingbox": [
+    "0.3794401",
+    "0.4194401",
+    "120.1479738",
+    "120.1879738"
+   ],
+   "namedetails": {
+    "name": "Lombok"
+   }
+  },
+  {
+   "place_id": 155135679,
+   "osm_type": "relation",
+   "osm_id": 18935922,
+   "lat": "52.0912231",
+   "lon": "5.0995990",
+   "category": "place",
+   "type": "quarter",
+   "place_rank": 20,
+   "importance": 0.2158,
+   "addresstype": "neighbourhood",
+   "name": "Lombok, Leidseweg",
+   "display_name": "Lombok, Leidseweg, West, Utrecht, Netherlands",
+   "boundingbox": [
+    "52.0851284",
+    "52.0954979",
+    "5.0799067",
+    "5.1072814"
+   ],
+   "namedetails": {
+    "name": "Lombok, Leidseweg"
+   }
+  },
+  {
+   "place_id": 30622066,
+   "osm_type": "node",
+   "osm_id": 1308469609,
+   "lat": "-4.9512668",
+   "lon": "103.9386597",
+   "category": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.168,
+   "addresstype": "village",
+   "name": "Lombok",
+   "display_name": "Lombok, Lampung Barat, Lampung, Indonesia",
+   "boundingbox": [
+    "-4.9712668",
+    "-4.9312668",
+    "103.9186597",
+    "103.9586597"
+   ],
+   "namedetails": {
+    "name": "Lombok"
+   }
+  }
+ ],
+ "Mentawai_biased": [
+  {
+   "place_id": 30534791,
+   "osm_type": "way",
+   "osm_id": 563181015,
+   "lat": "-8.6881586",
+   "lon": "115.1779163",
+   "category": "shop",
+   "type": "art",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "shop",
+   "name": "Mentawai Art",
+   "display_name": "Mentawai Art, Jalan Kunti II, Padangsambian Kelod, Denpasar Barat, Denpasar, Badung, Bali, 80261, Indonesia",
+   "boundingbox": [
+    "-8.6882166",
+    "-8.6881007",
+    "115.1778746",
+    "115.1779579"
+   ],
+   "namedetails": {
+    "name": "Mentawai Art"
+   }
+  }
+ ],
+ "Mentawai_unbiased": [
+  {
+   "place_id": 293299642,
+   "osm_type": "way",
+   "osm_id": 1209158285,
+   "lat": "43.6033397",
+   "lon": "-5.7728105",
+   "category": "amenity",
+   "type": "bar",
+   "place_rank": 30,
+   "importance": 0,
+   "addresstype": "amenity",
+   "name": "Mentawai",
+   "display_name": "Mentawai, Camino de la Iglesia, Antromero, Bocines, Gozón, Asturias, 33430, Spain",
+   "boundingbox": [
+    "43.6032470",
+    "43.6034319",
+    "-5.7728801",
+    "-5.7727152"
+   ],
+   "namedetails": {
+    "name": "Mentawai"
+   }
+  },
+  {
+   "place_id": 33767644,
+   "osm_type": "relation",
+   "osm_id": 14925535,
+   "lat": "-1.3587816",
+   "lon": "98.8950051",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.4893,
+   "addresstype": "archipelago",
+   "name": "Kepulauan Mentawai",
+   "display_name": "Kepulauan Mentawai, West Sumatra, Indonesia",
+   "boundingbox": [
+    "-3.4914898",
+    "-0.9059239",
+    "98.5964182",
+    "100.6823587"
+   ],
+   "namedetails": {
+    "name": "Kepulauan Mentawai"
+   }
+  },
+  {
+   "place_id": 33544369,
+   "osm_type": "way",
+   "osm_id": 896039223,
+   "lat": "-1.8258774",
+   "lon": "100.1498083",
+   "category": "natural",
+   "type": "strait",
+   "place_rank": 22,
+   "importance": 0.357,
+   "addresstype": "strait",
+   "name": "Mentawai Strait",
+   "display_name": "Mentawai Strait, West Sumatra, Indonesia",
+   "boundingbox": [
+    "-3.0335521",
+    "-0.6179662",
+    "99.3685886",
+    "100.9313937"
+   ],
+   "namedetails": {
+    "name": "Selat Mentawai",
+    "name:en": "Mentawai Strait"
+   }
+  },
+  {
+   "place_id": 33619994,
+   "osm_type": "relation",
+   "osm_id": 11138400,
+   "lat": "-1.3587816",
+   "lon": "98.8950051",
+   "category": "place",
+   "type": "archipelago",
+   "place_rank": 22,
+   "importance": 0.3436,
+   "addresstype": "archipelago",
+   "name": "Mentawai Islands",
+   "display_name": "Mentawai Islands, West Sumatra, Indonesia",
+   "boundingbox": [
+    "-3.3490260",
+    "-0.9059239",
+    "98.5964182",
+    "100.5720583"
+   ],
+   "namedetails": {
+    "name": "Kepulauan Mentawai",
+    "name:en": "Mentawai Islands",
+    "alt_name": "Mentawajské ostrovy"
+   }
+  }
+ ],
+ "Monas_biased": [
+  {
+   "place_id": 30350288,
+   "osm_type": "node",
+   "osm_id": 7005454085,
+   "lat": "-8.6515405",
+   "lon": "115.1492616",
+   "category": "amenity",
+   "type": "cafe",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "Bakso Monas",
+   "display_name": "Bakso Monas, Jalan Pantai Berawa, Tibubeneng, North Kuta, Badung, Bali, 80363, Indonesia",
+   "boundingbox": [
+    "-8.6515905",
+    "-8.6514905",
+    "115.1492116",
+    "115.1493116"
+   ],
+   "namedetails": {
+    "name": "Bakso Monas"
+   }
+  },
+  {
+   "place_id": 434815946,
+   "osm_type": "way",
+   "osm_id": 1159084257,
+   "lat": "-6.1754024",
+   "lon": "106.8271692",
+   "category": "historic",
+   "type": "monument",
+   "place_rank": 30,
+   "importance": 0.4264,
+   "addresstype": "historic",
+   "name": "National Monument",
+   "display_name": "National Monument, Jalan Medan Merdeka Utara, RW 02, Gambir, Central Jakarta, Special Capital Region of Jakarta, 10110, Indonesia",
+   "boundingbox": [
+    "-6.1758248",
+    "-6.1749898",
+    "106.8267455",
+    "106.8275888"
+   ],
+   "namedetails": {
+    "name": "Monumen Nasional",
+    "name:en": "National Monument",
+    "short_name": "Monas",
+    "alt_name": "Tugu Monas"
+   }
+  },
+  {
+   "place_id": 261108640,
+   "osm_type": "node",
+   "osm_id": 1308678148,
+   "lat": "0.9960110",
+   "lon": "122.6632544",
+   "category": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.1816,
+   "addresstype": "village",
+   "name": "Monas",
+   "display_name": "Monas, Gorontalo Utara, Gorontalo, Indonesia",
+   "boundingbox": [
+    "0.9760110",
+    "1.0160110",
+    "122.6432544",
+    "122.6832544"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  },
+  {
+   "place_id": 33322009,
+   "osm_type": "node",
+   "osm_id": 7022055153,
+   "lat": "-0.4545568",
+   "lon": "100.5153113",
+   "category": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.1334,
+   "addresstype": "hamlet",
+   "name": "Monas",
+   "display_name": "Monas, Sawah Tangah, Pariangan, Tanah Datar, West Sumatra, 27261, Indonesia",
+   "boundingbox": [
+    "-0.4745568",
+    "-0.4345568",
+    "100.4953113",
+    "100.5353113"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  }
+ ],
+ "Monas_unbiased": [
+  {
+   "place_id": 434815946,
+   "osm_type": "way",
+   "osm_id": 1159084257,
+   "lat": "-6.1754024",
+   "lon": "106.8271692",
+   "category": "historic",
+   "type": "monument",
+   "place_rank": 30,
+   "importance": 0.4264,
+   "addresstype": "historic",
+   "name": "National Monument",
+   "display_name": "National Monument, Jalan Medan Merdeka Utara, RW 02, Gambir, Central Jakarta, Special Capital Region of Jakarta, 10110, Indonesia",
+   "boundingbox": [
+    "-6.1758248",
+    "-6.1749898",
+    "106.8267455",
+    "106.8275888"
+   ],
+   "namedetails": {
+    "name": "Monumen Nasional",
+    "name:en": "National Monument",
+    "short_name": "Monas",
+    "alt_name": "Tugu Monas"
+   }
+  },
+  {
+   "place_id": 261108640,
+   "osm_type": "node",
+   "osm_id": 1308678148,
+   "lat": "0.9960110",
+   "lon": "122.6632544",
+   "category": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.1816,
+   "addresstype": "village",
+   "name": "Monas",
+   "display_name": "Monas, Gorontalo Utara, Gorontalo, Indonesia",
+   "boundingbox": [
+    "0.9760110",
+    "1.0160110",
+    "122.6432544",
+    "122.6832544"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  },
+  {
+   "place_id": 33322009,
+   "osm_type": "node",
+   "osm_id": 7022055153,
+   "lat": "-0.4545568",
+   "lon": "100.5153113",
+   "category": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.1334,
+   "addresstype": "hamlet",
+   "name": "Monas",
+   "display_name": "Monas, Sawah Tangah, Pariangan, Tanah Datar, West Sumatra, 27261, Indonesia",
+   "boundingbox": [
+    "-0.4745568",
+    "-0.4345568",
+    "100.4953113",
+    "100.5353113"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  },
+  {
+   "place_id": 73945060,
+   "osm_type": "way",
+   "osm_id": 1099373734,
+   "lat": "46.2557727",
+   "lon": "10.1399611",
+   "category": "landuse",
+   "type": "meadow",
+   "place_rank": 24,
+   "importance": 0.08,
+   "addresstype": "meadow",
+   "name": "Monas",
+   "display_name": "Monas, Viano, Brusio, Bernina, Grisons, Switzerland",
+   "boundingbox": [
+    "46.2540599",
+    "46.2573972",
+    "10.1381324",
+    "10.1421594"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  },
+  {
+   "place_id": 85776211,
+   "osm_type": "node",
+   "osm_id": 9431579765,
+   "lat": "43.7316255",
+   "lon": "0.3919044",
+   "category": "place",
+   "type": "locality",
+   "place_rank": 25,
+   "importance": 0.0667,
+   "addresstype": "locality",
+   "name": "Monas",
+   "display_name": "Monas, Herrebouc, Saint-Jean-Poutge, Auch, Gers, Occitania, Metropolitan France, 32190, France",
+   "boundingbox": [
+    "43.7216255",
+    "43.7416255",
+    "0.3819044",
+    "0.4019044"
+   ],
+   "namedetails": {
+    "name": "Monas"
+   }
+  }
+ ],
+ "New_Zealand_biased": [
+  {
+   "place_id": 34032564,
+   "osm_type": "relation",
+   "osm_id": 556706,
+   "lat": "-41.5000831",
+   "lon": "172.8344077",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 4,
+   "importance": 0.846,
+   "addresstype": "country",
+   "name": "New Zealand",
+   "display_name": "New Zealand",
+   "boundingbox": [
+    "-52.8213687",
+    "-29.0303303",
+    "-179.0591530",
+    "179.3643594"
+   ],
+   "namedetails": {
+    "name": "New Zealand / Aotearoa",
+    "name:en": "New Zealand"
+   }
+  }
+ ],
+ "New_Zealand_country_biased": [
+  {
+   "place_id": 259241178,
+   "osm_type": "way",
+   "osm_id": 93693707,
+   "lat": "14.3119889",
+   "lon": "121.0690406",
+   "category": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.0534,
+   "addresstype": "residential",
+   "name": "New Zealand Street",
+   "display_name": "New Zealand Street, Town & Country Southville, Santo Tomas, Biñan, Laguna, Calabarzon, 4024, Philippines",
+   "boundingbox": [
+    "14.3113868",
+    "14.3125909",
+    "121.0682546",
+    "121.0698265"
+   ],
+   "namedetails": {
+    "name": "New Zealand Street"
+   }
+  },
+  {
+   "place_id": 23954295,
+   "osm_type": "node",
+   "osm_id": 1345753827,
+   "lat": "-41.4854772",
+   "lon": "147.1083240",
+   "category": "amenity",
+   "type": "atm",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "ANZ",
+   "display_name": "ANZ, Country Club Avenue, Prospect Vale, Launceston, Tasmania, 7250, Australia",
+   "boundingbox": [
+    "-41.4855272",
+    "-41.4854272",
+    "147.1082740",
+    "147.1083740"
+   ],
+   "namedetails": {
+    "name": "ANZ",
+    "name:en": "ANZ"
+   }
+  }
+ ],
+ "New_Zealand_country_unbiased": [
+  {
+   "place_id": 259241178,
+   "osm_type": "way",
+   "osm_id": 93693707,
+   "lat": "14.3119889",
+   "lon": "121.0690406",
+   "category": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.0534,
+   "addresstype": "residential",
+   "name": "New Zealand Street",
+   "display_name": "New Zealand Street, Town & Country Southville, Santo Tomas, Biñan, Laguna, Calabarzon, 4024, Philippines",
+   "boundingbox": [
+    "14.3113868",
+    "14.3125909",
+    "121.0682546",
+    "121.0698265"
+   ],
+   "namedetails": {
+    "name": "New Zealand Street"
+   }
+  },
+  {
+   "place_id": 23954295,
+   "osm_type": "node",
+   "osm_id": 1345753827,
+   "lat": "-41.4854772",
+   "lon": "147.1083240",
+   "category": "amenity",
+   "type": "atm",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "ANZ",
+   "display_name": "ANZ, Country Club Avenue, Prospect Vale, Launceston, Tasmania, 7250, Australia",
+   "boundingbox": [
+    "-41.4855272",
+    "-41.4854272",
+    "147.1082740",
+    "147.1083740"
+   ],
+   "namedetails": {
+    "name": "ANZ",
+    "name:en": "ANZ"
+   }
+  }
+ ],
+ "New_Zealand_unbiased": [
+  {
+   "place_id": 34012534,
+   "osm_type": "relation",
+   "osm_id": 556706,
+   "lat": "-41.5000831",
+   "lon": "172.8344077",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 4,
+   "importance": 0.846,
+   "addresstype": "country",
+   "name": "New Zealand",
+   "display_name": "New Zealand",
+   "boundingbox": [
+    "-52.8213687",
+    "-29.0303303",
+    "-179.0591530",
+    "179.3643594"
+   ],
+   "namedetails": {
+    "name": "New Zealand / Aotearoa",
+    "name:en": "New Zealand"
+   }
+  }
+ ],
+ "Nusa_Penida_biased": [
+  {
+   "place_id": 30514064,
+   "osm_type": "node",
+   "osm_id": 4614809699,
+   "lat": "-8.6796290",
+   "lon": "115.4874345",
+   "category": "amenity",
+   "type": "ferry_terminal",
+   "place_rank": 30,
+   "importance": 0,
+   "addresstype": "amenity",
+   "name": "Nusa Penida",
+   "display_name": "Nusa Penida, Jalan Raya Toyapakeh, Sebunibus, Sakti, Nusa Penida, Klungkung Regency, Bali, 80771, Indonesia",
+   "boundingbox": [
+    "-8.6796790",
+    "-8.6795790",
+    "115.4873845",
+    "115.4874845"
+   ],
+   "namedetails": {
+    "name": "Nusa Penida"
+   }
+  },
+  {
+   "place_id": 30606164,
+   "osm_type": "relation",
+   "osm_id": 3236970,
+   "lat": "-8.7455877",
+   "lon": "115.5346805",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.4294,
+   "addresstype": "island",
+   "name": "Penida Island",
+   "display_name": "Penida Island, Nusa Penida, Klungkung Regency, Bali, Indonesia",
+   "boundingbox": [
+    "-8.8194996",
+    "-8.6717048",
+    "115.4467004",
+    "115.6285502"
+   ],
+   "namedetails": {
+    "name": "Nusa Penida",
+    "name:en": "Penida Island",
+    "alt_name": "Pulau Penida"
+   }
+  },
+  {
+   "place_id": 381377633,
+   "osm_type": "relation",
+   "osm_id": 20447256,
+   "lat": "-8.7445295",
+   "lon": "115.5354940",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 14,
+   "importance": 0.2549,
+   "addresstype": "town",
+   "name": "Nusa Penida",
+   "display_name": "Nusa Penida, Klungkung Regency, Bali, Indonesia",
+   "boundingbox": [
+    "-8.8195420",
+    "-8.6630570",
+    "115.4270740",
+    "115.6304820"
+   ],
+   "namedetails": {
+    "name": "Nusa Penida"
+   }
+  }
+ ],
+ "Nusa_Penida_unbiased": [
+  {
+   "place_id": 30444132,
+   "osm_type": "relation",
+   "osm_id": 3236970,
+   "lat": "-8.7455877",
+   "lon": "115.5346805",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.4294,
+   "addresstype": "island",
+   "name": "Penida Island",
+   "display_name": "Penida Island, Nusa Penida, Klungkung Regency, Bali, Indonesia",
+   "boundingbox": [
+    "-8.8194996",
+    "-8.6717048",
+    "115.4467004",
+    "115.6285502"
+   ],
+   "namedetails": {
+    "name": "Nusa Penida",
+    "name:en": "Penida Island",
+    "alt_name": "Pulau Penida"
+   }
+  },
+  {
+   "place_id": 381532132,
+   "osm_type": "relation",
+   "osm_id": 20447256,
+   "lat": "-8.7445295",
+   "lon": "115.5354940",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 14,
+   "importance": 0.2549,
+   "addresstype": "town",
+   "name": "Nusa Penida",
+   "display_name": "Nusa Penida, Klungkung Regency, Bali, Indonesia",
+   "boundingbox": [
+    "-8.8195420",
+    "-8.6630570",
+    "115.4270740",
+    "115.6304820"
+   ],
+   "namedetails": {
+    "name": "Nusa Penida"
+   }
+  }
+ ],
+ "Papua_biased": [
+  {
+   "place_id": 29094155,
+   "osm_type": "relation",
+   "osm_id": 307866,
+   "lat": "-5.6816069",
+   "lon": "144.2489081",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 4,
+   "importance": 0.7374,
+   "addresstype": "country",
+   "name": "Papua New Guinea",
+   "display_name": "Papua New Guinea",
+   "boundingbox": [
+    "-11.8555739",
+    "-0.5573576",
+    "140.8416553",
+    "159.6934961"
+   ],
+   "namedetails": {
+    "name": "Papua Niugini",
+    "name:en": "Papua New Guinea"
+   }
+  }
+ ],
+ "Papua_unbiased": [
+  {
+   "place_id": 29157529,
+   "osm_type": "relation",
+   "osm_id": 3986076,
+   "lat": "-5.5226203",
+   "lon": "142.0871194",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.7098,
+   "addresstype": "island",
+   "name": "New Guinea",
+   "display_name": "New Guinea, Southern Region, Papua New Guinea",
+   "boundingbox": [
+    "-10.7016925",
+    "-0.3433006",
+    "130.9315540",
+    "150.8762419"
+   ],
+   "namedetails": {
+    "name": "New Guinea / Papua / Niugini",
+    "name:en": "New Guinea"
+   }
+  },
+  {
+   "place_id": 28976263,
+   "osm_type": "relation",
+   "osm_id": 4521144,
+   "lat": "-2.4749149",
+   "lon": "138.0848500",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 8,
+   "importance": 0.6336,
+   "addresstype": "state",
+   "name": "Papua",
+   "display_name": "Papua, Indonesia",
+   "boundingbox": [
+    "-3.9567276",
+    "1.1369057",
+    "133.5217666",
+    "141.0130219"
+   ],
+   "namedetails": {
+    "name": "Papua",
+    "name:en": "Papua"
+   }
+  },
+  {
+   "place_id": 29094155,
+   "osm_type": "relation",
+   "osm_id": 307866,
+   "lat": "-5.6816069",
+   "lon": "144.2489081",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 4,
+   "importance": 0.7374,
+   "addresstype": "country",
+   "name": "Papua New Guinea",
+   "display_name": "Papua New Guinea",
+   "boundingbox": [
+    "-11.8555739",
+    "-0.5573576",
+    "140.8416553",
+    "159.6934961"
+   ],
+   "namedetails": {
+    "name": "Papua Niugini",
+    "name:en": "Papua New Guinea"
+   }
+  }
+ ],
+ "Pulau_Sulawesi_biased": [
+  {
+   "place_id": 30066498,
+   "osm_type": "way",
+   "osm_id": 42028794,
+   "lat": "-8.6568423",
+   "lon": "115.2130979",
+   "category": "highway",
+   "type": "secondary",
+   "place_rank": 26,
+   "importance": 0.0534,
+   "addresstype": "secondary",
+   "name": "Jalan Pulau Sulawesi",
+   "display_name": "Jalan Pulau Sulawesi, Dauh Puri Kangin, Denpasar Barat, Denpasar, Bali, 80112, Indonesia",
+   "boundingbox": [
+    "-8.6580032",
+    "-8.6556791",
+    "115.2130340",
+    "115.2132424"
+   ],
+   "namedetails": {
+    "name": "Jalan Pulau Sulawesi"
+   }
+  },
+  {
+   "place_id": 30850356,
+   "osm_type": "relation",
+   "osm_id": 16135052,
+   "lat": "-6.3014928",
+   "lon": "106.8968984",
+   "category": "place",
+   "type": "islet",
+   "place_rank": 20,
+   "importance": 0.1334,
+   "addresstype": "islet",
+   "name": "Pulau Sulawesi",
+   "display_name": "Pulau Sulawesi, Taman Mini Indonesia Indah (TMII), Cipayung, East Jakarta, Special Capital Region of Jakarta, Indonesia",
+   "boundingbox": [
+    "-6.3018665",
+    "-6.3011253",
+    "106.8967656",
+    "106.8973758"
+   ],
+   "namedetails": {
+    "name": "Pulau Sulawesi"
+   }
+  }
+ ],
+ "Pulau_Sulawesi_unbiased": [
+  {
+   "place_id": 31238573,
+   "osm_type": "relation",
+   "osm_id": 16135052,
+   "lat": "-6.3014928",
+   "lon": "106.8968984",
+   "category": "place",
+   "type": "islet",
+   "place_rank": 20,
+   "importance": 0.1334,
+   "addresstype": "islet",
+   "name": "Pulau Sulawesi",
+   "display_name": "Pulau Sulawesi, Taman Mini Indonesia Indah (TMII), Cipayung, East Jakarta, Special Capital Region of Jakarta, Indonesia",
+   "boundingbox": [
+    "-6.3018665",
+    "-6.3011253",
+    "106.8967656",
+    "106.8973758"
+   ],
+   "namedetails": {
+    "name": "Pulau Sulawesi"
+   }
+  }
+ ],
+ "Scandinavia_biased": [
+  {
+   "place_id": 373644179,
+   "osm_type": "relation",
+   "osm_id": 251603,
+   "lat": "44.4584557",
+   "lon": "-89.1467759",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.384,
+   "addresstype": "village",
+   "name": "Scandinavia",
+   "display_name": "Scandinavia, Waupaca County, Wisconsin, United States",
+   "boundingbox": [
+    "44.4535379",
+    "44.4678446",
+    "-89.1562418",
+    "-89.1361143"
+   ],
+   "namedetails": {
+    "name": "Scandinavia",
+    "name:en": "Scandinavia"
+   }
+  },
+  {
+   "place_id": 373971649,
+   "osm_type": "relation",
+   "osm_id": 3640963,
+   "lat": "44.4606914",
+   "lon": "-89.1898873",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.3222,
+   "addresstype": "city",
+   "name": "Town of Scandinavia",
+   "display_name": "Town of Scandinavia, Waupaca County, Wisconsin, 54977, United States",
+   "boundingbox": [
+    "44.4174487",
+    "44.5039850",
+    "-89.2236563",
+    "-89.1027942"
+   ],
+   "namedetails": {
+    "name": "Town of Scandinavia",
+    "name:en": "Town of Scandinavia",
+    "short_name": "Scandinavia"
+   }
+  },
+  {
+   "place_id": 166252722,
+   "osm_type": "relation",
+   "osm_id": 16463783,
+   "lat": "62.9116685",
+   "lon": "12.4901269",
+   "category": "place",
+   "type": "region",
+   "place_rank": 18,
+   "importance": 0.1601,
+   "addresstype": "region",
+   "name": "Scandinavia",
+   "display_name": "Scandinavia, Sweden",
+   "boundingbox": [
+    "54.4516667",
+    "71.3848787",
+    "4.0875274",
+    "31.7615929"
+   ],
+   "namedetails": {
+    "name": "Skandinavia",
+    "name:en": "Scandinavia"
+   }
+  }
+ ],
+ "Scandinavia_unbiased": [
+  {
+   "place_id": 373788470,
+   "osm_type": "relation",
+   "osm_id": 251603,
+   "lat": "44.4584557",
+   "lon": "-89.1467759",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.384,
+   "addresstype": "village",
+   "name": "Scandinavia",
+   "display_name": "Scandinavia, Waupaca County, Wisconsin, United States",
+   "boundingbox": [
+    "44.4535379",
+    "44.4678446",
+    "-89.1562418",
+    "-89.1361143"
+   ],
+   "namedetails": {
+    "name": "Scandinavia",
+    "name:en": "Scandinavia"
+   }
+  },
+  {
+   "place_id": 374215955,
+   "osm_type": "relation",
+   "osm_id": 3640963,
+   "lat": "44.4606914",
+   "lon": "-89.1898873",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.3222,
+   "addresstype": "city",
+   "name": "Town of Scandinavia",
+   "display_name": "Town of Scandinavia, Waupaca County, Wisconsin, 54977, United States",
+   "boundingbox": [
+    "44.4174487",
+    "44.5039850",
+    "-89.2236563",
+    "-89.1027942"
+   ],
+   "namedetails": {
+    "name": "Town of Scandinavia",
+    "name:en": "Town of Scandinavia",
+    "short_name": "Scandinavia"
+   }
+  },
+  {
+   "place_id": 166842629,
+   "osm_type": "relation",
+   "osm_id": 16463783,
+   "lat": "62.9116685",
+   "lon": "12.4901269",
+   "category": "place",
+   "type": "region",
+   "place_rank": 18,
+   "importance": 0.1601,
+   "addresstype": "region",
+   "name": "Scandinavia",
+   "display_name": "Scandinavia, Sweden",
+   "boundingbox": [
+    "54.4516667",
+    "71.3848787",
+    "4.0875274",
+    "31.7615929"
+   ],
+   "namedetails": {
+    "name": "Skandinavia",
+    "name:en": "Scandinavia"
+   }
+  }
+ ],
+ "Sulawesi_unbiased": [
+  {
+   "place_id": 428595347,
+   "osm_type": "relation",
+   "osm_id": 3986124,
+   "lat": "-1.9758004",
+   "lon": "120.2948856",
+   "category": "place",
+   "type": "island",
+   "place_rank": 17,
+   "importance": 0.6726,
+   "addresstype": "island",
+   "name": "Sulawesi",
+   "display_name": "Sulawesi, Indonesia",
+   "boundingbox": [
+    "-5.7028822",
+    "1.7513116",
+    "118.7571430",
+    "125.2478129"
+   ],
+   "namedetails": {
+    "name": "Sulawesi"
+   }
+  }
+ ],
+ "Z_rich_biased": [
+  {
+   "place_id": 30300195,
+   "osm_type": "way",
+   "osm_id": 321397836,
+   "lat": "-8.6735507",
+   "lon": "115.2360815",
+   "category": "office",
+   "type": "insurance",
+   "place_rank": 30,
+   "importance": 0.4979,
+   "addresstype": "office",
+   "name": "Asuransi Zurich",
+   "display_name": "Asuransi Zurich, 152, Raya Puputan, Sumerta Kelod, East Denpasar, Denpasar, Bali, 80239, Indonesia",
+   "boundingbox": [
+    "-8.6736524",
+    "-8.6734550",
+    "115.2359533",
+    "115.2361428"
+   ],
+   "namedetails": {
+    "name": "Asuransi Zurich"
+   }
+  },
+  {
+   "place_id": 72290619,
+   "osm_type": "relation",
+   "osm_id": 1682248,
+   "lat": "47.3744489",
+   "lon": "8.5410422",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.747,
+   "addresstype": "city",
+   "name": "Zurich",
+   "display_name": "Zurich, District Zurich, Zurich, Switzerland",
+   "boundingbox": [
+    "47.3202184",
+    "47.4346650",
+    "8.4480182",
+    "8.6254529"
+   ],
+   "namedetails": {
+    "name": "Zürich",
+    "name:en": "Zurich"
+   }
+  },
+  {
+   "place_id": 72451198,
+   "osm_type": "relation",
+   "osm_id": 1690227,
+   "lat": "47.4133024",
+   "lon": "8.6563940",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 8,
+   "importance": 0.6337,
+   "addresstype": "state",
+   "name": "Zurich",
+   "display_name": "Zurich, Switzerland",
+   "boundingbox": [
+    "47.1594356",
+    "47.6944697",
+    "8.3576934",
+    "8.9849510"
+   ],
+   "namedetails": {
+    "name": "Zürich",
+    "name:en": "Zurich",
+    "alt_name": "Kanton Zürich;Grossregion Zürich"
+   }
+  }
+ ],
+ "Z_rich_unbiased": [
+  {
+   "place_id": 72108305,
+   "osm_type": "relation",
+   "osm_id": 1682248,
+   "lat": "47.3744489",
+   "lon": "8.5410422",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 16,
+   "importance": 0.747,
+   "addresstype": "city",
+   "name": "Zurich",
+   "display_name": "Zurich, District Zurich, Zurich, Switzerland",
+   "boundingbox": [
+    "47.3202184",
+    "47.4346650",
+    "8.4480182",
+    "8.6254529"
+   ],
+   "namedetails": {
+    "name": "Zürich",
+    "name:en": "Zurich"
+   }
+  },
+  {
+   "place_id": 417020891,
+   "osm_type": "relation",
+   "osm_id": 1690227,
+   "lat": "47.4133024",
+   "lon": "8.6563940",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 8,
+   "importance": 0.6337,
+   "addresstype": "state",
+   "name": "Zurich",
+   "display_name": "Zurich, Switzerland",
+   "boundingbox": [
+    "47.1594356",
+    "47.6944697",
+    "8.3576934",
+    "8.9849510"
+   ],
+   "namedetails": {
+    "name": "Zürich",
+    "name:en": "Zurich",
+    "alt_name": "Kanton Zürich;Grossregion Zürich"
+   }
+  },
+  {
+   "place_id": 72095877,
+   "osm_type": "relation",
+   "osm_id": 1690941,
+   "lat": "47.3774418",
+   "lon": "8.5285212",
+   "category": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.4193,
+   "addresstype": "county",
+   "name": "District Zurich",
+   "display_name": "District Zurich, Zurich, Switzerland",
+   "boundingbox": [
+    "47.3202184",
+    "47.4346650",
+    "8.4480182",
+    "8.6254529"
+   ],
+   "namedetails": {
+    "name": "Bezirk Zürich",
+    "name:en": "District Zurich",
+    "short_name": "Zürich"
+   }
+  }
+ ],
+ "the_New_Zealand_biased": [
+  {
+   "place_id": 280757682,
+   "osm_type": "way",
+   "osm_id": 1248793479,
+   "lat": "51.8245605",
+   "lon": "-0.8144048",
+   "category": "amenity",
+   "type": "pub",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "The New Zealand",
+   "display_name": "The New Zealand, Buckingham Road, Elmhurst, Aylesbury, Buckinghamshire, England, HP19 9QF, United Kingdom",
+   "boundingbox": [
+    "51.8244960",
+    "51.8246381",
+    "-0.8145309",
+    "-0.8142065"
+   ],
+   "namedetails": {
+    "name": "The New Zealand"
+   }
+  }
+ ],
+ "the_New_Zealand_unbiased": [
+  {
+   "place_id": 280744050,
+   "osm_type": "way",
+   "osm_id": 1248793479,
+   "lat": "51.8245605",
+   "lon": "-0.8144048",
+   "category": "amenity",
+   "type": "pub",
+   "place_rank": 30,
+   "importance": 0.0001,
+   "addresstype": "amenity",
+   "name": "The New Zealand",
+   "display_name": "The New Zealand, Buckingham Road, Elmhurst, Aylesbury, Buckinghamshire, England, HP19 9QF, United Kingdom",
+   "boundingbox": [
+    "51.8244960",
+    "51.8246381",
+    "-0.8145309",
+    "-0.8142065"
+   ],
+   "namedetails": {
+    "name": "The New Zealand"
+   }
+  }
+ ]
+}

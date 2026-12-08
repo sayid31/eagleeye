@@ -21,11 +21,17 @@ import {
 import { nominatimSearchRateLimiter, enforceOptInRateLimit } from '../server/proxyInfra.mjs';
 import { registerApiRoute } from '../auth/apiRouteRegistry.mjs';
 
+/** Candidates asked per search: enough to hold the real place beside view-biased namesakes. */
+export const NOMINATIM_SEARCH_LIMIT = 5;
+/** Label language of the answers: the UI is English, so place names come back in English. */
+export const NOMINATIM_SEARCH_LANGUAGE = 'en';
+
 /**
  * Forward-search (place name -> candidates) via Nominatim, for
- * `nominatimSearchProxy()` below. Only the top hit is used by callers
- * (src/geocodeProvider.js), matching Google Geocoding's `results[0]`-only
- * usage — so `limit=1`. Shares the same request queue/throttle as
+ * `nominatimSearchProxy()` below. The caller (src/geocodeProvider.js) picks by
+ * name among the top few hits, so it gets up to `NOMINATIM_SEARCH_LIMIT` with
+ * their alternative names (`namedetails`, e.g. "Monas"), labelled in English
+ * (the UI language). Shares the same request queue/throttle as
  * `fetchRegionalPlace` (reverse geocode, src/data/regionalProxyHandlers.mjs)
  * via the imported `queuedNominatimFetch`/`fetchRegionalJson`/
  * `NOMINATIM_HEADERS` — it must not spin up a second, independent Nominatim
@@ -37,7 +43,9 @@ function fetchNominatimSearch(query, viewbox) {
       q: query,
       format: 'jsonv2',
       addressdetails: '1',
-      limit: '1',
+      limit: String(NOMINATIM_SEARCH_LIMIT),
+      namedetails: '1',
+      'accept-language': NOMINATIM_SEARCH_LANGUAGE,
     });
     if (viewbox) params.set('viewbox', viewbox);
     return fetchRegionalJson(`https://nominatim.openstreetmap.org/search?${params}`, {

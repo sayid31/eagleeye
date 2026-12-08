@@ -156,9 +156,28 @@ test('calls Nominatim with the required User-Agent/Referer and forwards the top 
   const params = new URL(requestedUrls[0]).searchParams;
   assert.equal(params.get('q'), 'austin');
   assert.equal(params.get('format'), 'jsonv2');
-  assert.equal(params.get('limit'), '1');
+  // The picker chooses by name among several candidates (was limit=1: only the top hit).
+  assert.equal(params.get('limit'), '5');
+  assert.equal(params.get('accept-language'), 'en');
+  assert.equal(params.get('namedetails'), '1');
   assert.match(requestedHeaders[0]['User-Agent'], /EagleEyeView/);
   assert.ok(requestedHeaders[0].Referer);
+});
+
+test('a client-supplied language or limit cannot override the proxy defaults', async () => {
+  const routes = installNominatimRoutes();
+  const search = routes.get('/api/nominatim/search');
+  const requestedUrls = [];
+  await withFetchStub(
+    async (url) => {
+      requestedUrls.push(String(url));
+      return jsonResponse([]);
+    },
+    () => invokeRoute(search, { url: '/?q=zurich&accept-language=de&limit=50', remoteAddress: '10.0.0.7' }),
+  );
+  const params = new URL(requestedUrls[0]).searchParams;
+  assert.equal(params.get('accept-language'), 'en');
+  assert.equal(params.get('limit'), '5');
 });
 
 test('forwards an optional viewbox param through to Nominatim', async () => {

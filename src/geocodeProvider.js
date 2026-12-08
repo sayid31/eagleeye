@@ -16,7 +16,7 @@
 // below short-circuits on `window.__X__ ||` first (or guards with `typeof`).
 
 import * as Cesium from 'cesium';
-import { needsUnbiasedCheck, pickGeocodeCandidate } from './geocodeCandidatePick.js';
+import { needsUnbiasedCheck, pickGeocodeCandidate, queryVariant } from './geocodeCandidatePick.js';
 import { googleForwardGeocodeUrl, googleMapsProxyAvailable } from './googleGeocodeClient.js';
 import { selectGeocodeProvider } from './geocodeProviderSelect.js';
 
@@ -79,7 +79,15 @@ async function geocodeWithGoogle(query, { viewportBias, signal } = {}) {
     bounds = `${south.toFixed(4)},${west.toFixed(4)}|${north.toFixed(4)},${east.toFixed(4)}`;
   }
   const response = await fetch(googleForwardGeocodeUrl(query, bounds), { signal });
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new GeocodeUpstreamError(`unreadable response (HTTP ${response.status})`, error);
+  }
+  if (!['OK', 'ZERO_RESULTS'].includes(data?.status)) {
+    throw new GeocodeUpstreamError(`Google status ${data?.status ?? `HTTP ${response.status}`}`);
+  }
   const result = (data.status === 'OK' && data.results?.length) ? data.results[0] : null;
   if (!result) return null;
   return {
@@ -143,25 +151,78 @@ export function nominatimBoundingBoxToViewport(boundingbox) {
   };
 }
 
-/** Unbiased top Nominatim hit for a query, or null if the lookup fails. A failure
- *  only loses the cross-check, so the biased hit still stands. */
-async function fetchUnbiasedTopHit(query, signal) {
+/** How long one search request may take before it counts as failed (the proxy
+ *  queues behind other Nominatim calls, so this is generous). */
+const GEOCODE_REQUEST_TIMEOUT_MS = 15000;
+
+/**
+ * The search itself failed (upstream error, timeout, network) — as opposed to
+ * a search that ran and found nothing, which resolves to `null`. `reason` is
+ * always 'upstream'. The message names the failure but never the query.
+ */
+export class GeocodeUpstreamError extends Error {
+  constructor(detail, cause) {
+    super(`Geocode search failed: ${detail}`, cause ? { cause } : undefined);
+    this.name = 'GeocodeUpstreamError';
+    this.reason = 'upstream';
+  }
+}
+
+/** @param {unknown} error @returns {boolean} */
+export function isGeocodeUpstreamError(error) {
+  return error instanceof GeocodeUpstreamError;
+}
+
+/** All hits (up to the proxy's limit) for one Nominatim request; throws GeocodeUpstreamError on failure. */
+async function fetchNominatimHits(params, signal) {
+  const timeout = AbortSignal.timeout(GEOCODE_REQUEST_TIMEOUT_MS);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  let response;
   try {
-    const response = await fetch(`/api/nominatim/search?${new URLSearchParams({ q: query })}`, { signal });
-    if (!response.ok) return null;
-    const results = await response.json();
-    return Array.isArray(results) ? results[0] || null : null;
+    response = await fetch(`/api/nominatim/search?${params}`, { signal: combined });
   } catch (error) {
     if (signal?.aborted) throw error;
-    return null;
+    throw new GeocodeUpstreamError(timeout.aborted ? 'timeout' : 'network error', error);
   }
+  if (!response.ok) throw new GeocodeUpstreamError(`HTTP ${response.status}`);
+  let results;
+  try {
+    results = await response.json();
+  } catch (error) {
+    throw new GeocodeUpstreamError('unreadable response', error);
+  }
+  if (!Array.isArray(results)) throw new GeocodeUpstreamError('unexpected response');
+  return results;
+}
+
+/** Cross-check hits for a query without the view bias; a failure only loses the
+ *  cross-check (flagged), so the biased hits still stand. */
+async function fetchUnbiasedHits(query, signal) {
+  try {
+    return { hits: await fetchNominatimHits(new URLSearchParams({ q: query }), signal), failed: false };
+  } catch (error) {
+    if (signal?.aborted || !isGeocodeUpstreamError(error)) throw error;
+    return { hits: [], failed: true };
+  }
+}
+
+/** Hits in order, each place once (the same place can come back from several lookups). */
+function dedupeHits(hits) {
+  const seen = new Set();
+  return hits.filter((hit) => {
+    const key = hit?.place_id ?? `${hit?.osm_type}/${hit?.osm_id}/${hit?.lat}/${hit?.lon}/${hit?.display_name}`;
+    if (!hit || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
  * Geocode a place name via the server-side Nominatim proxy (/api/nominatim/
  * search — see src/data/nominatimSearchProxy.mjs, which owns the
- * required User-Agent header and the ≥1100ms request spacing Nominatim's
- * usage policy requires). No API key needed.
+ * required User-Agent header, the language and the ≥1100ms request spacing
+ * Nominatim's usage policy requires). No API key needed. Resolves to `null`
+ * when nothing matched; throws GeocodeUpstreamError when the search failed.
  */
 async function geocodeWithNominatim(query, { viewportBias, signal } = {}) {
   const params = new URLSearchParams({ q: query });
@@ -173,16 +234,23 @@ async function geocodeWithNominatim(query, { viewportBias, signal } = {}) {
     // mirroring Google's `bounds` being a bias too.
     params.set('viewbox', `${west},${north},${east},${south}`);
   }
-  const response = await fetch(`/api/nominatim/search?${params}`, { signal });
-  if (!response.ok) return null;
-  const results = await response.json();
-  let hit = Array.isArray(results) ? results[0] : null;
-  if (!hit) return null;
-  if (viewportBias && needsUnbiasedCheck(hit)) {
-    // The bias can crown a tiny namesake over the city anyone means ("kupang"
-    // from Jakarta → a street). Compare with the unbiased top hit.
-    const unbiased = await fetchUnbiasedTopHit(query, signal);
-    hit = pickGeocodeCandidate([hit, unbiased]) || hit;
+  const biased = await fetchNominatimHits(params, signal);
+  // The bias can crown a tiny namesake over the place anyone means ("kupang"
+  // from Jakarta → a street, "Papua" → Papua New Guinea), and filler words can
+  // hide it ("Pulau Sulawesi"). Cross-check with the unbiased hits and with the
+  // query minus its filler words, then pick by name.
+  const variant = queryVariant(query);
+  const checks = [];
+  if (viewportBias && (biased.length === 0 || needsUnbiasedCheck(biased[0], query))) {
+    checks.push(fetchUnbiasedHits(query, signal));
+  }
+  if (variant) checks.push(fetchUnbiasedHits(variant, signal));
+  const extra = await Promise.all(checks);
+  const hits = dedupeHits([...biased, ...extra.flatMap(({ hits: more }) => more)]);
+  const hit = pickGeocodeCandidate(hits, query);
+  if (!hit) {
+    if (extra.some(({ failed }) => failed)) throw new GeocodeUpstreamError('cross-check lookup failed');
+    return null;
   }
   const lat = Number(hit.lat);
   const lng = Number(hit.lon);
