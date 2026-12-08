@@ -371,10 +371,12 @@ test('Sudut is a small 2D | 3D pill in the top-right beside the globe icons, out
   const seg = css.match(/\.globe-angle-seg \{([^}]*)\}/);
   assert.ok(seg, 'segmented control rule is missing');
   assert.match(seg[1], /position:\s*fixed/);
-  // Top-right, immediately left of the three globe-action icons: the nav's
-  // 16 px inset + 3x36 px buttons + 2x8 px gaps + a 10 px gap = 150 px.
+  // Top-right, immediately left of the globe-action icons: the nav's 16 px inset +
+  // N x 36 px buttons + (N-1) x 8 px gaps + a 10 px gap (150 px for the default 3);
+  // no fixed offset, so Admin / Sign out buttons cannot slide under it
+  // (topActionsInset.test.mjs).
   assert.match(seg[1], /top:\s*17px/);
-  assert.match(seg[1], /right:\s*150px/);
+  assert.match(seg[1], /right:\s*calc\(16px \+ var\(--top-actions-count, 3\) \* 36px/);
   const height = Number(seg[1].match(/height:\s*(\d+)px/)?.[1]);
   assert.ok(height > 0 && height <= 24, `pill must be small, got ${height}px`);
   // The ee-shell theme restores the plate on the text segments.

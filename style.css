@@ -1932,12 +1932,14 @@ body.ui-clean-view #scene-runtime.active {
    pill small and the icons plate-less the owner circled this spot as the best
    one). It is a sibling of #top-center-actions, not a child, so the nav's
    `button` rules (36 px circles) never reach it. `right` = nav inset 16 px +
-   the nav's three 36 px buttons and two 8 px gaps (124 px) + a 10 px gap;
+   the nav's N 36 px buttons and N-1 8 px gaps + a 10 px gap, where N is
+   `--top-actions-count` (3 by default; src/topActionsInset.js keeps it equal to
+   the nav's real button count, since the account chrome adds Admin and Sign out);
    `top` centres the 22 px pill on the 36 px icons. */
 .globe-angle-seg {
   position: fixed;
   top: 17px;
-  right: 150px;
+  right: calc(16px + var(--top-actions-count, 3) * 36px + (var(--top-actions-count, 3) - 1) * 8px + 10px);
   z-index: 121;
   display: flex;
   height: 22px;

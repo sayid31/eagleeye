@@ -20,6 +20,7 @@ import { installCapabilityFetchGuard } from '../app-access/capabilityFetchGuard.
 import { bannerDismissStore, renderAccessBanner } from '../app-access/accessBanner.js';
 import { lockDataLayers, lockPremium, lockVoice } from '../app-access/accessEffects.js';
 import { CAPABILITY_LABELS, LOCKED_TOOLTIP } from '../app-access/capabilityDenial.js';
+import { watchTopActionsCount } from '../topActionsInset.js';
 // Styles: accountChrome.css, imported by src/main.js (keeps this module loadable under node:test).
 
 /** Wording of the sign-out confirmation (the map's own markup, English). */
@@ -115,6 +116,8 @@ export function mountAccountChrome(plan, { doc = document, win = window, signOut
   pageAccess.refreshBanner();
   const nav = doc.getElementById('top-center-actions');
   if (!nav) return;
+  // The Admin and Sign out buttons widen the nav; the 2D/3D pill follows its button count.
+  watchTopActionsCount(nav, doc.documentElement, win.MutationObserver);
   if (plan.showAdmin && !doc.getElementById('account-admin-btn')) {
     nav.append(actionButton(doc, { id: 'account-admin-btn', icon: 'admin_panel_settings', label: 'Open admin console', onClick: () => navigate(plan.adminHref ?? '/admin') }));
   }
