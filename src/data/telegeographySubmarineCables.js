@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium';
-import { uprightHeading } from '../cameraUpright.js';
 import {
+  flyToCableTarget,
   meanLonLat,
   pickGroundLonLat,
   resolveCableFlightTarget,
@@ -914,7 +914,7 @@ export function createTeleGeographySubmarineCableLayer({
       const record = resolvePickRecord(picked);
       if (!record?.reference) return;
       const target = resolveCableFlightTarget(record, pickGroundLonLat(viewer, click.position));
-      flyToReference(viewer, target);
+      flyToCableTarget(viewer, target);
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
   }
 
@@ -941,23 +941,6 @@ export function createTeleGeographySubmarineCableLayer({
     }
 
     return null;
-  }
-
-  function flyToReference(viewer, reference) {
-    if (!viewer || !reference) return;
-    // Replaced by flyToCableTarget in the next commit.
-    const destination = Cesium.Cartesian3.fromDegrees(reference.lon, reference.lat, 6500);
-    viewer.camera.cancelFlight();
-    viewer.camera.flyTo({
-      destination,
-      orientation: {
-        heading: uprightHeading(viewer.camera.heading),
-        pitch: Cesium.Math.toRadians(-52),
-        roll: 0,
-      },
-      duration: 1.35,
-      easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
-    });
   }
 
   function featureReference(feature) {
