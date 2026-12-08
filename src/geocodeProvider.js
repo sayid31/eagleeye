@@ -104,7 +104,19 @@ async function geocodeWithGoogle(query, { viewportBias, signal } = {}) {
 export function nominatimTypesToGoogle(hit) {
   const rank = Number(hit?.place_rank);
   const addressType = String(hit?.addresstype || '').toLowerCase();
-  const cls = String(hit?.class || '').toLowerCase();
+  // `format=jsonv2` (what the proxy requests) names it `category`; `class` is the v1 spelling.
+  const cls = String(hit?.category || hit?.class || '').toLowerCase();
+
+  const type = String(hit?.type || '').toLowerCase();
+
+  // Class and type come before the rank buckets: an island is rank 17 and a peak or lake
+  // 18-20, which the rank rules below would call a neighbourhood and frame at 250 m.
+  if (cls === 'highway') return ['route'];
+  if (['continent', 'ocean'].includes(type)) return ['country'];
+  if (['island', 'archipelago', 'sea'].includes(type) || ['island', 'archipelago'].includes(addressType)) {
+    return ['administrative_area_level_1'];
+  }
+  if (['leisure', 'natural', 'water', 'waterway'].includes(cls)) return ['park'];
 
   if (rank === 4 || addressType === 'country') return ['country'];
   if (rank >= 5 && rank <= 9) return ['administrative_area_level_1'];
@@ -115,14 +127,7 @@ export function nominatimTypesToGoogle(hit) {
   if ((rank >= 17 && rank <= 24) || ['suburb', 'neighbourhood'].includes(addressType)) {
     return ['neighborhood'];
   }
-  if (cls === 'highway') return ['route'];
-  if (
-    cls === 'leisure'
-    || cls === 'natural'
-    || ['university', 'airport', 'stadium'].includes(addressType)
-  ) {
-    return ['park'];
-  }
+  if (['university', 'airport', 'stadium'].includes(addressType)) return ['park'];
   return [];
 }
 
@@ -188,6 +193,14 @@ async function geocodeWithNominatim(query, { viewportBias, signal } = {}) {
     label: hit.display_name || query,
     types: nominatimTypesToGoogle(hit),
     viewport: nominatimBoundingBoxToViewport(hit.boundingbox),
+    // The raw classification and box: placeFraming sizes the camera from the place's extent.
+    place: {
+      category: hit.category ?? hit.class,
+      type: hit.type,
+      addresstype: hit.addresstype,
+      place_rank: hit.place_rank,
+      boundingbox: hit.boundingbox,
+    },
   };
 }
 

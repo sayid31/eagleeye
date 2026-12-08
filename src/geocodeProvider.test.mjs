@@ -47,6 +47,27 @@ test('nominatimTypesToGoogle: rank/addresstype map to the Google vocabulary geoc
   assert.deepEqual(nominatimTypesToGoogle({}), []);
 });
 
+test('nominatimTypesToGoogle reads jsonv2 `category`: islands, seas, peaks and lakes are not neighbourhoods', () => {
+  const cases = [
+    [{ category: 'place', type: 'island', addresstype: 'island', place_rank: 17 }, ['administrative_area_level_1']],
+    [{ category: 'place', type: 'archipelago', addresstype: 'archipelago', place_rank: 19 }, ['administrative_area_level_1']],
+    [{ category: 'place', type: 'sea', addresstype: 'sea', place_rank: 0 }, ['administrative_area_level_1']],
+    [{ category: 'place', type: 'continent', addresstype: 'continent', place_rank: 2 }, ['country']],
+    [{ category: 'natural', type: 'peak', addresstype: 'peak', place_rank: 18 }, ['park']],
+    [{ category: 'water', type: 'lake', addresstype: 'lake', place_rank: 20 }, ['park']],
+    [{ category: 'natural', type: 'mountain_range', addresstype: 'region', place_rank: 18 }, ['park']],
+    [{ category: 'boundary', type: 'administrative', addresstype: 'state', place_rank: 8 }, ['administrative_area_level_1']],
+    [{ category: 'boundary', type: 'administrative', addresstype: 'city', place_rank: 16 }, ['locality']],
+    [{ category: 'place', type: 'suburb', addresstype: 'suburb', place_rank: 19 }, ['neighborhood']],
+    [{ category: 'highway', type: 'residential', addresstype: 'residential', place_rank: 26 }, ['route']],
+    [{ category: 'leisure', type: 'park', addresstype: 'park', place_rank: 24 }, ['park']],
+    [{ category: 'man_made', type: 'tower', addresstype: 'man_made', place_rank: 30 }, []],
+  ];
+  for (const [hit, expected] of cases) {
+    assert.deepEqual(nominatimTypesToGoogle(hit), expected, `${hit.category}/${hit.type}`);
+  }
+});
+
 test('nominatimBoundingBoxToViewport: [min_lat,max_lat,min_lon,max_lon] strings become {southwest,northeast}', () => {
   const viewport = nominatimBoundingBoxToViewport(['30.10', '30.50', '-97.95', '-97.55']);
   assert.deepEqual(viewport, {
@@ -85,6 +106,13 @@ test('forwardGeocode defaults to Nominatim (no GEOCODE_PROVIDER set, no API key 
     label: 'Austin, Travis County, Texas, USA',
     types: ['locality'],
     viewport: { southwest: { lat: 30.10, lng: -97.95 }, northeast: { lat: 30.50, lng: -97.55 } },
+    place: {
+      category: undefined,
+      type: undefined,
+      addresstype: 'city',
+      place_rank: 16,
+      boundingbox: ['30.10', '30.50', '-97.95', '-97.55'],
+    },
   });
 });
 
