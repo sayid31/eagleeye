@@ -18,6 +18,19 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
   to fly into that area, where the individual cameras appear. The selected camera stays visible at any height, and the camera
   list, search and counts are unchanged.
 
+### Fixed
+
+- **Searching for an island, sea, province, lake or mountain no longer drops you into an unreadable close-up.** The camera now
+  flies to a height that fits the whole place: Sulawesi, Java or Flores from about 1,500 km, a province from about 1,000 km,
+  Lake Toba from 40 km, Mount Everest from 12 km. Countries with far-away territories (New Zealand, Norway, France, the United
+  States) no longer show the whole planet. Provinces such as Sulawesi Selatan or Jawa Barat are no longer squeezed into a
+  40 km box.
+- **Asking the voice agent for a big place keeps your overview.** "Show me Sulawesi" (or Kalimantan, Papua, New Zealand, Japan)
+  is no longer thrown out because the agent's idea of the centre is far from the map's, and an overview is never a 250 m
+  close-up.
+- **Arriving over mountains no longer ends inside the hill.** A search or voice flight keeps the camera at least 200 m above the
+  ground, using the terrain height where the map gives none.
+
 ### Changed
 
 - **Data Layers shows each layer's source and freshness all the time.** The line under the status (for example

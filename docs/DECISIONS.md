@@ -6,6 +6,61 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-08 — Place framing: the extent of the place sets the camera height
+
+**Symptom.** Flying to Sulawesi ended at ~1.4 km altitude over unreadable terrain; the same for most large places.
+**Causes (measured, `src/geocodeProvider.js`, `src/locations.js`, `src/voice/gevActionsLocation.js`).**
+(1) Nominatim `place_rank` 17-24 mapped to `neighborhood`, and rank 17 is `place=island`, so islands became
+`neighborhood-close` and ignored their box (250 m, pitch -25); seas, continents, peaks and lakes also ended at 250 m.
+(2) The mapper read `class` but `format=jsonv2` returns `category`, so the highway/leisure/natural branches never fired
+(the unit test used the old `class` fixture). (3) Voice rejected a geocode more than 30 km from the model's coordinates;
+a large place's centroid is 40-700 km from the geocoder's anchor, so the flight fell back to 250 m even with
+`viewMode: overview`. (4) Countries with an antimeridian-crossing or far-flung box framed the planet (New Zealand's box is
+30,263 km wide, 13.9 Mm). (5) The 0.15 off-centre gate was calibrated on Google viewports; Nominatim boxes include sea, so
+Sulawesi Selatan (0.17) collapsed to a 40 km box. (6) With no `globe.getHeight` (Google 3D tiles) `flyToLandmark` put the
+target at 0 m where the ground was ~1,441 m.
+
+**Decision.** Frame by extent (`src/placeFraming.js`, one named table, pure, tested on real responses):
+
+| Kind | Floor | Cap | Default (no box) | Look |
+|---|---|---|---|---|
+| ocean-continent | 8,000 km | 14,000 km | 10,000 km | down |
+| country | 800 km | 9,000 km | 4,500 km | down |
+| region (island, sea, state) | 150 km | 3,000 km | 600 km | down |
+| locality | 15 km | 150 km | 40 km | down |
+| district | 3 km | 15 km | 8 km | -50° |
+| natural | 3 km | 40 km | 12 km | -40° |
+| poi | 300 m | 1 km | 400 m | -35° |
+
+- **1.5 x the diagonal.** Measured 1.1-1.7x for a 16:9 screen by the investigation; 1.5 keeps the box inside the frame with
+  margin without a viewer-size dependency (the module is pure and runs before the camera exists).
+- **Sea is a region, continent and ocean are not.** A sea is hundreds of km across; the 8,000 km floor would show half the
+  planet for the Java Sea.
+- **Untrusted boxes.** Longitude span over 180° (antimeridian), diagonal over the kind's cap (Norway's Bouvet Island, France's
+  Réunion, a mountain range) or, for a box over 300 km, an anchor more than 30% of the diagonal from the centre. The extent
+  is then estimated from the latitude span with an assumed 1.2 aspect and never exceeds the kind's fallback (country
+  4,500 km), centred on the result's point. Alternatives rejected: trusting the box and capping it (France and Norway
+  still 9,000 km, half the planet) and a global country-size table (a second data source to maintain). Cost: Russia and
+  Australia (an oversized box) get 4,500 km instead of their ~9,000 km cap, and Chile (Easter Island) stays 8,753 km.
+- **The old gate becomes a threshold in the table.** The 0.15 ratio sits between Nominatim provinces (Sulawesi Tengah 0.16,
+  Jawa Barat 0.17) and prefectures with far islands (Tokyo 0.40, Hawaii 0.46); 0.30 separates them. It is used only for Nominatim
+  results; Google keeps `placeFramingViewport`.
+- **Voice rule.** Accept the geocode within `max(30 km, 0.25 x extent)` of the model's coordinates, or with the coordinates
+  inside the padded box (10% each side; only offered when the box is trusted). Sulawesi (78 km, extent 1,100 km) and Papua
+  (inside Indonesia's box) pass; a small namesake 60 km away still fails. An unconfirmed overview falls back to 50 km straight
+  down (`overview-coordinate`), never 250 m. `resolvedBy`/`resolveReason` keep their existing values.
+- **Arrival clearance.** The ground height now falls back to the shared ground-floor cache (`cachedGroundFloor`; the
+  `/api/terrain/heights` proxy), awaited at most 1.2 s, and `minClearanceM` (200 m) lengthens the range of a camera that would be
+  lower. No new terrain service. When the sample does not arrive in time the ground is the caller's elevation (0 m).
+
+**Result (camera altitude, before -> after, Bali viewbox, Nominatim, 2026-12-08).**
+Sulawesi 250 m -> 1,650 km; Kalimantan 250 m -> 2,557 km; Sumatra 250 m -> 2,658 km; Java 250 m -> 1,630 km; Bali 250 m -> 249 km;
+Flores 250 m -> 553 km; New Zealand 13,881 -> 4,500 km; Norway 14,008 -> 4,500 km; France 13,951 -> 4,500 km; USA 13,179 -> 4,500 km;
+Australia 9,835 -> 4,500 km; Japan 5,293 -> 6,131 km; Indonesia 4,513 -> 8,249 km; Texas 2,247 -> 2,587 km; Aceh 1,008 -> 1,035 km;
+Sulawesi Selatan 78 -> 1,416 km; Sulawesi Tengah 78 -> 1,340 km; Jawa Barat 78 -> 833 km; Makassar 61 -> 89 km; Ubud 38 -> 23 km;
+Singaraja 32 -> 26 km; Danau Toba 250 m -> 40 km; Himalayas 250 m -> 3,000 km (the `place=region` hit; the natural hit
+gives 40 km); Mount Everest 250 m -> 12 km; Java Sea 250 m -> 600 km; Eiffel Tower 250 m -> 400 m.
+
 ## 2026-12-07 — Loading overlay: blocking, with an escape hatch, for first loads only
 
 **Context.** The top-centre chip ("LOADING LIVE DATA") and the per-row "Loading" word were easy to miss, so users did not
