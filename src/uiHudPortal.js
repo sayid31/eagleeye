@@ -254,10 +254,11 @@ export const hudPortalMixin = {
     if (this._cockpitDisplayPortalActive) return;
     this._sliderPanel.classList.remove('collapsed');
     this._syncPanelCollapseButton(this._sliderPanel);
-    this.setPanelCollapsed('pp-toggles', false, { explicit: true });
+    // Choosing a style never opens another rail panel: the parameters wait inside
+    // the View panel until the operator opens it from the rail.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const scrollOwner = this._ppToggles;
-      if (!scrollOwner) return;
+      if (!scrollOwner || scrollOwner.classList.contains('collapsed')) return;
       const ownerRect = scrollOwner.getBoundingClientRect();
       const panelRect = this._sliderPanel.getBoundingClientRect();
       scrollOwner.scrollTop += panelRect.top - ownerRect.top - 8;
