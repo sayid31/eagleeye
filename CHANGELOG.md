@@ -20,6 +20,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Clicking a submarine cable or landing point now centres what you clicked.** The camera used to fly to the average of the
+  cable's points and stop about 5 km short of the target. It now looks at the exact spot you clicked on a cable (or the landing
+  point itself), and cables that cross the date line no longer pull the label to the wrong side of the world.
 - **Side panels no longer stack on top of each other.** The style and Map Source tray now closes whichever panel was open (and
   the other way round), and opening Context replaces Layer data. Only one panel from the left rail is open at a time.
 - **Picking a visual style no longer pops open the View panel** over the Map Source tray. Open View from the rail to adjust the

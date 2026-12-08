@@ -345,6 +345,14 @@ its criteria cannot be silently ignored.
 | FIRMS Active Fires ▲ | NASA FIRMS live (VIIRS ×3 NRT, trailing 24h) | `src/data/firmsHeatmap.js` | `/api/firms` (`FIRMS_MAP_KEY`) | 10 min (proxy TTL 30 min). A refresh is cached only when at least one source answered with detections (`firmsRefreshUsable`, `src/data/firmsSourceHealth.js`); otherwise the last usable entry is served `stale`, or 502 when there is none, and `[firms-proxy] refresh failed (no FIRMS source returned detections (NOAA-20: …; NOAA-21: …; SNPP: 0 rows))` is logged. A cached entry without detections is never served as fresh. Each failed source carries its `error` (`timeout 60 s`, `HTTP 429`, …, never the URL); when some failed, the layer reports `degraded` with `sumber FIRMS gagal: NOAA-21` instead of Live. |
 | Tsunami Shelters & Sirens (Sumbar) ◭ | Two shared Google My Maps documents (58 shelter buildings, 86 sirens), unofficial | `src/data/localLayers.js` (`local-sumbar-tsunami`), parser `src/data/myMapsKml.mjs` | `/api/mymaps/sumbar-tsunami` (allowlisted map ids, 6 h cache, stale-on-failure) | loaded on enable |
 
+Submarine Cables click flight: clicking a cable centres the exact ground point
+under the click (`pickEllipsoid`; falls back to the cable's reference point if
+the pick misses); clicking a landing point or a reference stem centres that
+point. The camera looks at it (`flyToBoundingSphere`, pitch -52°, range
+6500 / sin 52° ≈ 8.2 km, so about 6.5 km up) instead of hovering over it. The
+reference point is the vertex mean with longitude averaged on the unit circle,
+so cables crossing the antimeridian stay correct. Logic: `src/data/cableFlightTarget.js`.
+
 `src/data/militaryAwareness.js` remains registered internally as the Contacts
 coordinator, but it is not a user-visible Data Layers entry. Its visible entry
 point is the right-side `CONTEXT` chooser's `CONTACTS` mode.
