@@ -10,14 +10,14 @@ import {
 const desktop = { viewportHeight: 790, stripHeight: 107, collapsedHeight: 50 };
 
 test('the strip hangs 12px under the REC readout when the briefing card leaves room', () => {
-  const { top } = resolveCockpitUtilityAnchor({ ...desktop, recBottom: 148.1, signalTop: 420 });
+  const { top } = resolveCockpitUtilityAnchor({ ...desktop, headerBottom: 148.1, signalTop: 420 });
   assert.equal(Number(top.toFixed(1)), 160.1);
 });
 
 test('a tall briefing card pulls the strip up instead of being overlapped', () => {
   const { top, maxHeight } = resolveCockpitUtilityAnchor({
     ...desktop,
-    recBottom: 148.1,
+    headerBottom: 148.1,
     signalTop: 265.4,
   });
   assert.equal(Number(top.toFixed(1)), 150.4);
@@ -29,7 +29,7 @@ test('the strip never climbs into the topline, whatever the briefing card does',
   const { top } = resolveCockpitUtilityAnchor({
     ...desktop,
     viewportHeight: 1400,
-    recBottom: 200,
+    headerBottom: 200,
     signalTop: 150,
   });
   // minTop = max(96, 1400 * 0.12) = 168.
@@ -40,7 +40,7 @@ test('the corridor is measured from the resolved top and floors on a launcher, n
   const { top, maxHeight } = resolveCockpitUtilityAnchor({
     ...desktop,
     viewportHeight: 700,
-    recBottom: 148.1,
+    headerBottom: 148.1,
     signalTop: 140,
   });
   assert.equal(top, 96);
@@ -50,7 +50,7 @@ test('the corridor is measured from the resolved top and floors on a launcher, n
 });
 
 test('a missing REC readout leaves the strip on the viewport ceiling', () => {
-  const { top } = resolveCockpitUtilityAnchor({ ...desktop, recBottom: 0, signalTop: 600 });
+  const { top } = resolveCockpitUtilityAnchor({ ...desktop, headerBottom: 0, signalTop: 600 });
   assert.equal(top, 96);
 });
 

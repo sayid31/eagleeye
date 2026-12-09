@@ -16,9 +16,9 @@ export const COCKPIT_HUD_UPDATE_MS = 100;
 
 export const COCKPIT_CONTEXT_UPDATE_MS = 250;
 
-// Cockpit's Display/Radio strip hangs off the REC readout it shares the right
+// Cockpit's Display/Radio strip hangs off the view switcher it shares the right
 // margin with, and never touches the briefing card underneath it.
-export const COCKPIT_UTILITY_REC_GAP_PX = 12;
+export const COCKPIT_UTILITY_HEADER_GAP_PX = 12;
 
 export const COCKPIT_UTILITY_SIGNAL_GAP_PX = 8;
 

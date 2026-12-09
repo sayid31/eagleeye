@@ -62,6 +62,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Cockpit docks start closed and open one at a time.** The contact panel and the briefing stream are collapsed on entry; opening one closes the other, and the contact panel clears the left rail.
 - **CCTV pins now group nearby cameras at every height.** Cameras close together on screen merge into one numbered pin whenever
   more than about 80 cameras are in view, not only above 4.5 km. Clicking a pin flies to a height where it splits into smaller
   numbered pins (their counts add up to the pin you clicked), and individual camera icons appear once few cameras are in view
