@@ -413,8 +413,8 @@ export class StyleManager {
             syncShare: false,
           });
         }
-        this.cockpitView?.setContextCollapsed(false);
-        this.cockpitView?.setSignalCollapsed(false, { user: true });
+        this.cockpitView?.setContextCollapsed(true);
+        this.cockpitView?.setSignalCollapsed(true, { user: true });
       },
       onExited: () => {
         const restore = this._cockpitPanelRestore;

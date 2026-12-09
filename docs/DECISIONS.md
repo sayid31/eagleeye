@@ -4123,3 +4123,7 @@ Today everything assumes one trusted owner on loopback. Before the console is re
 
 **Cost.** Non-city searches with a view bias make two throttled Nominatim requests instead of one (~1.1 s more). The Google provider path is unchanged.
 
+
+## 2026-12-10 — Cockpit docks open one at a time, and entry no longer auto-reopens the briefing
+
+**Why.** With the rail on the left and RESET/EXIT top-right, both docks open at once crowded the bottom corners. Entry now collapses both with `signalUserCollapsed = true`, so the Radio/Display-close auto-reopen (`radioPanelMixin.js`) stays off until the user opens the briefing; opening one dock closes the other (`cockpitDockModel.js`). The utility strip anchors under `#view-switcher` since REC is hidden in Cockpit.

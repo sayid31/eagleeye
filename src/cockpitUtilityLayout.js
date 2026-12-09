@@ -1,38 +1,38 @@
 /**
  * Resolve where Cockpit's Display/Radio strip hangs in the right margin.
  *
- * The strip is anchored under the REC readout it shares that margin with, and
+ * The strip is anchored under the view-switcher header it shares that margin with, and
  * is pulled back up whenever the briefing card below would otherwise be
  * overrun — never above `minTop`, so it can't climb into the topline. The
  * returned `maxHeight` is measured from that resolved top, so a corridor the
  * strip cannot honour by moving is honoured by shrinking instead.
  *
  * @param {object} input
- * @param {number} input.recBottom Bottom edge of the REC readout, in px.
+ * @param {number} input.headerBottom Bottom edge of the header (view switcher), in px.
  * @param {number} input.signalTop Top edge of the briefing card, in px.
  * @param {number} input.stripHeight Rendered height of the strip, in px.
  * @param {number} input.viewportHeight Viewport height, in px.
  * @param {number} [input.collapsedHeight] Height of one collapsed launcher.
- * @param {number} [input.recGap] Clearance under the REC readout.
+ * @param {number} [input.headerGap] Clearance under the header.
  * @param {number} [input.signalGap] Clearance above the briefing card.
  * @param {number} [input.minTopFloor] Absolute ceiling for the strip, in px.
  * @param {number} [input.minTopRatio] Viewport-relative ceiling, 0..1.
  * @returns {{ top: number, maxHeight: number }}
  */
 export function resolveCockpitUtilityAnchor({
-  recBottom,
+  headerBottom,
   signalTop,
   stripHeight,
   viewportHeight,
   collapsedHeight = 0,
-  recGap = 12,
+  headerGap = 12,
   signalGap = 8,
   minTopFloor = 96,
   minTopRatio = 0.12,
 }) {
   const viewport = Math.max(0, Number(viewportHeight) || 0);
   const minTop = Math.max(minTopFloor, viewport * minTopRatio);
-  const anchoredTop = Math.max(minTop, (Number(recBottom) || 0) + recGap);
+  const anchoredTop = Math.max(minTop, (Number(headerBottom) || 0) + headerGap);
   const strip = Math.max(0, Number(stripHeight) || 0);
   const signal = Number(signalTop);
   const lowerBound = Number.isFinite(signal) ? signal : viewport;
