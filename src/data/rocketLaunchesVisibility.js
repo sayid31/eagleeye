@@ -69,17 +69,16 @@ export function missionAnchorHorizonVisible(cameraPosition, markerPosition, limb
  * Resolve launch-anchor visibility for overview and selected-mission views.
  * @param {Cesium.Cartesian3} cameraPosition Camera world position.
  * @param {Cesium.Cartesian3} markerPosition Mission anchor world position.
- * @param {string} markerId Mission represented by this anchor.
- * @param {string|null} selectedLaunchId Explicitly selected mission.
+ * @param {string} _markerId Mission represented by this anchor (other missions stay visible, dimmed).
+ * @param {string|null} _selectedLaunchId Selected mission; dimming is applied in rocketLaunchesDim.js.
  * @returns {boolean} Whether the launch anchor should render.
  */
 export function missionAnchorVisible(
   cameraPosition,
   markerPosition,
-  markerId,
-  selectedLaunchId = null,
+  _markerId,
+  _selectedLaunchId = null,
 ) {
-  if (selectedLaunchId && markerId !== selectedLaunchId) return false;
   return missionAnchorHorizonVisible(cameraPosition, markerPosition);
 }
 

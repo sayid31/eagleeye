@@ -33,6 +33,7 @@ export const S = {
   _orbitMatches: 0,
   _clickHandler: null,
   _moveHandler: null,
+  _escapeHandler: null,
   _viewer: null,
   _declutterHandler: null,
   _dataManager: null,

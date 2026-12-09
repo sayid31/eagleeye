@@ -12,6 +12,13 @@ Decision: `refresh` meant "the layer ever had data", so Traffic (which keeps `co
 new area as a periodic refresh and fell to the old chips. Layers now report `stats.viewLoading` (loading data for a view with
 no data yet); `normalizeLayerLoading` treats it as an overlay load, not `refresh`. Traffic sets it only when neither major nor full
 roads are cached for the view, so cache hits stay silent. The "Syncing LIVE traffic flow" chip is kept only for periodic sync (owner decision).
+## 2026-12-09 — Space Missions: selecting one dims the others instead of hiding them
+
+Selection used to hide every other mission, which lost spatial context and left no visible way back (the user had to toggle
+the layer). Now the other launch markers stay as 3 px, 40% opacity dots; only the selected mission keeps its labels, orbit,
+trajectory and recovery paths and a larger marker. Esc, a click on empty map (no entity under the cursor; photoreal tile
+features have no entity id) and the existing panel buttons clear the selection. Full isolation was not kept as an option:
+nothing asked for it and the dimmed dots cost nothing. Rules live in `src/data/rocketLaunchesDim.js` as pure functions.
 
 ## 2026-12-09 — CCTV pins are proximity clusters at every altitude
 
