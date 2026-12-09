@@ -106,6 +106,7 @@ Static datasets shipped in the repo for an out-of-the-box experience. **None are
 | **Dams** (704) | `dams/` | **ODbL 1.0** (OpenInfraMap / OSM extract) | ✅ (attribution + share-alike on data) | "© OpenStreetMap contributors" (+ Open Infrastructure Map) |
 | **TeleGeography Submarine Cable Map** (712 cables + 1,917 landing points) | `telegeography_submarine_cables/` | **CC BY-NC-SA 3.0** | ❌ **NonCommercial — remove for commercial use** | "© TeleGeography — submarinecablemap.com" |
 | **Natural Earth physical regions** (1,046 land + 292 marine named polygons) | `natural_earth/` | **Public domain** | ✅ (no restrictions) | "Made with Natural Earth" (courtesy credit — not legally required) |
+| **Capitals and main cities** (195 countries, 34 Indonesian provinces, 7 islands; 34 KB) | `capitals/` | **Public domain** (Natural Earth) | ✅ (no restrictions) | "Made with Natural Earth" (courtesy credit — not legally required) |
 | **DataSF Analysis Neighborhoods** (41 SF neighborhood polygons) | `neighborhoods/` | **PDDL 1.0** (public domain) | ✅ (no restrictions) | "City & County of San Francisco — DataSF" (courtesy — not legally required) |
 
 ### ⚠️ TeleGeography is bundled but NonCommercial
@@ -149,6 +150,23 @@ Natural Earth is **public domain** (no permission needed, no attribution legally
 https://www.naturalearthdata.com/about/terms-of-use/). We credit anyway: "Made with Natural
 Earth". Registration in the in-app `dataCredits.js` attribution list ships with the resolver
 wiring (see below).
+
+### Capitals and main cities (`capitals/capitals.json`)
+
+The point a country, province or island search centres on (`src/placeCapitals.js`). Built from **Natural Earth 10m populated
+places (simple)**, `ne_10m_populated_places_simple.geojson`, from the canonical `nvkelso/natural-earth-vector` repo at commit
+`ca96624a56bd078437bca8184e78163e5039ad19`, downloaded 2026-12-09:
+`https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_populated_places_simple.geojson`.
+Countries use `featurecla` "Admin-0 capital"; Indonesian provinces use the province capital looked up by name; islands are a
+hand-chosen city per island (`curated: true`). Every coordinate is read from that file (rounded to 4 decimals); only names,
+aliases and which city stands for a place are hand-written (`scripts/placeCapitalsSpec.mjs`). **Public domain**
+(https://www.naturalearthdata.com/about/terms-of-use/); no attribution required, credited as a courtesy. The 2026-12-09 cut
+carries older city names (Nur-Sultan is renamed Astana in the table). Regenerate with:
+
+```bash
+curl -sfL -o /tmp/gev-ne/ne_10m_populated_places_simple.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_populated_places_simple.geojson
+node scripts/build-place-capitals.mjs /tmp/gev-ne/ne_10m_populated_places_simple.geojson src/data/local_data/capitals/capitals.json 2026-12-09
+```
 
 ### Landing hero land mask (`src/landing/hero-globe.landData.js`)
 

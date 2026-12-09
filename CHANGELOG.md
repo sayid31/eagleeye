@@ -40,6 +40,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Searching a country, province or island flies to its capital or main city.** "Jawa Timur" now lands on Surabaya, "Sulawesi
+  Selatan" on Makassar, "New Zealand" on Wellington and "Sulawesi" on Makassar, instead of the middle of the area, which was
+  often sea or mountains. The height of the view is unchanged. Places without a clear main city (for example Kalimantan) and
+  places the list does not cover keep the old centre. Voice searches behave the same way.
 - **Data Layers shows each layer's source and freshness all the time.** The line under the status (for example
   "CelesTrak · 6m ago") no longer waits for the pointer; it is visible in List and in Grid, where it is cut with an
   ellipsis and the full text shows on hover. In Grid the count and the switch now sit in a footer at the bottom of every

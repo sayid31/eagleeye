@@ -16,6 +16,38 @@ can skip it. This supersedes the older exception that Context and Layer data mus
 task): opening Context now replaces Layer data. Style selection opens nothing; the sliders stay in View.
 **Kept on purpose.** A pinned tray (pin means keep open), Cockpit's context strip and share-link restores are not closed.
 
+## 2026-12-09 — Country, province and island searches centre on the capital or main city
+
+**Symptom.** After the extent framing (2026-12-08) the height was right, but a large place was still centred on its box
+centre, which is often sea or mountains: Jawa Timur landed on the south coast at 150 km.
+**Decision.** Keep `planPlaceFraming` as is (altitude, pitch, heading) and move only the centre to a recognisable city
+(`src/placeCapitals.js`, table `src/data/local_data/capitals/capitals.json`, 34 KB).
+- **Why a table, not the geocoder.** Nominatim returns the place's own point, not its capital, and a second request per search
+  would add latency and a rate-limit cost. Natural Earth populated places are public domain and already a data source here.
+- **Coverage.** Countries: the file's `Admin-0 capital`. Indonesian provinces: the province capital by name (the file marks only
+  27 as `Admin-1 capital`; Surabaya is one, but it also marks Sumenep and Tuban for Jawa Timur, so the city is chosen by name,
+  not by feature class). Other countries have no province data, so Texas keeps the box centre. Four provinces (Kalimantan
+  Utara, Sulawesi Barat, Maluku Utara, Papua Pegunungan) have no capital in the file and are left out rather than given
+  coordinates from memory.
+- **Islands are curated.** An island has no capital, so each entry is a hand-made choice of one city (largest on the island),
+  marked `curated: true`; coordinates still come from the file. Left out for lack of one defensible city: Kalimantan/Borneo,
+  Timor (two countries), Sumbawa, Halmahera, Seram, Madura. Papua matches only a result reporting country `id`.
+- **Several capitals.** Where the file lists several `Admin-0 capital`s, `COUNTRY_PICKS` in `scripts/placeCapitalsSpec.mjs`
+  decides (South Africa: Pretoria, Bolivia: La Paz, Ivory Coast: Yamoussoukro, Myanmar: Naypyidaw). Otherwise the file's own
+  choice stands (Netherlands Amsterdam, Malaysia Kuala Lumpur, Tanzania Dar es Salaam). The camera lands on a recognisable city,
+  so this is the "capital or main city" rule, not a statement about the seat of government.
+- **Indonesia.** Jakarta. Nusantara is not in Natural Earth and does not yet host the government in full; add it by hand if
+  and when it does.
+- **The guard.** A matched city is used only when it lies on the place the result describes: inside the result's box padded
+  by 5% when the box is trusted; otherwise (antimeridian, overseas territories) within the framed extent of the result's own
+  point. This stops a name collision or a far-flung territory box from sending the camera somewhere unrelated. Cost: Russia
+  fails it (Moscow is far from the Siberian point at the 4,500 km fallback) and keeps today's centre.
+- **Matching.** By `country_code` first for countries, then by normalised name and aliases; two entries matching the same name
+  is ambiguous and matches nothing. "Kepulauan" and "Islands" are not filler words, so Kepulauan Riau stays distinct from Riau.
+- **Logging.** One fixed `resolveReason`, `centred-on-capital` (allowlisted in `actionPolicyTable.js`). It replaces the Places
+  recovery reason for that search (usually `places-recovery-no-hit`); a city name is never logged.
+- **Not bundled-redistribution-restricted.** Natural Earth is public domain; provenance in `DATA_SOURCES.md`.
+
 ## 2026-12-08 — Place framing: the extent of the place sets the camera height
 
 **Symptom.** Flying to Sulawesi ended at ~1.4 km altitude over unreadable terrain; the same for most large places.

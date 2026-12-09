@@ -2323,6 +2323,24 @@ detection off by hand — would not have.
   corridor framing; a landmark or building keeps the building framing unless an
   overview was asked. Google results (no category) keep the viewport framing below.
   Rationale and the measured table: `docs/DECISIONS.md` 2026-12-08.
+- **A country, province or island search centres on its capital or main city.** The
+  box centre of a large place often lies in the sea or the mountains (East Java: the
+  south coast), so `searchAndFlyTo` centres the flight on a city from the bundled
+  table `src/data/local_data/capitals/capitals.json` (Natural Earth populated places,
+  public domain: every country's capital, the 38 Indonesian provinces' capitals
+  where the file has them, and 7 curated island main cities). Only the centre moves:
+  altitude, pitch and heading are exactly what `planPlaceFraming` produced.
+  `src/placeCapitals.js` matches the result's `name` (or the first segment of its
+  display name) and `country_code` against the table's names and aliases, after
+  dropping case, diacritics and filler words ("Provinsi", "Pulau", "Republic of").
+  Only country, island and state/province results match; seas, continents, cities,
+  districts, natural features and POIs never do, and an ambiguous or missing match
+  keeps the box centre. Guard: the city must lie inside the result's box padded by
+  5%; with an untrusted box (antimeridian, overseas territories) it must lie within
+  the framed extent of the result's own point (Russia fails it and keeps the point).
+  The table loads lazily on the first such search. The Action Log records
+  `resolveReason: 'centred-on-capital'`, never a city name. The table is rebuilt with
+  `scripts/build-place-capitals.mjs`; rationale: `docs/DECISIONS.md` 2026-12-09.
 - **A flight ends above the ground it believes is there.** `flyToLandmark` reads the
   ground height from `globe.getHeight`, then the curated `groundElevation`, then
   the shared ground-floor cache (`cachedGroundFloor`, Google 3D tiles do not feed
