@@ -488,11 +488,11 @@ test('fresh Cockpit entry temporarily collapses map panels and exit restores the
     /for \(const panelId of COCKPIT_ENTRY_COLLAPSE_PANEL_IDS\)[\s\S]*?setPanelCollapsed\(panelId, true, \{[\s\S]*?persist: false,[\s\S]*?syncShare: false,/,
     'map panels must collapse without rewriting the normal saved/share layout',
   );
-  assert.match(callback[1], /setContextCollapsed\(false\)/, 'Cockpit Contact rail must open');
+  assert.match(callback[1], /setContextCollapsed\(true\)/, 'Cockpit Contact dock must start collapsed');
   assert.match(
     callback[1],
-    /setSignalCollapsed\(false, \{ user: true \}\)/,
-    'Cockpit Live Signals rail must open and clear an older manual collapse',
+    /setSignalCollapsed\(true, \{ user: true \}\)/,
+    'Cockpit Live Signals dock must start collapsed as an edge tab (one open at a time)',
   );
   assert.doesNotMatch(
     callback[1],
@@ -636,15 +636,15 @@ test('Cockpit panel corridors reserve the owned topline readouts', () => {
   );
   assert.match(
     signalLayout[1],
-    /resolveCockpitUtilityAnchor\(\{[\s\S]*?recBottom: recBounds \? recBounds\.bottom : 0,[\s\S]*?signalTop: signalBounds\.top,[\s\S]*?stripHeight: utilityBounds\.height,/,
-    'the strip hangs off the REC readout and is clamped by the briefing card it shares the margin with',
+    /resolveCockpitUtilityAnchor\(\{[\s\S]*?headerBottom: headerBounds \? headerBounds\.bottom : 0,[\s\S]*?signalTop: signalBounds\.top,[\s\S]*?stripHeight: utilityBounds\.height,/,
+    'the strip hangs off the view switcher and is clamped by the briefing card it shares the margin with',
   );
-  assert.match(signalLayout[1], /#intel-hud \.hud-top-right/);
+  assert.match(signalLayout[1], /getElementById\('view-switcher'\)/);
   assert.match(
     signalLayout[1],
-    /const recBounds = isRenderedOnScreen\(recReadout\) \? recReadout\.getBoundingClientRect\(\) : null;/,
-    'HUD Off retires the Intel HUD with visibility/opacity, which leaves the REC '
-      + 'readout a rect — a rect test alone would anchor the strip to an invisible readout',
+    /const header = document\.getElementById\('view-switcher'\);\s*const headerBounds = isRenderedOnScreen\(header\) \? header\.getBoundingClientRect\(\) : null;/,
+    'a hidden view switcher can keep its rect — a rect test alone would anchor '
+      + 'the strip to an invisible header',
   );
   assert.match(
     cockpitSrc,
@@ -966,4 +966,13 @@ test('Cockpit zone grid: chip, bottom-right navigator and left-side rail clearan
   assert.match(layoutCss, /\.hud-top-right \{ display: none; \}/);
   assert.match(layoutCss, /\.cockpit-dock-br \{[\s\S]*?align-items:\s*flex-end;/);
   assert.match(layoutCss, /data-collapsed="true"\] \{[\s\S]*?width:\s*var\(--cockpit-tab-w\)/);
+});
+
+test('Cockpit aircraft meta text also drives the FIRST PERSON chip tooltip', () => {
+  const hudSrc = readLayerSourceText(path.join(ROOT, 'src', 'cockpitViewControllerHud.js'));
+  assert.match(
+    hudSrc,
+    /this\.aircraftMeta\.textContent = [\s\S]*?const chip = this\.aircraftMeta\.parentElement;\s*if \(chip\) chip\.title = this\.aircraftMeta\.textContent;/,
+    'the hidden meta line must be mirrored into the chip title, null-guarded',
+  );
 });

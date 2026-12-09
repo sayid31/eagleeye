@@ -110,6 +110,9 @@ updateHud(info, nowMs = performance.now(), forceContext = false) {
         ? 'ACQUIRING SURFACE'
         : (this.surfaceFallback ? 'FALLBACK SURFACE' : (info.stale ? 'STALE FEED' : 'LIVE TRACK'));
       this.aircraftMeta.textContent = `${info.layerId === 'military' ? 'MILITARY' : 'COMMERCIAL'} · ${feedState} · ALIGNED HEADING`;
+      // The meta line itself is display:none; the FIRST PERSON chip tooltip carries it.
+      const chip = this.aircraftMeta.parentElement;
+      if (chip) chip.title = this.aircraftMeta.textContent;
     }
     this.updateRoute(info);
     if (forceContext

@@ -909,7 +909,7 @@ silently demoting every later lookup for the session.
   auto-collapse. Partial or malformed panel fields cannot import or overwrite
   recipient-local layout preferences.
 - A fresh Cockpit entry temporarily collapses the standard left/right map
-  panels and opens Cockpit's own Contact and Live Signals rails. This runs only
+  panels and leaves Cockpit's own Contact and Live Signals docks collapsed as edge tabs, one open at a time. This runs only
   on entry: Previous/Next preserves any panel the operator opens while already
   inside. Exit restores the exact standard-panel open/collapsed snapshot from
   before entry; Cockpit-only disclosure changes do not replace that map layout.
