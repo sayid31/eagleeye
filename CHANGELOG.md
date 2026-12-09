@@ -26,6 +26,7 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Style panel icons are readable.** The Celestial, Clean view, Scope, 3D and Bloom icons no longer blend into the dark card; they use the panel text colour, and the accent colour when on.
 - **Clicking a submarine cable or landing point now centres what you clicked.** The camera used to fly to the average of the
   cable's points and stop about 5 km short of the target. It now looks at the exact spot you clicked on a cable (or the landing
   point itself), and cables that cross the date line no longer pull the label to the wrong side of the world.

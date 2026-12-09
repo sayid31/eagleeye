@@ -1011,8 +1011,15 @@ body.cockpit-mode #cockpit-cloud-effects.active {
 }
 
 .pp-icon {
+  /* Buttons do not inherit colour, so without this the glyph fell back to the
+   * UA button text colour (dark) on the dark glass card and nearly vanished. */
+  color: var(--text-primary);
   font-size: 14px;
   line-height: 1;
+}
+
+.pp-toggle-btn.active .pp-icon {
+  color: var(--accent);
 }
 
 .pp-icon.material-symbols-outlined {
