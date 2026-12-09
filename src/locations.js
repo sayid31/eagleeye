@@ -12,6 +12,7 @@ import { uprightHeadingDeg } from './cameraUpright.js';
 import { ARRIVAL_CLEARANCE_M, rangeForClearance } from './arrivalClearance.js';
 import { cachedGroundFloor, resolveGroundFloorCellsBounded } from './data/groundFloor.js';
 import { planPlaceFraming } from './placeFraming.js';
+import { capitalForPlace, CENTRED_ON_CAPITAL_REASON } from './placeCapitals.js';
 
 /**
  * Points of Interest per city.
@@ -573,12 +574,16 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
   const framedByExtent = plan && !requestedRange && !options.forceClose
     && (plan.kind !== 'poi' || explicitOverview);
   if (framedByExtent) {
+    // A country, province or island centres on its capital / main city; the altitude,
+    // pitch and heading stay the plan's (only the centre moves).
+    const capital = await capitalForPlace({ ...result.place, lat, lon: lng }, plan);
+    const centre = capital ? { lat: capital.lat, lng: capital.lon } : plan.center;
     // Low flights wait (bounded) for the terrain height so the camera clears the ground.
     if (plan.altitudeM < ARRIVAL_GROUND_WARM_MAX_ALTITUDE_M) {
-      await resolveGroundFloorCellsBounded([{ lat: plan.center.lat, lon: plan.center.lng }]);
+      await resolveGroundFloorCellsBounded([{ lat: centre.lat, lon: centre.lng }]);
     }
     if (!mayFly()) return CANCELLED_SEARCH;
-    flyToLandmark(viewer, plan.center.lat, plan.center.lng, {
+    flyToLandmark(viewer, centre.lat, centre.lng, {
       range: plan.rangeM,
       pitch: plan.pitchDeg,
       heading: Cesium.Math.toDegrees(plan.headingRad),
@@ -594,6 +599,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
       navigationMode: `${plan.kind}-overview`,
       rangeM: plan.rangeM,
       ...source,
+      ...(capital ? { resolveReason: CENTRED_ON_CAPITAL_REASON } : {}),
     };
   }
 

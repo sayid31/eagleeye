@@ -262,7 +262,11 @@ async function geocodeWithNominatim(query, { viewportBias, signal } = {}) {
     types: nominatimTypesToGoogle(hit),
     viewport: nominatimBoundingBoxToViewport(hit.boundingbox),
     // The raw classification and box: placeFraming sizes the camera from the place's extent.
+    // name, display_name and country_code let placeCapitals match a country, province or island.
     place: {
+      name: hit.name,
+      display_name: hit.display_name,
+      country_code: hit.address?.country_code,
       category: hit.category ?? hit.class,
       type: hit.type,
       addresstype: hit.addresstype,

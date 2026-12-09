@@ -108,6 +108,9 @@ test('forwardGeocode defaults to Nominatim (no GEOCODE_PROVIDER set, no API key 
     types: ['locality'],
     viewport: { southwest: { lat: 30.10, lng: -97.95 }, northeast: { lat: 30.50, lng: -97.55 } },
     place: {
+      name: undefined,
+      display_name: 'Austin, Travis County, Texas, USA',
+      country_code: undefined,
       category: undefined,
       type: undefined,
       addresstype: 'city',

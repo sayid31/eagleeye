@@ -29,9 +29,9 @@ const PLACES_RECOVERY_REASONS = ['places-recovery-accepted', 'places-recovery-re
 const RESOLVE_REASONS = [
   'query-matches-preset', 'coordinates-near-preset', 'preset-only', 'query-names-preset', 'preset-mismatch', 'coordinates', 'place-query',
   'coordinates-confirmed-by-geocode', 'geocode-disagreed', 'geocode-failed', 'geocode-upstream-error',
-  ...PLACES_RECOVERY_REASONS,
+  ...PLACES_RECOVERY_REASONS, 'centred-on-capital',
 ];
-const SEARCH_SOURCE = { resolvedBy: en('geocode', 'places-recovery'), resolveReason: en(...PLACES_RECOVERY_REASONS, 'geocode-upstream-error') };
+const SEARCH_SOURCE = { resolvedBy: en('geocode', 'places-recovery'), resolveReason: en(...PLACES_RECOVERY_REASONS, 'geocode-upstream-error', 'centred-on-capital') };
 const OK_ONLY = { args: {}, result: {} };
 
 /** Camera-moving tools report where they ended up through `result.label`/`pose`. */

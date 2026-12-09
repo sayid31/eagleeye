@@ -23,6 +23,7 @@ if (!inputPath || !outputPath || !/^\d{4}-\d{2}-\d{2}$/.test(fetchedOn || '')) {
 const places = JSON.parse(fs.readFileSync(inputPath, 'utf8')).features.map((f) => f.properties);
 const round = (n) => Math.round(n * 1e4) / 1e4;
 const point = (p) => ({ lat: round(p.latitude), lon: round(p.longitude) });
+const cityName = (p) => (CITY_RENAMES[p.name] || p.name).replace(/\s+/g, ' ').trim();
 
 /** The most populous Indonesian place of that name (the file lists Bandar Lampung twice). */
 function indonesianCity(name) {
@@ -60,7 +61,7 @@ function buildCountries() {
       name: cap.adm0name,
       aliases: COUNTRY_ALIASES[code] || [],
       cc,
-      city: CITY_RENAMES[cap.name] || cap.name,
+      city: cityName(cap),
       ...point(cap),
       source: 'natural-earth',
       alternatives: candidates.filter((p) => p !== cap).map((p) => p.name),
@@ -75,7 +76,7 @@ function buildProvinces() {
     if (!city) continue;
     const p = indonesianCity(city);
     out.push({
-      name, aliases, cc: 'id', city: CITY_RENAMES[p.name] || p.name, ...point(p),
+      name, aliases, cc: 'id', city: cityName(p), ...point(p),
       source: 'natural-earth', featureClass: p.featurecla,
     });
   }
