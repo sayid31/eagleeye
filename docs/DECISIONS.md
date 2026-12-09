@@ -6,6 +6,17 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-10 — Cockpit HUD: one zone grid, exit moves to top-right
+
+Decision: the Cockpit HUD was a set of per-owner insets (`4vw`, `3vw`, `22px`), so the left docks and chip sat under the shell rail
+(left 12 px, 52 px wide, z-index 119 in `src/theme/shell.css`), which blocked clicks, and the top-left card, vision navigator, REC/ORB and
+the exit row overlapped. Every zone now derives from shared variables (`--cockpit-rail-safe-x`, `--cockpit-edge-x`, `--cockpit-edge-top`,
+`--cockpit-dock-br-h`), and `src/cockpitHudZones.js` asserts that no two zones intersect at 1366x768, 1512x790 and 1920x1080.
+This reverses the earlier owner-approved bottom-center RESET/EXIT row: bottom-center collided with the heading tape and the lifted
+bottom corners, while the top-right line is free in Cockpit (the shell's Admin/Sign out and camera-angle chrome are hidden there, and
+the shell top bar keeps 300 px clear). REC/ORB is hidden in Cockpit because the speed and heading instruments show the same facts
+(owner-approved). Collapsed docks are 36 px edge tabs so the lower lane stays open for the view.
+
 ## 2026-12-09 — A new area is a first load: `stats.viewLoading`
 
 Decision: `refresh` meant "the layer ever had data", so Traffic (which keeps `count`/`lastUpdate` while ON) classified a fetch for a
