@@ -145,6 +145,17 @@ test('a failed search is logged with the geocode-upstream-error reason, for the 
   assert.equal(voice.result.resolveReason, 'geocode-upstream-error');
 });
 
+test('a flight centred on a capital is logged with the fixed centred-on-capital reason, never a city name', () => {
+  for (const [feature, action] of [['nav', 'search'], ['voice', 'fly_to_location']]) {
+    const kept = sanitizeAction({
+      feature, action, outcome: 'ok',
+      result: { label: 'Jawa Timur', resolvedBy: 'geocode', resolveReason: 'centred-on-capital', city: 'Surabaya' },
+    });
+    assert.equal(kept.result.resolveReason, 'centred-on-capital');
+    assert.equal(kept.result.city, undefined);
+  }
+});
+
 test('pose validation drops non-finite numbers', () => {
   const out = sanitizeAction(ev({ feature: 'camera', action: 'inverted', outcome: 'fail', pose: { lat: -7.25, lon: 112.75, h: NaN, heading: 10, pitch: Infinity, roll: 170, upDot: -0.9, settled: true, extra: 1 } }));
   assert.deepEqual(out.pose, { lat: -7.25, lon: 112.75, heading: 10, roll: 170, upDot: -0.9, settled: true });
