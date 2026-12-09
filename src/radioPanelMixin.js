@@ -7,18 +7,17 @@ import {
 
 /**
  * Prototype mixin for StyleManager (see `ui.js`): Radio panel wiring (the main
- * Radio panel, its Context-mode mini launcher, and the Cockpit-style Radio
- * companion), tuner drag/click/keyboard handling, and the full state-driven
+ * Radio panel and the Cockpit-style Radio companion), tuner drag/click/keyboard handling, and the full state-driven
  * panel re-render.
  *
  * This is a mechanical method-body relocation to shrink `ui.js`, not a logic
  * extraction: fields (`this._radioPanel`, `this._radioTunerAbort`, the various
- * `_cockpitRadio*`/`_contextRadioMini*` DOM refs, etc.) are still declared and
+ * `_cockpitRadio*` DOM refs, etc.) are still declared and
  * initialized in the `StyleManager` constructor in `ui.js`; only the method
  * bodies live here. `this.foo()` calls into the rest of the prototype
  * (`_refreshRadioTunerBand`, `_revealCockpitStyleParameters`,
  * `_runUserFacingContextAction`, `_scheduleRightPanelLayout`,
- * `_setCockpitDisclosure`, `_setRadioDisclosure`, `setPanelCollapsed`, etc.)
+ * `_setCockpitDisclosure`, `setPanelCollapsed`, etc.)
  * and reads of `this._dataManager` resolve normally via prototype dispatch —
  * no call site anywhere in `ui.js` needed to change. Please don't "fix" this
  * into a delegate/composed object; that would require rewriting every one of
@@ -34,14 +33,6 @@ export const radioPanelMixin = {
     this._radioTunerAbort?.abort();
     this._radioTunerAbort = new AbortController();
     const tunerListenerOptions = { signal: this._radioTunerAbort.signal };
-    const setRadioDisclosure = (expanded, { returnFocus = false } = {}) => {
-      const open = Boolean(expanded);
-      this._contextRadioDock?.classList.toggle('disclosure-open', open);
-      if (this._contextRadioMini) this._contextRadioMini.hidden = !open;
-      this._syncContextRadioLauncherState();
-      if (!open && returnFocus) this._contextRadioToggleBtn?.focus({ preventScroll: true });
-    };
-    this._setRadioDisclosure = setRadioDisclosure;
     const setCockpitDisclosure = (kind, expanded, { returnFocus = false } = {}) => {
       const displayOpen = kind === 'display' && Boolean(expanded);
       const radioOpen = kind === 'radio' && Boolean(expanded);
@@ -287,38 +278,11 @@ export const radioPanelMixin = {
       }
     };
     this._radioEnableBtn?.addEventListener('click', () => void toggleRadio(this._radioEnableBtn));
-    this._contextRadioMiniEnableBtn?.addEventListener('click', () => void toggleRadio(this._contextRadioMiniEnableBtn));
     this._cockpitRadioEnableBtn?.addEventListener('click', () => void toggleRadio(this._cockpitRadioEnableBtn));
-    this._contextRadioToggleBtn?.addEventListener('click', () => {
-      const contextPanel = document.getElementById('global-context-panel');
-      if (contextPanel && !contextPanel.classList.contains('collapsed')) {
-        setRadioDisclosure(false);
-        this.setPanelCollapsed('radio-panel', false, { explicit: true });
-        void this._revealRadioPanelInsideContext({
-          focusTarget: this._radioPanel?.querySelector('[data-collapse-target="radio-panel"]'),
-        });
-        return;
-      }
-      setRadioDisclosure(!this._contextRadioDock?.classList.contains('disclosure-open'));
-    });
-    this._contextRadioMiniCloseBtn?.addEventListener('click', () => {
-      setRadioDisclosure(false, { returnFocus: true });
-    });
-    this._contextRadioDetailsBtn?.addEventListener('click', () => {
-      if (!this.cockpitView?.active) this.setPanelCollapsed('global-context-panel', false, { explicit: true });
-      this.setPanelCollapsed('radio-panel', false, { explicit: true });
-      setRadioDisclosure(false);
-      this._radioEnableBtn?.focus({ preventScroll: true });
-    });
     this._cockpitRadioToggleBtn?.addEventListener('click', () => {
       const open = this._cockpitRadioToggleBtn.getAttribute('aria-expanded') === 'true';
       setCockpitDisclosure('radio', !open);
     });
-    document.addEventListener('pointerdown', (event) => {
-      if (!this._contextRadioDock?.classList.contains('disclosure-open')) return;
-      if (event.target?.closest?.('#context-radio-dock')) return;
-      setRadioDisclosure(false);
-    }, tunerListenerOptions);
     document.addEventListener('pointerdown', (event) => {
       if (!this._cockpitUtilityControls || event.target?.closest?.('#cockpit-utility-controls')) return;
       if (event.target?.closest?.('.cockpit-vision-controls')) return;
@@ -326,16 +290,6 @@ export const radioPanelMixin = {
       setCockpitDisclosure('display', false);
       setCockpitDisclosure('radio', false);
     }, tunerListenerOptions);
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !this._contextRadioDock?.classList.contains('disclosure-open')) return;
-      event.preventDefault();
-      // Immediate: a plain stopPropagation() still lets every LATER listener on
-      // this same document run, so closing the disclosure ALSO dismissed the
-      // first-run launcher — one key, two actions. Matches the cockpit
-      // disclosure handler directly below.
-      event.stopImmediatePropagation();
-      setRadioDisclosure(false, { returnFocus: true });
-    }, { capture: true, signal: this._radioTunerAbort.signal });
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       const displayOpen = this._cockpitDisplayToggleBtn?.getAttribute('aria-expanded') === 'true';
@@ -385,20 +339,12 @@ export const radioPanelMixin = {
       if (this._radioVolumeValue) this._radioVolumeValue.textContent = `${value}%`;
       this._dataManager?.setLayerParams('radio', { volume: value / 100 }, { origin: 'user' });
     });
-    this._contextRadioMiniPrevBtn?.addEventListener('click', () => cycleRadio(-1));
-    this._contextRadioMiniNextBtn?.addEventListener('click', () => cycleRadio(1));
-    this._contextRadioMiniPlayBtn?.addEventListener('click', () => void this._dataManager?.callLayerMethod('radio', 'togglePlayback', { origin: 'user' }));
     // Cockpit owns the Cesium camera even though it intentionally clears
     // viewer.trackedEntity. Station changes must never start the map-view
     // rotation/fallback flights that would compete with its preUpdate pose.
     this._cockpitRadioPrevBtn?.addEventListener('click', () => cycleRadio(-1, { rotate: false }));
     this._cockpitRadioNextBtn?.addEventListener('click', () => cycleRadio(1, { rotate: false }));
     this._cockpitRadioPlayBtn?.addEventListener('click', () => void this._dataManager?.callLayerMethod('radio', 'togglePlayback', { origin: 'user' }));
-    this._contextRadioMiniVolume?.addEventListener('input', () => {
-      const value = Number(this._contextRadioMiniVolume.value);
-      if (this._contextRadioMiniVolumeValue) this._contextRadioMiniVolumeValue.textContent = `${value}%`;
-      this._dataManager?.setLayerParams('radio', { volume: value / 100 }, { origin: 'user' });
-    });
     this._cockpitRadioVolume?.addEventListener('input', () => {
       const value = Number(this._cockpitRadioVolume.value);
       if (this._cockpitRadioVolumeValue) this._cockpitRadioVolumeValue.textContent = `${value}%`;
@@ -544,59 +490,6 @@ export const radioPanelMixin = {
     return true;
   },
 
-  /**
-   * Bring the embedded Radio section into the expanded Context scroller.
-   * This never changes Radio power, playback, selection, or Context mode.
-   * @param {{focusTarget?: HTMLElement|null}} [options]
-   * @returns {Promise<boolean>} Whether the internal scroller moved.
-   */
-  async _revealRadioPanelInsideContext({ focusTarget = null } = {}) {
-    const contextPanel = document.getElementById('global-context-panel');
-    const scroller = contextPanel?.querySelector('.global-context-panel-inner');
-    if (!contextPanel || contextPanel.classList.contains('collapsed')
-        || !scroller || !this._radioPanel || this._radioPanel.classList.contains('collapsed')) return false;
-
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    if (contextPanel.classList.contains('collapsed') || this._radioPanel.classList.contains('collapsed')) return false;
-
-    const viewport = scroller.getBoundingClientRect();
-    const radioRect = this._radioPanel.getBoundingClientRect();
-    const desired = scroller.scrollTop + radioRect.top - viewport.top - 10;
-    const next = Math.min(
-      Math.max(0, scroller.scrollHeight - scroller.clientHeight),
-      Math.max(0, desired),
-    );
-    const moved = Math.abs(next - scroller.scrollTop) >= 1;
-    if (moved) {
-      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      scroller.scrollTo({ top: next, behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-    focusTarget?.focus?.({ preventScroll: true });
-    return moved;
-  },
-
-  /** Keep the Context header Radio shortcut truthful for its current route. */
-  _syncContextRadioLauncherState() {
-    if (!this._contextRadioToggleBtn) return;
-    const contextPanel = document.getElementById('global-context-panel');
-    const contextExpanded = Boolean(contextPanel && !contextPanel.classList.contains('collapsed'));
-    if (contextExpanded) {
-      const radioExpanded = Boolean(this._radioPanel && !this._radioPanel.classList.contains('collapsed'));
-      this._contextRadioToggleBtn.setAttribute('aria-controls', 'radio-panel');
-      this._contextRadioToggleBtn.setAttribute('aria-expanded', String(radioExpanded));
-      const label = radioExpanded ? 'Go to the expanded Radio section' : 'Expand the Radio section in Context';
-      this._contextRadioToggleBtn.setAttribute('aria-label', label);
-      this._contextRadioToggleBtn.title = label;
-      return;
-    }
-    const compactOpen = Boolean(this._contextRadioDock?.classList.contains('disclosure-open'));
-    this._contextRadioToggleBtn.setAttribute('aria-controls', 'context-radio-mini');
-    this._contextRadioToggleBtn.setAttribute('aria-expanded', String(compactOpen));
-    const action = compactOpen ? 'Close' : 'Open';
-    this._contextRadioToggleBtn.setAttribute('aria-label', `${action} compact Radio controls`);
-    this._contextRadioToggleBtn.title = `${action} compact Radio controls`;
-  },
-
   /** Render Radio state without making playback or Context decisions. */
   _renderRadioState(state) {
     if (!state || !this._radioPanel) return;
@@ -619,11 +512,6 @@ export const radioPanelMixin = {
     document.getElementById('title-bar')?.classList.toggle('radio-broadcasting', state.audioState === 'playing');
     this._radioPanel.classList.toggle('radio-enabled', enabled);
     this._radioPanel.classList.toggle('lifecycle-uncertain', uncertain);
-    this._contextRadioDock?.classList.toggle('active', enabled);
-    if (this._contextRadioToggleBtn) {
-      this._contextRadioToggleBtn.classList.toggle('active', enabled);
-    }
-    this._syncContextRadioLauncherState();
     this._radioLayerState?.classList.toggle('active', enabled);
     if (this._radioLayerState) {
       this._radioLayerState.textContent = transitioning
@@ -641,18 +529,6 @@ export const radioPanelMixin = {
         uncertain ? 'Sync Radio — cycle uncertain' : `${enabled ? 'Turn off' : 'Turn on'} Radio`,
       );
       this._radioEnableBtn.disabled = transitioning;
-    }
-    if (this._contextRadioMiniEnableBtn) {
-      this._contextRadioMiniEnableBtn.classList.toggle('active', enabled);
-      this._contextRadioMiniEnableBtn.setAttribute('aria-pressed', String(enabled));
-      this._contextRadioMiniEnableBtn.textContent = transitioning
-        ? RADIO_LIFECYCLE_TEXT[lifecycleState]
-        : (uncertain ? 'ALIGN' : (enabled ? 'TURN OFF' : 'TURN ON'));
-      this._contextRadioMiniEnableBtn.setAttribute(
-        'aria-label',
-        uncertain ? 'Sync Radio — cycle uncertain' : `${enabled ? 'Turn off' : 'Turn on'} Radio`,
-      );
-      this._contextRadioMiniEnableBtn.disabled = transitioning;
     }
     if (this._cockpitRadioEnableBtn) {
       this._cockpitRadioEnableBtn.classList.toggle('active', enabled);
@@ -735,8 +611,6 @@ export const radioPanelMixin = {
 
     if (this._radioPrevBtn) this._radioPrevBtn.disabled = !interactive || !hasStations;
     if (this._radioNextBtn) this._radioNextBtn.disabled = !interactive || !hasStations;
-    if (this._contextRadioMiniPrevBtn) this._contextRadioMiniPrevBtn.disabled = !interactive || !hasStations;
-    if (this._contextRadioMiniNextBtn) this._contextRadioMiniNextBtn.disabled = !interactive || !hasStations;
     if (this._cockpitRadioPrevBtn) this._cockpitRadioPrevBtn.disabled = !interactive || !hasStations;
     if (this._cockpitRadioNextBtn) this._cockpitRadioNextBtn.disabled = !interactive || !hasStations;
     if (this._radioPlayBtn) {
@@ -745,14 +619,6 @@ export const radioPanelMixin = {
       this._radioPlayBtn.classList.toggle('active', activePlayback);
       this._radioPlayBtn.textContent = action.toUpperCase();
       this._radioPlayBtn.setAttribute('aria-label', `${action} ${selected ? 'selected' : 'nearest'} radio station`);
-    }
-    if (this._contextRadioMiniPlayBtn) {
-      const action = activePlayback ? 'Pause' : (state.audioState === 'paused' ? 'Continue' : 'Play');
-      this._contextRadioMiniPlayBtn.disabled = !interactive || !hasStations;
-      this._contextRadioMiniPlayBtn.classList.toggle('active', activePlayback);
-      this._contextRadioMiniPlayBtn.textContent = activePlayback ? 'Ⅱ' : '▶';
-      this._contextRadioMiniPlayBtn.setAttribute('aria-label', `${action} ${selected ? 'selected' : 'nearest'} radio station`);
-      this._contextRadioMiniPlayBtn.title = action;
     }
     if (this._cockpitRadioPlayBtn) {
       const action = activePlayback ? 'Pause' : (state.audioState === 'paused' ? 'Continue' : 'Play');
@@ -768,24 +634,12 @@ export const radioPanelMixin = {
       this._radioVolume.value = String(Math.round(state.volume * 100));
       if (this._radioVolumeValue) this._radioVolumeValue.textContent = `${Math.round(state.volume * 100)}%`;
     }
-    if (this._contextRadioMiniVolume && document.activeElement !== this._contextRadioMiniVolume) {
-      this._contextRadioMiniVolume.value = String(Math.round(state.volume * 100));
-    }
-    if (this._contextRadioMiniVolume) this._contextRadioMiniVolume.disabled = !interactive;
-    if (this._contextRadioMiniVolumeValue) {
-      this._contextRadioMiniVolumeValue.textContent = `${Math.round(state.volume * 100)}%`;
-    }
     if (this._cockpitRadioVolume && document.activeElement !== this._cockpitRadioVolume) {
       this._cockpitRadioVolume.value = String(Math.round(state.volume * 100));
     }
     if (this._cockpitRadioVolume) this._cockpitRadioVolume.disabled = !interactive;
     if (this._cockpitRadioVolumeValue) {
       this._cockpitRadioVolumeValue.textContent = `${Math.round(state.volume * 100)}%`;
-    }
-    if (this._contextRadioMiniStation) {
-      this._contextRadioMiniStation.textContent = uncertain
-        ? 'RADIO STATE UNCERTAIN'
-        : (selected?.name || (state.loading ? 'DIRECTORY SYNC' : 'RADIO READY'));
     }
     if (this._cockpitRadioStation) {
       this._cockpitRadioStation.textContent = uncertain

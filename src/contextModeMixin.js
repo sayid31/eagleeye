@@ -1,4 +1,5 @@
 import {
+  MISSION_MAP_SELECT_EVENT,
   contextAllowedLayerIds,
   contextRestoreLayerIds,
   contextSnapshotLayerIds,
@@ -89,6 +90,10 @@ export const contextModeMixin = {
           succeeded: succeeded === true,
         })) this.setPanelCollapsed('global-context-panel', false, { explicit: true });
       });
+    });
+    // A map click on a mission dot opens the mission context at once, even if the panel was collapsed.
+    window.addEventListener(MISSION_MAP_SELECT_EVENT, () => {
+      if (this._contextMode === 'space-missions') this.setPanelCollapsed('global-context-panel', false, { explicit: true });
     });
     this._globalContextMissionsBtn?.addEventListener('click', () => {
       const nextMode = this._contextMode === 'space-missions' ? null : 'space-missions';

@@ -217,7 +217,7 @@ test('no unchanged Realtime tool definition drifts silently', () => {
 });
 
 test('Radio volume and mission speed share the Sharpen slider visual language', () => {
-  for (const id of ['cockpit-radio-volume', 'context-radio-mini-volume', 'radio-volume']) {
+  for (const id of ['cockpit-radio-volume', 'radio-volume']) {
     assert.match(
       html,
       new RegExp(`id="${id}"[^>]*class="gev-quantitative-slider"[^>]*type="range"`),
@@ -244,15 +244,6 @@ test('Radio is nested inside Context with separate disclosure and power controls
   assert.ok(contextStart >= 0 && radioStart > contextStart && radioStart < contextEnd);
   assert.match(html, /id="radio-panel"[^>]*data-panel-id="radio-panel"/);
   assert.match(html, /aria-label="Radio playback"/);
-  assert.match(html, /id="context-radio-toggle-btn"[^>]*aria-expanded="false"[^>]*aria-controls="context-radio-mini"/);
-  assert.doesNotMatch(html, /id="context-radio-toggle-btn"[^>]*aria-pressed=/);
-  assert.match(html, /id="context-radio-mini"[^>]*aria-label="Compact Radio controls"[^>]*hidden/);
-  assert.match(html, /id="context-radio-mini-enable-btn"[^>]*aria-pressed="false"/);
-  assert.match(html, /id="context-radio-details-btn"[^>]*aria-expanded="false"[^>]*aria-controls="radio-panel"/);
-  assert.match(html, /id="context-radio-details-btn"[\s\S]*?<span class="material-symbols-outlined" aria-hidden="true">open_in_full<\/span>/);
-  assert.match(html, /id="context-radio-mini-close-btn"[^>]*aria-label="Close compact Radio controls"/);
-  assert.match(html, /id="context-radio-mini-(?:prev|play|next)-btn"/);
-  assert.match(html, /id="context-radio-mini-volume"/);
   assert.match(html, /id="cockpit-radio-panel"[^>]*aria-label="Compact Cockpit Radio controls"[^>]*hidden/);
   assert.match(html, /id="cockpit-radio-enable-btn"[^>]*aria-pressed="false"/);
   assert.match(html, /id="cockpit-radio-(?:prev|play|next)-btn"/);
@@ -294,8 +285,6 @@ test('Radio is nested inside Context with separate disclosure and power controls
   assert.match(radioMixin, /radioTunerPointerPosition\(/);
   assert.doesNotMatch(css, /#right-context-rail\s*>\s*#radio-panel/);
   assert.match(css, /#global-context-panel #radio-panel\.collapsed/);
-  assert.doesNotMatch(css, /\.context-radio-dock\.active:hover \.context-radio-mini/);
-  assert.doesNotMatch(css, /\.context-radio-dock\.active:focus-within \.context-radio-mini/);
   assert.match(css, /#right-context-rail #global-context-panel:not\(\.collapsed\) \.context-mode-view,[\s\S]*?#right-context-rail #global-context-panel:not\(\.collapsed\) #radio-panel\s*\{[\s\S]*?flex: 0 0 auto;/);
 });
 
@@ -311,50 +300,19 @@ test('panel collapse is presentation-only and Radio exposes explicit voice playb
   const enableStart = radioMixin.lastIndexOf('\n  _initRadioPanel()');
   const enableMethod = radioMixin.slice(enableStart, radioMixin.indexOf('\n  _renderRadioState(state)', enableStart));
   assert.doesNotMatch(enableMethod, /playSelectedRadio|togglePlayback\(\).*radio-enable/i);
-  assert.match(enableMethod, /contextRadioToggleBtn/);
-  assert.match(enableMethod, /contextRadioMiniEnableBtn/);
-  assert.match(enableMethod, /contextRadioDetailsBtn/);
-  assert.match(enableMethod, /contextRadioMiniCloseBtn/);
-  assert.match(enableMethod, /contextRadioMiniPlayBtn/);
-  const disclosureStart = enableMethod.indexOf('this._contextRadioToggleBtn?.addEventListener');
-  const disclosureEnd = enableMethod.indexOf("this._radioFilter?.addEventListener", disclosureStart);
-  const disclosureBindings = enableMethod.slice(disclosureStart, disclosureEnd);
-  assert.ok(disclosureStart >= 0 && disclosureEnd > disclosureStart, 'compact Radio disclosure bindings are missing');
-  assert.doesNotMatch(disclosureBindings, /toggleRadio\(this\._contextRadioToggleBtn\)/);
-  assert.match(enableMethod, /toggleRadio\(this\._contextRadioMiniEnableBtn\)/);
-  assert.match(disclosureBindings, /contextRadioMiniCloseBtn[\s\S]*?setRadioDisclosure\(false, \{ returnFocus: true \}\)/);
-  assert.match(disclosureBindings, /contextRadioDetailsBtn[\s\S]*?setPanelCollapsed\('radio-panel', false, \{ explicit: true \}\)/);
-  assert.match(
-    disclosureBindings,
-    /contextRadioToggleBtn[\s\S]*?!contextPanel\.classList\.contains\('collapsed'\)[\s\S]*?setRadioDisclosure\(false\)[\s\S]*?setPanelCollapsed\('radio-panel', false, \{ explicit: true \}\)[\s\S]*?_revealRadioPanelInsideContext/,
-  );
-  assert.doesNotMatch(disclosureBindings, /setPanelCollapsed\('radio-panel', !/);
   assert.match(cockpitSrc, /setAttribute\('aria-expanded', String\(/);
   assert.match(cockpitSrc, /\.hidden = !/);
   assert.doesNotMatch(method, /panelId === 'global-context-panel'[\s\S]*?this\._radioState\?\.enabled[\s\S]*?setPanelCollapsed\('radio-panel', false\)/);
 });
 
-test('expanded Context routes its Radio icon to the embedded section and keeps collapsed Context compact', () => {
-  const revealStart = radioMixin.indexOf('\n  async _revealRadioPanelInsideContext');
-  const revealEnd = radioMixin.indexOf('\n  /**', revealStart + 10);
-  const revealMethod = radioMixin.slice(revealStart, revealEnd);
-  assert.ok(revealStart >= 0 && revealEnd > revealStart, 'embedded Radio reveal helper is missing');
-  assert.match(revealMethod, /requestAnimationFrame\(\(\) => requestAnimationFrame/);
-  assert.match(revealMethod, /scroller\.scrollTo\(\{ top: next, behavior: reducedMotion \? 'auto' : 'smooth' \}\)/);
-  assert.match(revealMethod, /focus\?\.\(\{ preventScroll: true \}\)/);
-  assert.doesNotMatch(revealMethod, /setEnabled|togglePlayback|selectStation|setContextMode/);
-
-  const syncStart = radioMixin.indexOf('\n  _syncContextRadioLauncherState()');
-  const syncEnd = radioMixin.indexOf('\n  /**', syncStart + 10);
-  const syncMethod = radioMixin.slice(syncStart, syncEnd);
-  assert.ok(syncStart >= 0 && syncEnd > syncStart, 'Context Radio launcher state sync is missing');
-  assert.match(syncMethod, /contextExpanded[\s\S]*?aria-controls', 'radio-panel'[\s\S]*?aria-expanded', String\(radioExpanded\)/);
-  assert.match(syncMethod, /aria-controls', 'context-radio-mini'[\s\S]*?aria-expanded', String\(compactOpen\)/);
-  const renderStart = radioMixin.indexOf('\n  _renderRadioState(state)');
-  const renderMethod = radioMixin.slice(renderStart, radioMixin.indexOf('\n  _renderRadioTuner', renderStart));
-  assert.match(renderMethod, /this\._syncContextRadioLauncherState\(\)/);
-  assert.doesNotMatch(renderMethod, /compact Radio controls/);
-  assert.doesNotMatch(renderMethod, /_contextRadioToggleBtn\.setAttribute\('aria-(?:controls|expanded|label)'/);
+test('Context header carries no Radio launcher; the Radio section below is the only entry', () => {
+  const header = html.slice(html.indexOf('id="global-context-panel"'), html.indexOf('class="global-context-modes"'));
+  assert.doesNotMatch(header, /radio/i);
+  assert.doesNotMatch(html, /context-radio-/);
+  assert.doesNotMatch(css, /context-radio-/);
+  assert.doesNotMatch(radioMixin, /_contextRadio|_syncContextRadioLauncherState|_revealRadioPanelInsideContext|setRadioDisclosure/);
+  assert.match(html, /id="radio-panel"[^>]*data-panel-id="radio-panel"/);
+  assert.match(html, /data-collapse-target="radio-panel"/);
 });
 
 test('Radio disclosure is explicit, starts closed while off, and preserves playback state', () => {
@@ -363,10 +321,6 @@ test('Radio disclosure is explicit, starts closed while off, and preserves playb
   assert.ok(renderStart >= 0, 'Radio render method is missing');
   assert.doesNotMatch(renderMethod, /setPanelCollapsed\('radio-panel', true\).*stopPlayback/s);
   assert.doesNotMatch(renderMethod, /_radioMiniExpanded\s*=\s*false.*audioState === 'playing'/s);
-  assert.match(ui, /contextRadioDetailsBtn/);
-  const syncStart = adaptiveLayoutMixin.indexOf('\n  _syncPanelCollapseButton(panelEl)');
-  const syncMethod = adaptiveLayoutMixin.slice(syncStart, adaptiveLayoutMixin.indexOf('\n  /**', syncStart + 10));
-  assert.doesNotMatch(syncMethod, /contextRadioDetailsBtn[\s\S]*?(?:aria-label|textContent|\.title)/);
 });
 
 test('successful explicit user playback hands the speaker from voice to Radio', () => {

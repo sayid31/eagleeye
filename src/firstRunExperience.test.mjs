@@ -261,8 +261,8 @@ test('an overlay with NO class to watch still disarms the launcher', () => {
   assert.match(covered, /\} catch \{\s*\n\s*return false;\s*\n\s*\}/);
 });
 
-test('one ESC does one thing — the radio disclosure stops the launcher outright', () => {
-  // The radio disclosure's ESC handler now lives in radioPanelMixin.js
+test('one ESC does one thing — the cockpit disclosure stops the launcher outright', () => {
+  // The cockpit disclosure's ESC handler now lives in radioPanelMixin.js
   // (mechanical relocation — see that file's header).
   const radioMixin = fs.readFileSync(new URL('./radioPanelMixin.js', import.meta.url), 'utf8');
   const module = fs.readFileSync(new URL('./firstRunExperience.js', import.meta.url), 'utf8');
@@ -271,8 +271,8 @@ test('one ESC does one thing — the radio disclosure stops the launcher outrigh
   // disclosure's earlier capture handler closed the disclosure and the launcher
   // dismissed itself off the same key. The earlier listener is the only one that
   // can stop the later one — and only the immediate form does it.
-  const radioEsc = radioMixin.slice(radioMixin.indexOf("if (event.key !== 'Escape' || !this._contextRadioDock"));
-  const claim = radioEsc.slice(0, radioEsc.indexOf('setRadioDisclosure(false'));
+  const radioEsc = radioMixin.slice(radioMixin.indexOf("const displayOpen = this._cockpitDisplayToggleBtn?.getAttribute"));
+  const claim = radioEsc.slice(0, radioEsc.indexOf('setCockpitDisclosure(displayOpen'));
   assert.match(claim, /event\.preventDefault\(\);/);
   assert.match(claim, /event\.stopImmediatePropagation\(\);/);
   assert.doesNotMatch(claim, /event\.stopPropagation\(\);/,
