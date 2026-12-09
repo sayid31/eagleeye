@@ -636,14 +636,13 @@ synchronous playback-control observers run, so reentrant voice cleanup cannot
 overwrite a released stream with a stale paused state. Layer
 destruction likewise retains an enabled manager entry when module disable or
 destroy fails semantically, preventing an active orphan and allowing retry.
-When Context is collapsed, explicitly activating its Radio header icon reveals
-the compact transport; hover and focus alone do not open it. When Context is
-expanded, the icon instead expands and scrolls to the embedded Radio section.
+The Context header has no Radio launcher; Radio is reached only through the
+embedded RADIO section at the bottom of the expanded Context panel.
 The embedded section's own toggle is a disclosure chevron (down = expand, up = collapse), not
 the panel close icon, because it opens the tuner/station picker rather than closing anything.
 Its accessible label, controlled region, and expanded state keep describing the
 current route throughout enabling, enabled, disabling, and uncertain lifecycle
-renders. Both routes preserve Radio power, playback, station, filter, and volume
+renders. Expanding or collapsing preserves Radio power, playback, station, filter, and volume
 state.
 
 Bundled datasets live in `src/data/local_data/` with per-folder provenance READMEs; they are lazily loaded via `src/data/localGeojson.js` (Vite `?url` assets) when toggled on.

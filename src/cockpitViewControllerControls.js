@@ -172,7 +172,6 @@ clearPredictiveRoute() {
 onKeyDown(event) {
     if (event.repeat || event.isComposing) return;
     if (event.key === 'Escape' && this.active) {
-      if (document.getElementById('context-radio-dock')?.classList.contains('disclosure-open')) return;
       if (document.querySelector('#cockpit-utility-controls [aria-expanded="true"]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -878,12 +878,6 @@ export const panelAdaptiveLayoutMixin = {
       dockToggle.setAttribute('aria-label', `${action} ${panelName}`);
       dockToggle.title = `${action} ${panelName}`;
     }
-    if (panelEl.id === 'radio-panel' && this._contextRadioDetailsBtn) {
-      this._contextRadioDetailsBtn.setAttribute('aria-expanded', String(!collapsed));
-    }
-    if (panelEl.id === 'radio-panel' || panelEl.id === 'global-context-panel') {
-      this._syncContextRadioLauncherState();
-    }
   },
 
   /**
@@ -1161,10 +1155,6 @@ export const panelAdaptiveLayoutMixin = {
       if (this._cockpitContextCollapsedForDataPanel) {
         this.cockpitView.setContextCollapsed(true);
       }
-    }
-    if (!nextCollapsed && panelId === 'global-context-panel'
-        && this._contextRadioDock?.classList.contains('disclosure-open')) {
-      this._setRadioDisclosure?.(false);
     }
     if (!nextCollapsed && panelId === 'radio-panel'
         && document.getElementById('global-context-panel')?.classList.contains('collapsed')) {

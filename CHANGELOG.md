@@ -44,6 +44,11 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 - **Arriving over mountains no longer ends inside the hill.** A search or voice flight keeps the camera at least 200 m above the
   ground, using the terrain height where the map gives none.
 
+### Removed
+
+- **Duplicate Radio button in the Context header.** The small radio button next to the CONTEXT title opened the Radio panel a
+  second time. The RADIO section at the bottom of the Context panel is now the only entry.
+
 ### Changed
 
 - **CCTV pins now group nearby cameras at every height.** Cameras close together on screen merge into one numbered pin whenever
