@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Selecting a space mission keeps the others visible.** The other missions stay on the globe as small faded dots without
+  labels or orbits, and the selected mission is highlighted. Press Esc, click empty map, or use "Show all" to clear the
+  selection and bring everything back.
 - **A loading overlay shows what is loading.** When you turn on a layer (or a saved layer is restored), a dimmed card now appears
   over the map listing each layer that is still loading and for how many seconds, with the wait reason when a layer has one.
   Press "Continue in background" or Esc to drop the dimming; a small corner card stays until loading finishes, so you can see
