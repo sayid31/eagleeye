@@ -5,6 +5,13 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Changed
+
+- **Cockpit HUD is re-laid out on one grid.** FIRST PERSON is a one-line chip at top-left, RESET and EXIT COCKPIT are a row at
+  top-right, and the vision PREVIOUS/CURRENT/NEXT navigator moved to the bottom-right above the position readout. Contact and
+  Live Signals collapse to slim edge tabs. Nothing in Cockpit sits under the left rail any more, and the decorative REC/ORB readout
+  is hidden there.
+
 ### Added
 
 - **Space Missions: clicking a dot opens the mission panel and makes switching easy.** The Context panel opens at once with the

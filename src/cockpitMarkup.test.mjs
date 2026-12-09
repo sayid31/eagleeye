@@ -33,6 +33,7 @@ const navMixin = fs.readFileSync(path.join(ROOT, 'src', 'navigationLocationMixin
 // mechanical relocation, see that file's header.
 const cockpitMixin = fs.readFileSync(path.join(ROOT, 'src', 'cockpitControlMixin.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+const layoutCss = fs.readFileSync(path.join(ROOT, 'src', 'theme', 'cockpitLayout.css'), 'utf8');
 const adaptiveCss = fs.readFileSync(path.join(ROOT, 'src', 'theme', 'adaptive.css'), 'utf8');
 const sceneDirector = fs.readFileSync(path.join(ROOT, 'src', 'scenes', 'director.js'), 'utf8');
 const manager = readLayerSourceText(path.join(ROOT, 'src', 'data', 'manager.js'));
@@ -74,15 +75,12 @@ test('Cockpit has one reset action beside its bottom exit path', () => {
     actions[0].indexOf('id="cockpit-entry"') < actions[0].indexOf('id="installations-search-btn"'),
     'Cockpit must precede Search Nearby Sites',
   );
+  // Reverses the earlier bottom-center exit (docs/DECISIONS.md, cockpit zone grid):
+  // RESET and EXIT are one row at top-right on the FIRST PERSON chip's line.
   assert.match(
-    css,
-    /body\.cockpit-mode #view-switcher \{[\s\S]*?bottom: max\(clamp\(128px, 15vh, 150px\), env\(safe-area-inset-bottom\)\);[\s\S]*?margin-bottom: -95px;/,
-    'Cockpit exit must retain the owner-approved bottom-center position',
-  );
-  assert.match(
-    css,
-    /body\.cockpit-mode #view-switcher \{[\s\S]*?display:\s*flex;[\s\S]*?max-width:\s*calc\(100vw - 24px\);[\s\S]*?justify-content:\s*center;/,
-    'Cockpit Reset and Exit must share one bounded bottom-center row',
+    layoutCss,
+    /body\.cockpit-mode #view-switcher \{[\s\S]*?top:\s*var\(--cockpit-edge-top\);[\s\S]*?right:\s*var\(--cockpit-edge-x\);[\s\S]*?flex-direction:\s*row;/,
+    'Cockpit Reset and Exit must share one top-right row',
   );
 });
 
@@ -770,10 +768,7 @@ test('mobile Cockpit prioritizes flight instruments and collision-safe controls'
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-controls[\s\S]*?bottom:\s*152px;/);
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-control\.is-expanded[\s\S]*?top:\s*96px;/);
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-popover[\s\S]*?position:\s*static;/);
-  assert.match(
-    mobileCockpit[1],
-    /body\.cockpit-mode #view-switcher \{[\s\S]*?bottom:\s*max\(76px, env\(safe-area-inset-bottom\)\);[\s\S]*?max-width:\s*calc\(100vw - 20px\);/,
-  );
+  assert.doesNotMatch(mobileCockpit[1], /body\.cockpit-mode #view-switcher \{/, 'mobile RESET/EXIT follow the shared top-right row');
   assert.match(mobileCockpit[1], /body\.cockpit-mode #view-switcher button \{[\s\S]*?padding-inline:\s*9px;/);
 });
 
@@ -953,4 +948,22 @@ test('cockpit state cannot report entryAllowed while already active', () => {
   assert.match(state, /'contacts-starting'/);
   assert.match(state, /'contacts-inactive'/);
   assert.match(state, /'no-tracked-aircraft'/);
+});
+
+test('Cockpit zone grid: chip, bottom-right navigator and left-side rail clearance', () => {
+  const topline = html.match(/<div class="cockpit-topline">[\s\S]*?<div class="cockpit-dock-br">/);
+  assert.ok(topline, 'chip container and navigator wrapper are missing');
+  assert.match(topline[0], /class="cockpit-chip" title="[^"]+"/);
+  assert.match(topline[0], /id="cockpit-aircraft-meta"/);
+  assert.doesNotMatch(topline[0], /cockpit-vision-controls/);
+  assert.match(html, /<div class="cockpit-dock-br">\s*<div class="cockpit-vision-controls"/);
+  assert.match(layoutCss, /--cockpit-rail-safe-x:\s*var\(--left-stack-x, 80px\);/);
+  for (const selector of ['#cockpit-hud .cockpit-topline', '#cockpit-hud .cockpit-context-window']) {
+    const rule = layoutCss.split(selector + ' {')[1];
+    assert.match(rule.split('}')[0], /left:\s*var\(--cockpit-rail-safe-x\)/, selector);
+  }
+  assert.match(css, /\.cockpit-help \{[\s\S]*?left:\s*var\(--cockpit-rail-safe-x\)/);
+  assert.match(layoutCss, /\.hud-top-right \{ display: none; \}/);
+  assert.match(layoutCss, /\.cockpit-dock-br \{[\s\S]*?align-items:\s*flex-end;/);
+  assert.match(layoutCss, /data-collapsed="true"\] \{[\s\S]*?width:\s*var\(--cockpit-tab-w\)/);
 });
