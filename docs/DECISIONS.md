@@ -6,6 +6,23 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-09 — CCTV pins are proximity clusters at every altitude
+
+**Symptom.** The pin "Kabupaten Nganjuk +3" counted 325 cameras; its click flew to the group box capped at 3,800 m, under the
+4,500 m pin altitude, so one camera was visible and 324 sat off screen. Dense areas also showed many overlapping icons.
+**Cause.** Two levels only (group pins above 4,500 m, every icon below) and a click target clamped to 600-3,800 m.
+**Decision.** Cluster cameras in screen space (70 px) at all altitudes; show individual icons only when at most 80 cameras are
+in view or the camera is under 1,500 m. A click flies to the highest altitude, at most 70% of the current one, where the
+cluster's cameras form at least two sub-clusters.
+**Why these values.** 70 px is a pin (24-38 px) plus a gap, so neighbours never overlap. 80 icons is about what the map reads
+as individual cameras and what the billboard/overlay budget handled before pins existed; above it, pins. 1,500 m is the
+height where one block holds only a few cameras. Exit thresholds (100 cameras, 1,800 m) form a band so panning at the edge
+does not flicker. 0.7 per click guarantees descent; the loop ends because cameras with the same coordinates never split and
+stop at the 600 m floor, which is inside icon range.
+**Kept on purpose.** Leader-based greedy clustering over single-linkage: single-linkage chains a whole road into one blob.
+The previous leaders go first so pin identity survives a pan. Child counts equal the parent's only inside the cluster's own
+cameras; at the target view a neighbouring cluster's camera can join a child, which is what the screen shows.
+
 ## 2026-12-08 — Rail panels: every one is exclusive, the palette tray included
 
 **Symptom.** The palette tray (styles + Map Source) opened on top of an open panel, and choosing a style opened View over it.

@@ -40,6 +40,11 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **CCTV pins now group nearby cameras at every height.** Cameras close together on screen merge into one numbered pin whenever
+  more than about 80 cameras are in view, not only above 4.5 km. Clicking a pin flies to a height where it splits into smaller
+  numbered pins (their counts add up to the pin you clicked), and individual camera icons appear once few cameras are in view
+  or you are below about 1.5 km. A click always gets closer, so you no longer land on a crowd of hidden cameras.
+
 - **Searching a country, province or island flies to its capital or main city.** "Jawa Timur" now lands on Surabaya, "Sulawesi
   Selatan" on Makassar, "New Zealand" on Wellington and "Sulawesi" on Makassar, instead of the middle of the area, which was
   often sea or mountains. The height of the view is unchanged. Places without a clear main city (for example Kalimantan) and
