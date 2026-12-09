@@ -4,6 +4,7 @@ import * as Cesium from 'cesium';
 import { releaseContinuousRender } from '../renderGovernor.js';
 import { stopMissionReplay } from './rocketLaunches.js';
 import { focusMission, setSelectedMission } from './rocketLaunchesFocus.js';
+import { emptyClickClearsSelection, escapeClearsSelection } from './rocketLaunchesDim.js';
 import { destroyLaunchPadZonePrimitive, hideLaunchPadZone, initLaunchPadZonePrimitive } from './rocketLaunchesLaunchPad.js';
 import { removeMissionOrbitPrimitives, syncMissionOrbitPrimitiveVisibility } from './rocketLaunchesOrbit.js';
 import { clearMissionOverlaySources, entityLaunchId } from './rocketLaunchesOverlay.js';
@@ -30,11 +31,12 @@ export function initRocketLaunchesLayer(viewer) {
     S._clickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     S._clickHandler.setInputAction((movement) => {
       if (!S._enabled || !S._dataSource?.show) return;
-      const entity = viewer.scene.drillPick(movement.position, 12)
-        .map((picked) => picked?.id)
-        .find((candidate) => entityLaunchId(candidate));
-      const launchId = entityLaunchId(entity);
-      if (!launchId) return;
+      const pickedEntities = viewer.scene.drillPick(movement.position, 12).map((picked) => picked?.id);
+      const launchId = entityLaunchId(pickedEntities.find((candidate) => entityLaunchId(candidate)));
+      if (!launchId) {
+        if (emptyClickClearsSelection(S._selectedLaunchId, pickedEntities, entityLaunchId)) setSelectedMission(null);
+        return;
+      }
       setSelectedMission(launchId);
       focusMission(S._launches.find((launch) => launch.id === launchId));
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
@@ -51,6 +53,10 @@ export function initRocketLaunchesLayer(viewer) {
     // request-on-demand rendering stops after a globe camera move.
     S._declutterHandler = viewer.scene.preRender.addEventListener(updateMissionFrame);
     initLaunchPadZonePrimitive();
+    S._escapeHandler = (event) => {
+      if (S._enabled && escapeClearsSelection(event, S._selectedLaunchId)) setSelectedMission(null);
+    };
+    globalThis.addEventListener?.('keydown', S._escapeHandler);
   }
 
 export async function disableRocketLaunchesLayer() {
@@ -91,6 +97,8 @@ export async function destroyRocketLaunchesLayer(viewer) {
     S._clickHandler = null;
     if (S._moveHandler) S._moveHandler.destroy();
     S._moveHandler = null;
+    if (S._escapeHandler) globalThis.removeEventListener?.('keydown', S._escapeHandler);
+    S._escapeHandler = null;
     if (S._declutterHandler) S._declutterHandler();
     S._declutterHandler = null;
     destroyLaunchPadZonePrimitive();

@@ -69,7 +69,7 @@ test('mission anchors are hidden behind Earth and restored on the facing hemisph
   assert.equal(missionAnchorHorizonVisible(camera, rear), false);
 });
 
-test('selecting one mission hides every other front-facing launch anchor', () => {
+test('selecting one mission keeps every other front-facing launch anchor (dimmed elsewhere)', () => {
   const camera = Cesium.Cartesian3.fromDegrees(-75, 20, 18000000);
   const first = Cesium.Cartesian3.fromDegrees(-75, 20);
   const second = Cesium.Cartesian3.fromDegrees(-80, 25);
@@ -77,7 +77,7 @@ test('selecting one mission hides every other front-facing launch anchor', () =>
   assert.equal(missionAnchorVisible(camera, first, 'first', null), true);
   assert.equal(missionAnchorVisible(camera, second, 'second', null), true);
   assert.equal(missionAnchorVisible(camera, first, 'first', 'first'), true);
-  assert.equal(missionAnchorVisible(camera, second, 'second', 'first'), false);
+  assert.equal(missionAnchorVisible(camera, second, 'second', 'first'), true);
 });
 
 test('advances the live orbit marker between whole seconds', () => {
@@ -1024,6 +1024,7 @@ test('real mission build, select, refresh, deselect, disable, and destroy paths 
     );
 
     _setSelectedRocketMissionForTest('mission-runtime');
+    assert.equal(dataSources[0].entities.getById('rocket-launch:mission-runtime').point.pixelSize.getValue(frameTime), 8, 'selected marker is highlighted');
     const selectedPublication = hostCalls.findLast(([type, sourceId]) => (
       type === 'entries' && sourceId === ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_ID
     ));
@@ -1115,6 +1116,7 @@ test('real mission build, select, refresh, deselect, disable, and destroy paths 
     assert.deepEqual(refreshPublication[2][0].details, ['LAUNCH SITE · 39A']);
 
     _setSelectedRocketMissionForTest(null);
+    assert.equal(dataSources[0].entities.getById('rocket-launch:mission-runtime').point.pixelSize.getValue(frameTime), 5, 'clearing the selection restores the marker');
     const deselectedPublication = hostCalls.findLast(([type, sourceId]) => (
       type === 'entries' && sourceId === ROCKET_MISSION_AMBIENT_OVERLAY_SOURCE_ID
     ));

@@ -5,8 +5,9 @@ import { uprightHeading } from '../cameraUpright.js';
 import { getKeyholeGeometry } from '../celestialRing.js';
 import { stopMissionReplay } from './rocketLaunches.js';
 import { MISSION_FOCUS_RANGE_M } from './rocketLaunchesConstants.js';
+import { missionEntityVisual } from './rocketLaunchesDim.js';
 import { syncMissionOrbitPrimitiveVisibility } from './rocketLaunchesOrbit.js';
-import { entityLaunchId, syncMissionOverlayEntries } from './rocketLaunchesOverlay.js';
+import { syncMissionOverlayEntries } from './rocketLaunchesOverlay.js';
 import { clearMissionRosterHover, renderMissionPanel } from './rocketLaunchesPanel.js';
 import { startMissionZoomAnchor, stopMissionZoomAnchor } from './rocketLaunchesReplayControls.js';
 import { S, _animationStarts } from './rocketLaunchesState.js';
@@ -45,10 +46,13 @@ export function setSelectedMission(launchId, isolate = true) {
   }
   if (!S._dataSource) return;
   for (const entity of S._dataSource.entities.values) {
-    const relatedId = entityLaunchId(entity);
-    entity.show = launchId
-      ? relatedId === launchId
-      : entity.id.startsWith('rocket-launch:');
+    const visual = missionEntityVisual(entity.id, launchId);
+    entity.show = visual.show;
+    if (entity.point && visual.show) {
+      const color = entity.point.color?.getValue?.(Cesium.JulianDate.now());
+      if (color) entity.point.color = color.withAlpha(visual.alpha);
+      entity.point.pixelSize = visual.pixelSize;
+    }
   }
   syncMissionOrbitPrimitiveVisibility();
   syncMissionOverlayEntries();
