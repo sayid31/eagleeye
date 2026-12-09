@@ -296,23 +296,25 @@ export const HLS_STALL_CHECK_MS = 5_000;
 export const HLS_CONNECT_TIMEOUT_MS = 20_000;
 
 // ---------------------------------------------------------------------------
-// Group badges (cctvGroupBadges.js / cctvGroupLayer.js)
+// Proximity clusters (cctvClusters.js / cctvGroupLayer.js)
 // ---------------------------------------------------------------------------
-// Above this camera altitude the layer draws one badge per corridor/city group
-// instead of ~3,100 overlapping icons. It is the lower edge of the 'metro' view
-// scale in detectionPolicy.js (viewScaleForAltitude), kept as one named value
-// here so the CCTV layer does not import the detection stack.
-export const CCTV_BADGE_ENTER_ALTITUDE_M = 4500;
-// Back to individual icons only below this altitude (hysteresis band against
-// flicker while the camera hovers around the enter altitude).
-export const CCTV_BADGE_EXIT_ALTITUDE_M = 4200;
-// Badges whose screen centres are closer than this merge into one super-badge.
-export const CCTV_BADGE_MIN_SEPARATION_PX = 110;
-// A badge click flies to the group and must end below CCTV_BADGE_EXIT_ALTITUDE_M
-// so the badge dissolves into icons; the floor keeps a one-camera group from
-// diving to the ground.
-export const CCTV_GROUP_FLIGHT_MAX_ALTITUDE_M = 3800;
-export const CCTV_GROUP_FLIGHT_MIN_ALTITUDE_M = 600;
+// Cameras whose screen positions are closer than this fold into one numbered pin,
+// at every altitude. ~70 px keeps a pin (24-38 px wide) clear of its neighbours.
+export const CCTV_CLUSTER_RADIUS_PX = 70;
+// Cameras up to this far outside the viewport still join the clusters, so a
+// cluster's count does not jump as it crosses the screen edge.
+export const CCTV_CLUSTER_VIEW_MARGIN_PX = 70;
+// Individual camera icons replace the pins when at most this many cameras are in
+// view, or the camera is below the altitude. Leaving needs MORE cameras AND a
+// higher camera (hysteresis band against flicker while panning/zooming).
+export const CCTV_INDIVIDUAL_ENTER_COUNT = 80;
+export const CCTV_INDIVIDUAL_EXIT_COUNT = 100;
+export const CCTV_INDIVIDUAL_ENTER_ALTITUDE_M = 1500;
+export const CCTV_INDIVIDUAL_EXIT_ALTITUDE_M = 1800;
+// A pin click flies at most to this fraction of the current altitude (guaranteed
+// progress), padded around the cluster's box, never below the floor.
+export const CCTV_CLUSTER_FLIGHT_PROGRESS = 0.7;
+export const CCTV_CLUSTER_FLIGHT_MIN_ALTITUDE_M = 600;
 export const CCTV_GROUP_FLIGHT_PADDING = 1.3;
 export const CCTV_GROUP_FLIGHT_DURATION_SEC = 2.4;
 // Camera names listed on a badge hover.

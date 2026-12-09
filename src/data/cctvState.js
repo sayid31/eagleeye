@@ -127,11 +127,9 @@ export const S = {
   // camera is in motion (picks during a flight would fight the reselection).
   _cameraMoving: false,
   _moveStartListener: null,
-  // Group badges (cctvGroupLayer.js): index built once at init; badges rebuilt
-  // on camera settle while badge mode is on (altitude rule with hysteresis).
-  _groupIndex: [],
-  _groupByKey: new Map(),
-  _groupPositions: new Map(),
+  // Cluster pins (cctvGroupLayer.js): rebuilt on camera settle while pin mode is
+  // on; _clusterLeaders = leader camera ids of the last build (pin identity).
+  _clusterLeaders: new Set(),
   _groupLabels: null,
   _groupBillboards: null,
   _groupTooltip: null,

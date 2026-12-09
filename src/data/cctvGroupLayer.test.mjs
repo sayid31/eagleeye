@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Cesium from 'cesium';
 import cctvLayer from './cctv.js';
-import { CCTV_BADGE_ENTER_ALTITUDE_M, CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
+import { CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
 import { refreshAmbientCards } from './cctvAmbientCards.js';
-import { applyIconCollapse, buildLayerGroupIndex, flyToGroupBadge, groupBadgeFromPick, handleGroupBadgeHover, hideGroupBadges, refreshGroupBadges } from './cctvGroupLayer.js';
+import { applyIconCollapse, flyToGroupBadge, groupBadgeFromPick, handleGroupBadgeHover, hideGroupBadges, refreshGroupBadges } from './cctvGroupLayer.js';
 import { S } from './cctvState.js';
 
-// Fake cameras on fake coordinates (test-only); two toll corridors far apart on screen + one city.
+// Fake cameras on fake coordinates (test-only): 110 cameras in three tight spots
+// 20 degrees apart (about 300 px on the fake viewer), so pin mode needs > 100 in view.
 const SPECS = [
-  ['t1', 'Tol Alpha KM 1+000', 0, 'a'], ['t2', 'Tol Alpha KM 2+000', 0.01, 'a'],
-  ['b1', 'Tol Beta KM 1+000', 20, 'b'],
-  ['c1', 'Cam 1', 40, 'c', 'example-city', 'Example City'],
+  ...Array.from({ length: 60 }, (_, i) => [`t${i}`, `Tol Alpha KM ${i}+000`, i * 0.001]),
+  ...Array.from({ length: 30 }, (_, i) => [`b${i}`, `Tol Beta KM ${i}+000`, 20 + i * 0.001]),
+  ...Array.from({ length: 20 }, (_, i) => [`c${i}`, `Cam ${i}`, 40 + i * 0.001, 'example-city', 'Example City']),
 ];
 
 // Cesium's LabelCollection needs a DOM canvas; the layer only uses add/removeAll/length.
@@ -54,16 +55,15 @@ function setup(height = 60_000) {
   const flights = [];
   S._viewer = fakeViewer(heightRef, flights);
   S._enabled = true;
-  S._activeCameraId = 'c1';
+  S._activeCameraId = 'c0';
   S._badgeMode = false;
   S._groupLabels = fakeLabelCollection();
   S._groupBillboards = fakeLabelCollection();
   S._records = SPECS.map(([id, name, lon, , cityId, city]) => ({
     camera: { id, name, lat: 0, lon, cityId, city },
-    billboard: { show: true },
+    billboard: { show: true, position: Cesium.Cartesian3.fromDegrees(lon, 0, 0) },
   }));
   S._recordById = new Map(S._records.map((record) => [record.camera.id, record]));
-  buildLayerGroupIndex();
   return { heightRef, flights };
 }
 
@@ -71,64 +71,74 @@ function shown() {
   return S._records.filter((record) => record.billboard.show).map((record) => record.camera.id);
 }
 
-test('badge mode hides icons except the selected camera and draws one badge per group', () => {
+const ALPHA_ID = `${CCTV_GROUP_ID_PREFIX}cluster:t0`;
+
+test('pin mode hides icons except the selected camera and draws one pin per proximity cluster', () => {
   setup();
   refreshGroupBadges();
   assert.equal(S._badgeMode, true);
-  assert.deepEqual(shown(), ['c1']);
+  assert.deepEqual(shown(), ['c0']);
   assert.equal(S._groupBillboards.length, 3);
   const captions = [...S._groupBadges.values()].map((badge) => badge.caption).sort();
-  assert.deepEqual(captions, [`Example City · 1`, `Tol Alpha · 2`, `Tol Beta · 1`]);
+  assert.deepEqual(captions, ['Example City · 20', 'Tol Alpha · 60', 'Tol Beta · 30']);
+  assert.equal([...S._groupBadges.values()].reduce((sum, badge) => sum + badge.count, 0), S._records.length);
 });
 
-test('below the exit altitude icons return; the hysteresis band keeps the mode', () => {
+test('few cameras in view or a low camera show icons; the hysteresis band keeps the mode', () => {
   const { heightRef } = setup();
   refreshGroupBadges();
-  heightRef.value = 4300;
+  heightRef.value = 1_600;
   refreshGroupBadges();
   assert.equal(S._badgeMode, true);
-  heightRef.value = 4000;
+  heightRef.value = 1_000;
   refreshGroupBadges();
   assert.equal(S._badgeMode, false);
   assert.equal(S._groupBillboards.length, 0);
-  assert.equal(S._groupLabels.length, 0);
-  assert.equal(shown().length, 4);
+  assert.equal(shown().length, SPECS.length);
+  heightRef.value = 1_600;
+  refreshGroupBadges();
+  assert.equal(S._badgeMode, false);
+  heightRef.value = 60_000;
+  refreshGroupBadges();
+  assert.equal(S._badgeMode, true);
+  S._records.length = 70;
+  refreshGroupBadges();
+  assert.equal(S._badgeMode, false);
 });
 
-test('selecting another camera in badge mode draws it as an icon', () => {
+test('pin identity (leader camera) is stable across rebuilds', () => {
   setup();
   refreshGroupBadges();
-  S._activeCameraId = 'b1';
+  const first = [...S._groupBadges.keys()].sort();
+  S._records.reverse();
+  refreshGroupBadges();
+  assert.deepEqual([...S._groupBadges.keys()].sort(), first);
+});
+
+test('selecting another camera in pin mode draws it as an icon', () => {
+  setup();
+  refreshGroupBadges();
+  S._activeCameraId = 'b3';
   applyIconCollapse();
-  assert.deepEqual(shown(), ['b1']);
+  assert.deepEqual(shown(), ['b3']);
 });
 
-test('nearby badges merge into one super-badge', () => {
+test('detection callouts follow the mode: only the selected camera in pin mode', () => {
   setup();
-  S._records[3].camera.lon = 0.02; // Example City lands on top of Tol Alpha
-  buildLayerGroupIndex();
+  assert.equal(cctvLayer.getDetectableObjects().length, SPECS.length);
   refreshGroupBadges();
-  const captions = [...S._groupBadges.values()].map((badge) => badge.caption).sort();
-  assert.deepEqual(captions, [`Tol Alpha +1 more · 3`, `Tol Beta · 1`]);
-});
-
-test('detection callouts follow the mode: only the selected camera in badge mode', () => {
-  setup();
-  assert.equal(cctvLayer.getDetectableObjects().length, 4);
-  refreshGroupBadges();
-  const objects = cctvLayer.getDetectableObjects();
-  assert.deepEqual(objects.map((object) => object.sourceId), ['c1']);
+  assert.deepEqual(cctvLayer.getDetectableObjects().map((object) => object.sourceId), ['c0']);
 });
 
 test('hover shows the caption and first camera names in the tooltip and grows the pin; leaving resets', () => {
   setup();
   S._viewer.scene.canvas.style = {};
   refreshGroupBadges();
-  const badge = [...S._groupBadges.values()].find((entry) => entry.key === 'corridor:alpha');
-  assert.equal(badge.primitive.id, `${CCTV_GROUP_ID_PREFIX}corridor:alpha`);
-  S._viewer.scene.pick = () => ({ id: `${CCTV_GROUP_ID_PREFIX}corridor:alpha`, primitive: badge.primitive });
+  const badge = S._groupBadges.get(ALPHA_ID);
+  assert.equal(badge.primitive.id, ALPHA_ID);
+  S._viewer.scene.pick = () => ({ id: ALPHA_ID, primitive: badge.primitive });
   handleGroupBadgeHover({ x: 1, y: 1 });
-  assert.equal(S._groupTooltip.text, `Tol Alpha · 2\nTol Alpha KM 1+000\nTol Alpha KM 2+000`);
+  assert.equal(S._groupTooltip.text, ['Tol Alpha · 60', ...[0, 1, 2, 3, 4].map((i) => `Tol Alpha KM ${i}+000`)].join('\n'));
   assert.equal(S._groupTooltip.show, true);
   assert.ok(badge.primitive.scale > 1);
   assert.equal(S._viewer.scene.canvas.style.cursor, 'pointer');
@@ -139,36 +149,36 @@ test('hover shows the caption and first camera names in the tooltip and grows th
   assert.equal(S._viewer.scene.canvas.style.cursor, '');
 });
 
-test('pins carry an image and sit on a real member camera of the group', () => {
+test('pins carry an image and sit on their leader camera', () => {
   setup();
   refreshGroupBadges();
-  const badge = [...S._groupBadges.values()].find((entry) => entry.key === 'corridor:alpha');
+  const badge = S._groupBadges.get(ALPHA_ID);
   assert.match(badge.primitive.image, /^data:image\/svg\+xml/);
   assert.equal(badge.primitive.verticalOrigin, Cesium.VerticalOrigin.BOTTOM);
   assert.equal(badge.primitive.horizontalOrigin, Cesium.HorizontalOrigin.CENTER);
   const carto = Cesium.Cartographic.fromCartesian(badge.primitive.position);
-  assert.ok([0, 0.01].some((lon) => Math.abs(Cesium.Math.toDegrees(carto.longitude) - lon) < 1e-9));
+  assert.ok(Math.abs(Cesium.Math.toDegrees(carto.longitude)) < 1e-9);
 });
 
-test('click flies north-up to a pose below the badge altitude', () => {
+test('click flies north-up to the cluster centre at a lower altitude that splits it', () => {
   const { flights } = setup();
   refreshGroupBadges();
-  const badge = groupBadgeFromPick({ id: `${CCTV_GROUP_ID_PREFIX}corridor:alpha` });
+  const badge = groupBadgeFromPick({ id: ALPHA_ID });
   assert.ok(badge);
   assert.equal(flyToGroupBadge(badge), true);
   const [flight] = flights;
   const target = Cesium.Cartographic.fromCartesian(flight.destination);
-  assert.ok(target.height < CCTV_BADGE_ENTER_ALTITUDE_M);
+  assert.ok(target.height <= 60_000 * 0.7 + 1);
   assert.equal(flight.orientation.heading, 0);
-  assert.ok(Math.abs(Cesium.Math.toDegrees(target.longitude) - 0.005) < 1e-6);
-  assert.equal(groupBadgeFromPick({ id: 'c1' }), null);
+  assert.ok(Math.abs(Cesium.Math.toDegrees(target.longitude) - 0.0295) < 1e-6);
+  assert.equal(groupBadgeFromPick({ id: 'c0' }), null);
 });
 
 test('click does nothing while a tracked entity owns the camera', () => {
   const { flights } = setup();
   refreshGroupBadges();
   S._viewer.trackedEntity = {};
-  const badge = groupBadgeFromPick({ id: `${CCTV_GROUP_ID_PREFIX}corridor:beta` });
+  const badge = groupBadgeFromPick({ id: `${CCTV_GROUP_ID_PREFIX}cluster:b0` });
   assert.equal(flyToGroupBadge(badge), false);
   assert.equal(flights.length, 0);
 });
@@ -191,14 +201,13 @@ test('pin mode publishes no ambient cards; leaving it lets the cards select agai
   assert.ok(S._cardIds.size > 0);
 });
 
-test('hiding the badges (layer disabled) restores icons and keeps the catalog and counts', () => {
+test('hiding the pins (layer disabled) restores icons and keeps the catalog and counts', () => {
   setup();
   S._count = S._records.length;
   refreshGroupBadges();
   hideGroupBadges();
-  assert.equal(shown().length, 4);
+  assert.equal(shown().length, SPECS.length);
   assert.equal(S._groupBillboards.length, 0);
   assert.equal(S._groupLabels.length, 0);
-  assert.equal(cctvLayer.getStats().count, 4);
-  assert.equal(S._groupIndex.reduce((sum, group) => sum + group.count, 0), S._records.length);
+  assert.equal(cctvLayer.getStats().count, SPECS.length);
 });

@@ -4,14 +4,18 @@
 // pointer moves, never per frame.
 
 import * as Cesium from 'cesium';
-import { CCTV_GROUP_HOVER_NAMES, CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
-import { mergeBadges } from './cctvGroupBadges.js';
+import { CCTV_CLUSTER_RADIUS_PX, CCTV_CLUSTER_VIEW_MARGIN_PX, CCTV_GROUP_HOVER_NAMES, CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
+import { clusterScreenPoints } from './cctvClusters.js';
+import { badgeCaption } from './cctvGroupBadges.js';
+import { cctvGroupKey } from './cctvGrouping.js';
 import { CCTV_PIN_HOVER_SCALE, CCTV_PIN_NAME_FONT_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_OFFSET_PX, CCTV_PIN_SCALE_FAR_FACTOR, CCTV_PIN_SCALE_FAR_M, CCTV_PIN_SCALE_NEAR_M } from './cctvPinConstants.js';
 import { pinNameText, selectNameLabels } from './cctvPinLabels.js';
 import { pinImage, pinMetrics, pinTier } from './cctvPinStyle.js';
 import { horizonOccluder } from './iconOrientation.js';
 import { S } from './cctvState.js';
 
+// Reused per projection: one camera at a time, read before the next call.
+const SCRATCH_SCREEN = new Cesium.Cartesian2();
 const LABEL_FONT = `600 ${CCTV_PIN_NAME_FONT_PX}px system-ui, sans-serif`;
 const LABEL_BACKGROUND = Cesium.Color.fromCssColorString('#0b1a26').withAlpha(0.86);
 const LABEL_TEXT = Cesium.Color.fromCssColorString('#cfeffa');
@@ -58,17 +62,32 @@ export function destroyPins(viewer) {
   S._groupTooltip = null;
 }
 
-function visibleGroupPoints(scene, viewport) {
+/**
+ * Screen positions of the cameras in view (or within the cluster margin of it)
+ * and not behind the horizon. `inside` marks those within the viewport itself.
+ * @returns {Array<{id: string, x: number, y: number, inside: boolean, camera: object}>}
+ */
+export function projectCameras(scene, viewport) {
   const occluder = horizonOccluder(scene.camera);
+  const margin = CCTV_CLUSTER_VIEW_MARGIN_PX;
   const points = [];
-  for (const group of S._groupIndex) {
-    const position = S._groupPositions.get(group.key);
-    if (!occluder.isPointVisible(position)) continue;
-    const screen = scene.cartesianToCanvasCoordinates(position);
-    if (!screen || screen.x < 0 || screen.x > viewport.width || screen.y < 0 || screen.y > viewport.height) continue;
-    points.push({ key: group.key, label: group.label, count: group.count, x: screen.x, y: screen.y });
+  for (const record of S._records) {
+    const position = record.billboard?.position;
+    if (!position || !occluder.isPointVisible(position)) continue;
+    const screen = scene.cartesianToCanvasCoordinates(position, SCRATCH_SCREEN);
+    if (!screen || screen.x < -margin || screen.x > viewport.width + margin || screen.y < -margin || screen.y > viewport.height + margin) continue;
+    const inside = screen.x >= 0 && screen.x <= viewport.width && screen.y >= 0 && screen.y <= viewport.height;
+    points.push({ id: record.camera.id, x: screen.x, y: screen.y, inside, camera: record.camera });
   }
   return points;
+}
+
+/** Canvas size in CSS px. */
+export function sceneViewport(scene) {
+  return {
+    width: scene.canvas.clientWidth || scene.canvas.width || 0,
+    height: scene.canvas.clientHeight || scene.canvas.height || 0,
+  };
 }
 
 /** Pixel offset of a label/tooltip: right of the pin's image box, at mid pin height. */
@@ -94,26 +113,27 @@ function addNameLabel(badge) {
   });
 }
 
-/** Rebuilds the pins of the visible groups (merged in screen space) and their name labels. */
-export function rebuildPins() {
+/**
+ * Rebuilds the cluster pins (leader camera = pin tip) and their name labels.
+ * @param {ReturnType<typeof projectCameras>} points
+ */
+export function rebuildPins(points) {
   ensureCollections();
   clearPins();
-  const scene = S._viewer.scene;
-  const viewport = {
-    width: scene.canvas.clientWidth || scene.canvas.width || 0,
-    height: scene.canvas.clientHeight || scene.canvas.height || 0,
-  };
+  const viewport = sceneViewport(S._viewer.scene);
   const pixelRatio = globalThis.devicePixelRatio;
-  const screenByKey = new Map(visibleGroupPoints(scene, viewport).map((point) => [point.key, point]));
-  for (const merged of mergeBadges([...screenByKey.values()])) {
-    const id = `${CCTV_GROUP_ID_PREFIX}${merged.key}`;
-    const tier = pinTier(merged.count, merged.merged);
+  const leaders = new Set();
+  for (const cluster of clusterScreenPoints(points, CCTV_CLUSTER_RADIUS_PX, S._clusterLeaders)) {
+    const { id: leaderId, x, y, camera } = points[cluster.leader];
+    const id = `${CCTV_GROUP_ID_PREFIX}cluster:${leaderId}`;
+    const count = cluster.members.length;
+    const tier = pinTier(count);
     const { imagePx } = pinMetrics(tier);
-    const { x, y } = screenByKey.get(merged.key);
+    leaders.add(leaderId);
     const primitive = S._groupBillboards.add({
       id,
-      position: S._groupPositions.get(merged.key),
-      image: pinImage(tier, merged.count, pixelRatio),
+      position: Cesium.Cartesian3.fromDegrees(camera.lon, camera.lat, 0),
+      image: pinImage(tier, count, pixelRatio),
       width: imagePx,
       height: imagePx,
       verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
@@ -121,8 +141,14 @@ export function rebuildPins() {
       scaleByDistance: PIN_SCALE_BY_DISTANCE,
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
-    S._groupBadges.set(id, { ...merged, tier, x, y, primitive, nameLabel: null });
+    const label = cctvGroupKey(camera).label;
+    const cameras = cluster.members.map((index) => points[index].camera);
+    S._groupBadges.set(id, {
+      key: `cluster:${leaderId}`, label, count, merged: 0, caption: badgeCaption(label, count),
+      cameras, tier, x, y, primitive, nameLabel: null,
+    });
   }
+  S._clusterLeaders = leaders;
   for (const badge of selectNameLabels([...S._groupBadges.values()], viewport)) {
     badge.nameLabel = addNameLabel(badge);
   }
@@ -147,7 +173,7 @@ export function groupBadgeFromPick(picked) {
 }
 
 function hoverText(badge) {
-  const names = S._groupByKey.get(badge.key)?.names.slice(0, CCTV_GROUP_HOVER_NAMES) ?? [];
+  const names = badge.cameras.slice(0, CCTV_GROUP_HOVER_NAMES).map((camera) => String(camera.name ?? '').trim() || camera.id);
   return [badge.caption, ...names].join('\n');
 }
 

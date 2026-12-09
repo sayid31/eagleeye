@@ -18,7 +18,7 @@ import { stopGeometryLoadQueue } from './cctvGeometryQueue.js';
 import { reprioritizeGeometryQueue } from './cctvPlacementDrain.js';
 import { applyLateGroundPriors, currentSurfaceRegime, handleMapStackChanged, refreshHorizonCulling, resolveCommittedGroundAnchor, resolveGroundPriors } from './cctvGround.js';
 import { pickDefaultCameraId } from './cctvDefaultCamera.js';
-import { buildLayerGroupIndex, destroyGroupBadges, flyToGroupBadge, groupBadgeFromPick, handleGroupBadgeHover } from './cctvGroupLayer.js';
+import { destroyGroupBadges, flyToGroupBadge, groupBadgeFromPick, handleGroupBadgeHover } from './cctvGroupLayer.js';
 import { clamp } from './cctvMath.js';
 import { refreshProjectionImage } from './cctvProjectionFrames.js';
 import { ensureProjectionRuntime, startProjectionLoop, stopProjectionLoop } from './cctvProjectionRuntime.js';
@@ -151,7 +151,6 @@ export async function initCctvLayer(viewer) {
     }
 
     S._count = S._records.length;
-    buildLayerGroupIndex();
     if (S._records.length > 0) {
       // Projection runtime + first frame fetch are deferred to enable() so
       // initializing the catalog stays render-cheap.
