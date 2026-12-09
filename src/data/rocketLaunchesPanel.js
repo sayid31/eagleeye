@@ -3,6 +3,7 @@
 import * as Cesium from 'cesium';
 import { startMissionReplay, stopMissionReplay } from './rocketLaunches.js';
 import { focusLaunchSite, focusMission, setSelectedMission } from './rocketLaunchesFocus.js';
+import { nearbyMissionEntries } from './rocketLaunchesNearby.js';
 import { escapeMissionText, missionHoverPreviewRange, missionRosterEntries, missionTableRows, shortMissionLabel } from './rocketLaunchesNormalize.js';
 import { missionMarkerColor, syncMissionOverlayEntries } from './rocketLaunchesOverlay.js';
 import { missionPathPresentation } from './rocketLaunchesPolicy.js';
@@ -81,12 +82,34 @@ export function renderMissionPanel() {
   const stageSection = S._missionPanel.querySelector('[data-mission-stages-section]');
   if (stageSection) stageSection.hidden = stageRows.length === 0;
   updateMissionTelemetry(true);
+  renderNearbyMissions();
   S._missionPanel.querySelector('[data-mission-index]').textContent = `${index + 1} / ${S._launches.length}`;
   S._missionPanel.querySelector('[data-mission-prev]').disabled = index <= 0;
   S._missionPanel.querySelector('[data-mission-next]').disabled = index < 0 || index >= S._launches.length - 1;
   syncReplayButton();
   const panelScroller = S._missionPanel.closest('.global-context-panel-inner');
   if (panelScroller) panelScroller.scrollTop = 0;
+}
+
+/** One roster-style button that selects mission `index`; `note` is an optional extra detail (e.g. distance). */
+function missionListItemHtml(launch, index, note = '') {
+  const color = missionMarkerColor(launch).toCssColorString();
+  const date = launch.launchTime?.slice(0, 10) || 'DATE UNAVAILABLE';
+  const provider = launch.provider || 'OPERATOR UNSPECIFIED';
+  const label = shortMissionLabel(launch.name, 27).toUpperCase();
+  return `<button type="button" class="space-mission-roster-item" data-mission-roster-index="${index}" aria-label="Select ${escapeMissionText(label)}"><span class="space-mission-roster-marker" style="--mission-roster-color:${color}" aria-hidden="true"></span><span class="space-mission-roster-copy"><strong>${escapeMissionText(label)}</strong><small>${escapeMissionText(provider)} · ${escapeMissionText(date)}${note ? ` · ${escapeMissionText(note)}` : ''}</small></span><span class="space-mission-roster-chevron" aria-hidden="true">›</span></button>`;
+}
+
+/** Fill the "other nearby missions" list of the selected-mission panel. */
+function renderNearbyMissions() {
+  const section = S._missionPanel.querySelector('[data-mission-nearby-section]');
+  const list = S._missionPanel.querySelector('[data-mission-nearby-list]');
+  if (!section || !list) return;
+  const rows = nearbyMissionEntries(S._launches, S._selectedLaunchId);
+  section.hidden = rows.length === 0;
+  list.innerHTML = rows
+    .map(({ launch, index, distanceKm }) => missionListItemHtml(launch, index, `${Math.round(distanceKm).toLocaleString()} KM AWAY`))
+    .join('');
 }
 
 export function renderMissionRoster() {
@@ -100,13 +123,7 @@ export function renderMissionRoster() {
     list.innerHTML = '<div class="space-mission-roster-empty">NO MISSIONS IN THE CURRENT 30-DAY RANGE</div>';
     return;
   }
-  list.innerHTML = entries.map(({ launch, index }) => {
-    const color = missionMarkerColor(launch).toCssColorString();
-    const date = launch.launchTime?.slice(0, 10) || 'DATE UNAVAILABLE';
-    const provider = launch.provider || 'OPERATOR UNSPECIFIED';
-    const label = shortMissionLabel(launch.name, 27).toUpperCase();
-    return `<button type="button" class="space-mission-roster-item" data-mission-roster-index="${index}" aria-label="Select ${escapeMissionText(label)}"><span class="space-mission-roster-marker" style="--mission-roster-color:${color}" aria-hidden="true"></span><span class="space-mission-roster-copy"><strong>${escapeMissionText(label)}</strong><small>${escapeMissionText(provider)} · ${escapeMissionText(date)}</small></span><span class="space-mission-roster-chevron" aria-hidden="true">›</span></button>`;
-  }).join('');
+  list.innerHTML = entries.map(({ launch, index }) => missionListItemHtml(launch, index)).join('');
 }
 
 export function updateMissionTelemetry(force = false) {
@@ -212,7 +229,7 @@ export function createMissionPanel() {
   S._missionPanel.id = 'space-mission-panel';
   S._missionPanel.className = 'context-space-mission-detail';
   S._missionPanel.setAttribute('aria-label', 'Selected space mission');
-  S._missionPanel.innerHTML = `<div class="space-mission-view-header"><span>SELECTED SPACE MISSION</span><button type="button" data-mission-close title="Show all missions" aria-label="Clear mission selection">×</button></div><div class="space-mission-detail"><strong data-mission-title>MISSION</strong><span data-mission-field data-mission-provider></span><span data-mission-field>STATUS · <b data-mission-status></b></span><span data-mission-field>LAUNCH SITE · <b data-mission-site></b></span><span data-mission-field>LAUNCH TIME · <b data-mission-time></b></span><span data-mission-field>ORBIT · <b data-mission-orbit></b></span><span>ASCENT PATH · <b data-mission-ascent-source></b></span><span data-mission-field>CURRENT DISTANCE FROM EARTH · <b data-mission-distance></b></span><span data-mission-field>SATELLITE SPEED · <b data-mission-speed></b></span></div><section class="mission-data-section"><h4>PAYLOAD</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>NAME</th><th>TYPE</th><th>DESTINATION</th></tr></thead><tbody data-mission-payloads></tbody></table></div></section><section class="mission-data-section" data-mission-stages-section><h4>STAGE / RE-ENTRY / RECOVERY</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>STAGE</th><th>STATUS</th><th>FINAL POSITION</th></tr></thead><tbody data-mission-stages></tbody></table></div></section><div class="mission-replay-speed-control"><div class="mission-replay-speed-header"><label for="space-mission-replay-speed">REPLAY SPEED</label><output class="gev-slider-value" for="space-mission-replay-speed" data-mission-replay-speed-output>1×</output></div><input id="space-mission-replay-speed" class="gev-quantitative-slider" type="range" min="0.25" max="4" step="0.25" value="1" data-mission-replay-speed aria-label="Replay speed multiplier"><div class="mission-replay-speed-scale" aria-hidden="true"><span>0.25×</span><span>1×</span><span>4×</span></div></div><div class="mission-action-row"><button type="button" class="mission-focus-button" data-mission-focus>FOCUS</button><button type="button" class="mission-replay-button" data-mission-replay aria-pressed="false">REPLAY ASCENT</button></div><div class="space-mission-nav"><button type="button" class="mission-nav-button" data-mission-prev title="Previous mission"><span aria-hidden="true">‹</span> PREVIOUS</button><span class="mission-nav-index" data-mission-index>—</span><button type="button" class="mission-nav-button" data-mission-next title="Next mission">NEXT <span aria-hidden="true">›</span></button></div><button type="button" class="panel-layer-toggle" data-mission-show-all>SHOW ALL / CLEAR SELECTION</button>`;
+  S._missionPanel.innerHTML = `<div class="space-mission-view-header"><span>SELECTED SPACE MISSION</span><button type="button" data-mission-close title="Show all missions" aria-label="Clear mission selection">×</button></div><div class="space-mission-detail"><strong data-mission-title>MISSION</strong><span data-mission-field data-mission-provider></span><span data-mission-field>STATUS · <b data-mission-status></b></span><span data-mission-field>LAUNCH SITE · <b data-mission-site></b></span><span data-mission-field>LAUNCH TIME · <b data-mission-time></b></span><span data-mission-field>ORBIT · <b data-mission-orbit></b></span><span>ASCENT PATH · <b data-mission-ascent-source></b></span><span data-mission-field>CURRENT DISTANCE FROM EARTH · <b data-mission-distance></b></span><span data-mission-field>SATELLITE SPEED · <b data-mission-speed></b></span></div><section class="mission-data-section" data-mission-nearby-section hidden><h4>OTHER NEARBY MISSIONS</h4><div class="space-mission-roster-list" data-mission-nearby-list></div></section><section class="mission-data-section"><h4>PAYLOAD</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>NAME</th><th>TYPE</th><th>DESTINATION</th></tr></thead><tbody data-mission-payloads></tbody></table></div></section><section class="mission-data-section" data-mission-stages-section><h4>STAGE / RE-ENTRY / RECOVERY</h4><div class="mission-table-scroll"><table class="mission-data-table"><thead><tr><th>STAGE</th><th>STATUS</th><th>FINAL POSITION</th></tr></thead><tbody data-mission-stages></tbody></table></div></section><div class="mission-replay-speed-control"><div class="mission-replay-speed-header"><label for="space-mission-replay-speed">REPLAY SPEED</label><output class="gev-slider-value" for="space-mission-replay-speed" data-mission-replay-speed-output>1×</output></div><input id="space-mission-replay-speed" class="gev-quantitative-slider" type="range" min="0.25" max="4" step="0.25" value="1" data-mission-replay-speed aria-label="Replay speed multiplier"><div class="mission-replay-speed-scale" aria-hidden="true"><span>0.25×</span><span>1×</span><span>4×</span></div></div><div class="mission-action-row"><button type="button" class="mission-focus-button" data-mission-focus>FOCUS</button><button type="button" class="mission-replay-button" data-mission-replay aria-pressed="false">REPLAY ASCENT</button></div><div class="space-mission-nav"><button type="button" class="mission-nav-button" data-mission-prev title="Previous mission"><span aria-hidden="true">‹</span> PREVIOUS</button><span class="mission-nav-index" data-mission-index>—</span><button type="button" class="mission-nav-button" data-mission-next title="Next mission">NEXT <span aria-hidden="true">›</span></button></div><button type="button" class="panel-layer-toggle" data-mission-show-all>SHOW ALL / CLEAR SELECTION</button>`;
   S._missionPanel.querySelector('.mission-action-row').insertAdjacentHTML(
     'beforeend',
     `<div class="mission-replay-transport" data-mission-replay-transport hidden>
@@ -223,6 +240,10 @@ export function createMissionPanel() {
   host.appendChild(S._missionPanel);
   S._missionPanel.querySelector('[data-mission-prev]').addEventListener('click', () => selectMissionAt(S._launches.findIndex((item) => item.id === S._selectedLaunchId) - 1));
   S._missionPanel.querySelector('[data-mission-next]').addEventListener('click', () => selectMissionAt(S._launches.findIndex((item) => item.id === S._selectedLaunchId) + 1));
+  S._missionPanel.querySelector('[data-mission-nearby-list]').addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-mission-roster-index]') : null;
+    if (button) selectMissionAt(Number(button.dataset.missionRosterIndex));
+  });
   S._missionPanel.querySelector('[data-mission-close]').addEventListener('click', () => setSelectedMission(null));
   S._missionPanel.querySelector('[data-mission-show-all]').addEventListener('click', () => setSelectedMission(null));
   S._missionPanel.querySelector('[data-mission-focus]').addEventListener('click', () => {

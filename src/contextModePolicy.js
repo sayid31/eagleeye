@@ -1,3 +1,6 @@
+/** Window event fired when a space-mission dot is clicked on the map; the Context panel opens in response. */
+export const MISSION_MAP_SELECT_EVENT = 'gev:space-mission-map-select';
+
 /** Layers a Context mode owns: switching one off by hand ends the mode. */
 const CONTEXT_DEPENDENCIES = Object.freeze({
   flights: new Set(['military-awareness', 'flights', 'military', 'ais-live-vessels', 'military-installations']),

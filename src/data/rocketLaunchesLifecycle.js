@@ -4,6 +4,7 @@ import * as Cesium from 'cesium';
 import { releaseContinuousRender } from '../renderGovernor.js';
 import { stopMissionReplay } from './rocketLaunches.js';
 import { focusMission, setSelectedMission } from './rocketLaunchesFocus.js';
+import { MISSION_MAP_SELECT_EVENT } from '../contextModePolicy.js';
 import { emptyClickClearsSelection, escapeClearsSelection } from './rocketLaunchesDim.js';
 import { destroyLaunchPadZonePrimitive, hideLaunchPadZone, initLaunchPadZonePrimitive } from './rocketLaunchesLaunchPad.js';
 import { removeMissionOrbitPrimitives, syncMissionOrbitPrimitiveVisibility } from './rocketLaunchesOrbit.js';
@@ -38,6 +39,7 @@ export function initRocketLaunchesLayer(viewer) {
         return;
       }
       setSelectedMission(launchId);
+      globalThis.dispatchEvent?.(new CustomEvent(MISSION_MAP_SELECT_EVENT, { detail: { launchId } }));
       focusMission(S._launches.find((launch) => launch.id === launchId));
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     S._moveHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);

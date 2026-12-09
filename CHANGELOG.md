@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Space Missions: clicking a dot opens the mission panel and makes switching easy.** The Context panel opens at once with the
+  mission's name, time and orbit, and lists the nearest other missions so you can jump to one with a single click. The map
+  cards of the selected mission no longer cover each other.
 - **Moving to a new area shows the loading card.** With Traffic already on, flying to an area that has no data yet now shows the
   loading card instead of the small "Updating live data" and "Syncing live traffic flow" chips. Areas already loaded do not show
   it, and the chip stays only for routine syncs of data already on screen.

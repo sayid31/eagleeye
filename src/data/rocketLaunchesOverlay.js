@@ -2,6 +2,7 @@
 
 import * as Cesium from 'cesium';
 import { ROCKET_MISSION_AMBIENT_OVERLAY_COHORT_LIMIT, ROCKET_MISSION_AMBIENT_OVERLAY_SOURCE_ID, ROCKET_MISSION_AMBIENT_OVERLAY_SOURCE_OPTIONS, ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_ID, ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_OPTIONS } from './rocketLaunchesConstants.js';
+import { spreadMissionCards } from './rocketLaunchesNearby.js';
 import { compactLaunchSiteName, formatMissionEventTime, shortMissionLabel } from './rocketLaunchesNormalize.js';
 import { S, _missionOverlayRecords } from './rocketLaunchesState.js';
 
@@ -179,7 +180,7 @@ export function syncMissionOverlayEntries() {
     }
     S._missionOverlayHost.setEntries(
       ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_ID,
-      entries,
+      spreadMissionCards(entries),
       ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_OPTIONS,
     );
     S._missionOverlayHost.setVisible(ROCKET_MISSION_SELECTED_OVERLAY_SOURCE_ID, true);
