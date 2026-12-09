@@ -6,6 +6,13 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-09 — A new area is a first load: `stats.viewLoading`
+
+Decision: `refresh` meant "the layer ever had data", so Traffic (which keeps `count`/`lastUpdate` while ON) classified a fetch for a
+new area as a periodic refresh and fell to the old chips. Layers now report `stats.viewLoading` (loading data for a view with
+no data yet); `normalizeLayerLoading` treats it as an overlay load, not `refresh`. Traffic sets it only when neither major nor full
+roads are cached for the view, so cache hits stay silent. The "Syncing LIVE traffic flow" chip is kept only for periodic sync (owner decision).
+
 ## 2026-12-09 — CCTV pins are proximity clusters at every altitude
 
 **Symptom.** The pin "Kabupaten Nganjuk +3" counted 325 cameras; its click flew to the group box capped at 3,800 m, under the

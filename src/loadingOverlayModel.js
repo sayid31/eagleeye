@@ -50,6 +50,7 @@ export function selectFirstLoads(summary, switchedOn = {}) {
     .filter((record) => record.loading
       && !record.disabling
       && (record.lifecycleState === 'enabling'
+        || record.viewLoading
         || (switchedOn[record.id] ? !record.revalidating : !record.refresh))
       && !record.error && !record.unavailable && !record.keyRequired)
     .map((record) => ({ id: record.id, label: record.label, note: record.waitNote || '' }));

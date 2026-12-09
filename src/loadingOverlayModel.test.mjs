@@ -207,3 +207,15 @@ test('wake timing: show delay, one-second ticks, hold, nothing when idle', () =>
   assert.equal(nextOverlayWakeMs(dismissLoadingOverlay(shown), 1200), 500, 'the compact card keeps counting seconds');
   assert.equal(nextOverlayWakeMs(closeLoadingOverlay(shown), 1200), null);
 });
+
+test('a new-area load of a layer that already shows data triggers the overlay, not the refresh', () => {
+  const layer = (stats) => ({ id: 'traffic', name: 'Traffic', enabled: true, stats });
+  const newArea = aggregateLayerLoading([layer({ loading: true, count: 120, lastUpdate: 5, viewLoading: true })]);
+  assert.equal(newArea.refresh, false);
+  assert.deepEqual(selectFirstLoads(newArea).map((row) => row.id), ['traffic']);
+  const periodic = aggregateLayerLoading([layer({ loading: true, count: 120, lastUpdate: 5 })]);
+  assert.equal(periodic.refresh, true);
+  assert.deepEqual(selectFirstLoads(periodic), []);
+  const idle = aggregateLayerLoading([layer({ loading: false, count: 120, viewLoading: true })]);
+  assert.deepEqual(selectFirstLoads(idle), []);
+});

@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Added
 
+- **Moving to a new area shows the loading card.** With Traffic already on, flying to an area that has no data yet now shows the
+  loading card instead of the small "Updating live data" and "Syncing live traffic flow" chips. Areas already loaded do not show
+  it, and the chip stays only for routine syncs of data already on screen.
 - **A loading overlay shows what is loading.** When you turn on a layer (or a saved layer is restored), a dimmed card now appears
   over the map listing each layer that is still loading and for how many seconds, with the wait reason when a layer has one.
   Press "Continue in background" or Esc to drop the dimming; a small corner card stays until loading finishes, so you can see

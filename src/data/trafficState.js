@@ -55,6 +55,8 @@ export const S = {
   _speedScale: 1.0,
   /** @type {{lat:number,lon:number}|null} Center of last-fetched viewport for shift gating */
   _lastViewCenter: null,
+  /** @type {boolean} A view with no cached roads is being fetched (feeds `stats.viewLoading`) */
+  _viewLoading: false,
   /** @type {number|null} camera.percentageChanged value before we overrode it, restored on disable */
   _prevPercentageChanged: null,
   /** @type {boolean} Live TomTom flow mode — true iff /api/tomtom/status reports a key */

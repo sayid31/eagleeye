@@ -31,6 +31,10 @@ export function normalizeLayerLoading(layer = {}) {
   const keyRequired = stats.keyRequired === true || stats.missingKey === true;
   const degraded = stats.degraded === true || Boolean(error);
   const accepted = Boolean(stats.lastUpdate) || count > 0;
+  // Contract: `stats.viewLoading` = the layer is loading data for a view it has no data for
+  // yet (a new area), even though it still shows data for the old one. That is a first
+  // load for the overlay, never a periodic refresh. Layers opt in by reporting it.
+  const viewLoading = loading && layer.enabled === true && stats.viewLoading === true;
   return {
     id: String(layer.id || ''),
     // Same English label as the layer panel; the module's English name is only a fallback.
@@ -39,7 +43,8 @@ export function normalizeLayerLoading(layer = {}) {
     disabling,
     // Explicit "revalidating data that is already on screen" flag from the layer or manager.
     revalidating: stats.refreshing === true,
-    refresh: loading && layer.enabled && (stats.refreshing === true || accepted),
+    viewLoading,
+    refresh: loading && layer.enabled && !viewLoading && (stats.refreshing === true || accepted),
     lifecycleState,
     count,
     accepted,
@@ -173,7 +178,8 @@ export function reduceTrafficSyncFeedback(previous, {
   const progressPct = hasProgress
     ? Math.max(0, Math.min(100, Math.round(stats.phaseProgressPct)))
     : (stats.loading ? 1 : 100);
-  const busy = stats.loading === true
+  // A new-area load belongs to the loading overlay; the chip is for periodic sync only.
+  const busy = (stats.loading === true && stats.viewLoading !== true)
     || stats.worldJumping === true
     || (hasProgress && (progressPct < 100 || (stats.prewarmQueueDepth ?? 0) > 0));
   const label = String(stats.phaseLabel || stats.loadingLabel || '').trim();

@@ -675,3 +675,11 @@ test('the loading ticker never runs hidden and stops after loading and notices s
     'the resample handler must be removed on teardown',
   );
 });
+
+test('the traffic sync chip stays hidden for a new-area load and shows for a periodic sync', () => {
+  const label = 'syncing LIVE traffic flow';
+  const area = reduceTrafficSyncFeedback(null, { enabled: true, stats: { loading: true, viewLoading: true, loadingLabel: label } }, 100);
+  assert.equal(area.visible, false);
+  const periodic = reduceTrafficSyncFeedback(null, { enabled: true, stats: { loading: true, loadingLabel: label } }, 100);
+  assert.equal(periodic.visible, true);
+});

@@ -27,6 +27,7 @@ export function initTrafficLayer(viewer) {
     S._lastUpdate = null;
     S._lastBounds = null;
     S._fetching = false;
+    S._viewLoading = false;
     S._osmWaitStartedAt = null;
     S._loadGeneration = 0;
     S._densityScale = 1.0;
@@ -161,6 +162,8 @@ export function getTrafficStats() {
       count: S._count,
       lastUpdate: S._lastUpdate,
       loading,
+      // Loading roads for a view with nothing cached: the overlay, not the sync chip.
+      viewLoading: S._viewLoading && loading,
       // Raw OSM queue note, read by the loading overlay (loadingFeedback.js).
       waitLabel,
       mode: feed.mode,

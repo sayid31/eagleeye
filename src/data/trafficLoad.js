@@ -70,6 +70,8 @@ export async function loadRoadsForBounds(bounds, altitude, trace = null) {
       cache = { major: null, full: null };
       _tileCache.set(cacheKey, cache);
     }
+    // Nothing cached for this view: the wait is a first load of a new area.
+    S._viewLoading = !cache.full && !cache.major;
 
     // Fast path: full road set already cached — render and return.
     // Flow is (re)applied even on cache hits: roads cache for the session,
@@ -131,6 +133,7 @@ export async function loadRoadsForBounds(bounds, altitude, trace = null) {
   } finally {
     if (generation === S._loadGeneration) {
       S._fetching = false;
+      S._viewLoading = false;
       // Roll back the bounds commit if this load rendered nothing (e.g. the
       // Overpass fetch failed). Leaving them committed would make the overlap
       // gate skip the retry while the user sits still. Guarded on generation so
