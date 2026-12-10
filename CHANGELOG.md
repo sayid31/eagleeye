@@ -8,9 +8,17 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 ### Changed
 
 - **Cockpit HUD is re-laid out on one grid.** FIRST PERSON is a one-line chip at top-left, RESET and EXIT COCKPIT are a row at
-  top-right, and the vision PREVIOUS/CURRENT/NEXT navigator moved to the bottom-right above the position readout. Contact and
-  Live Signals collapse to slim edge tabs. Nothing in Cockpit sits under the left rail any more, and the decorative REC/ORB readout
-  is hidden there.
+  top-right, and the vision PREVIOUS/CURRENT/NEXT navigator moved to the bottom-right above the position readout. Nothing in
+  Cockpit sits under the left rail any more.
+- **Cockpit is decluttered.** The top-left mission/summary readout, the bottom-left MGRS and lat/lon block, the bottom-right
+  GSD/NIIRS/ALT/SUN/AIS block, the vertical edge texts, the VIEW / RADIO strip and the "ESC EXIT / C SWITCH" hint are gone. CONTACT
+  and LIVE SIGNALS are now two toggle cards under RESET / EXIT, one open at a time, instead of edge tabs. Radio and the display
+  controls stay in the normal panels.
+
+### Fixed
+
+- **Left menus in Cockpit open at full size.** Data Layers and the other rail panels used to open as a one-line bar and could
+  not be used; they now get the whole available height.
 
 ### Added
 
