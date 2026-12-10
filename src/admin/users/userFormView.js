@@ -6,7 +6,7 @@
  */
 import { CAPABILITY_KEYS, DEFAULT_CAPABILITIES } from '../../auth/authCapabilities.mjs';
 import { ROLE_USER, normalizeEmail } from '../../auth/authRoles.mjs';
-import { PASSWORD_MAX, minPasswordLength, validatePassword } from '../../auth/passwordPolicy.mjs';
+import { PASSWORD_MAX, evaluatePasswordRules, minPasswordLength } from '../../auth/passwordPolicy.mjs';
 import { USERS_COPY } from '../../copy/en/users.js';
 
 /**
@@ -58,20 +58,15 @@ export function editPayload(target, form, edit) {
 }
 
 /**
- * Live checklist for a typed password: length for the role, upper bound, and not equal to the email or name.
+ * Live checklist for a typed password: length for the role, upper bound (listed only once exceeded) and not equal to
+ * the email or name. Each rule is evaluated on its own; `state` is neutral (nothing typed), unmet or met.
  * @param {{password: string, role: string, email?: string, name?: string}} input
- * @returns {Array<{id: 'min' | 'max' | 'identity', label: string, met: boolean}>}
+ * @returns {Array<{id: 'min' | 'max' | 'identity', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
  */
 export function passwordRequirements({ password, role, email = '', name = '' }) {
   const { password: copy } = USERS_COPY;
-  const length = [...password].length;
-  const min = minPasswordLength(role);
-  const weak = validatePassword(password, { email, name, role });
-  return [
-    { id: 'min', label: copy.minLength(min), met: length >= min },
-    { id: 'max', label: copy.maxLength(PASSWORD_MAX), met: length <= PASSWORD_MAX },
-    { id: 'identity', label: copy.notIdentity, met: weak.ok || weak.reason !== 'matches_identity' },
-  ];
+  const labels = { min: copy.minLength(minPasswordLength(role)), max: copy.maxLength(PASSWORD_MAX), identity: copy.notIdentity };
+  return evaluatePasswordRules(password, { email, name, role }).map(({ id, state }) => ({ id, label: labels[id], state, met: state === 'met' }));
 }
 
 /**

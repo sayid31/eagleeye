@@ -38,10 +38,38 @@ export function validatePassword(password, { email, name, role } = {}) {
   const weak = (reason) => ({ ok: false, code: 'PASSWORD_WEAK', reason, min });
   if ([...value].length < min) return weak('too_short');
   if ([...value].length > PASSWORD_MAX) return weak('too_long');
+  if (matchesIdentity(value, { email, name })) return weak('matches_identity');
+  return { ok: true };
+}
+
+/**
+ * Whether the password equals the email, its local part or the name (trimmed, any case).
+ * @param {string} value
+ * @param {{email?: string, name?: string}} [identity]
+ * @returns {boolean}
+ */
+export function matchesIdentity(value, { email, name } = {}) {
   const lowered = value.trim().toLowerCase();
   const identities = [normalizeEmail(email), normalizeEmail(email).split('@')[0], String(name ?? '').trim().toLowerCase()];
-  if (identities.some((identity) => identity && lowered === identity)) return weak('matches_identity');
-  return { ok: true };
+  return identities.some((identity) => identity && lowered === identity);
+}
+
+/**
+ * Each password rule evaluated on its own (unlike `validatePassword`, which stops at the first failure), for a live
+ * checklist. `neutral` = nothing typed yet, `unmet` = typed and failing, `met` = typed and passing. The `max` rule is
+ * listed only once the limit is exceeded.
+ * @param {unknown} password
+ * @param {{email?: string, name?: string, role?: string}} [identity]
+ * @returns {Array<{id: 'min' | 'max' | 'identity', state: 'neutral' | 'unmet' | 'met'}>}
+ */
+export function evaluatePasswordRules(password, { email, name, role } = {}) {
+  const value = typeof password === 'string' ? password : '';
+  const length = [...value].length;
+  const state = (ok) => (length === 0 ? 'neutral' : ok ? 'met' : 'unmet');
+  const rules = [{ id: 'min', state: state(length >= minPasswordLength(role)) }];
+  if (length > PASSWORD_MAX) rules.push({ id: 'max', state: 'unmet' });
+  rules.push({ id: 'identity', state: state(!matchesIdentity(value, { email, name })) });
+  return rules;
 }
 
 /**

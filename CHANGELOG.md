@@ -5,6 +5,14 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **Password checklist is accurate and follows the usual pattern.** In the Create user, Reset password and Change password
+  forms, "Different from email and name" no longer shows as met while the password is empty, too short or equal to the
+  email. Each rule now has three states: not checked yet (nothing typed), not met (red, with an X) and met (green, with a
+  check). The "At most 128 characters" line appears only when the password is too long, and screen readers hear each
+  change.
+
 ### Changed
 
 - **Cockpit HUD is re-laid out on one grid.** FIRST PERSON is a one-line chip at top-left, RESET and EXIT COCKPIT are a row at

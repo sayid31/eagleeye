@@ -89,7 +89,8 @@ export const USERS_COPY = Object.freeze({
     maxLength: (max) => `At most ${max} characters`,
     notIdentity: 'Different from email and name',
     met: 'met',
-    unmet: 'not met yet',
+    unmet: 'not met',
+    pending: 'not checked yet',
   }),
   create: Object.freeze({
     title: 'Create user',

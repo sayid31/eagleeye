@@ -16,7 +16,7 @@ import { changePassword } from '../auth/authClientApi.js';
 import { PASSWORD_MAX } from '../auth/passwordPolicy.mjs';
 import { PASSWORD_COPY, PASSWORD_ERRORS } from '../copy/en/login.js';
 import { changePasswordFailure, changePasswordIssue, passwordRequirements } from './changePasswordView.js';
-import { PasswordRequirements } from './PasswordRequirements.jsx';
+import { PasswordRules } from '@/components/app/PasswordRules.jsx';
 
 const EMPTY = Object.freeze({ current: '', next: '', confirm: '' });
 const CONTROL_HEIGHT = 'h-10';
@@ -89,7 +89,8 @@ export function PasswordChangeForm({ identity, onChanged, autoFocus = false }) {
               aria-describedby={[control['aria-describedby'], requirementsId].filter(Boolean).join(' ')} />
           )}
         </FormField>
-        <PasswordRequirements id={requirementsId} items={passwordRequirements(input, identity)} />
+        <PasswordRules id={requirementsId} label={PASSWORD_COPY.requirementsLabel} items={passwordRequirements(input, identity)}
+          words={{ met: PASSWORD_COPY.requirementMet, unmet: PASSWORD_COPY.requirementUnmet, pending: PASSWORD_COPY.requirementPending }} />
       </div>
       <FormField label={PASSWORD_COPY.confirm} error={fieldError('confirm')}>
         {(control) => (

@@ -79,8 +79,13 @@ test('PasswordChoice: radio group with both options; the typed case shows a labe
   const typed = render(h(PasswordChoice, { mode: 'typed', password: 'pendek', role: 'admin', onMode() {}, onPassword() {} }));
   assert.match(typed, /type="password"/);
   assert.match(typed, /autoComplete="new-password"|autocomplete="new-password"/i);
-  assert.match(typed, /At least 15 characters<span class="sr-only">: not met yet<\/span>/);
+  assert.match(typed, /At least 15 characters<span class="sr-only">: not met<\/span>/);
   assert.match(typed, /Different from email and name<span class="sr-only">: met<\/span>/);
+  assert.match(typed, /<ul[^>]*aria-live="polite"/);
+  assert.match(typed, /<li class="flex items-center gap-2 text-destructive"/);
+  const empty = render(h(PasswordChoice, { mode: 'typed', password: '', role: 'user', onMode() {}, onPassword() {} }));
+  assert.match(empty, /Different from email and name<span class="sr-only">: not checked yet<\/span>/);
+  assert.doesNotMatch(empty, /<li class="flex items-center gap-2 text-(success|destructive)"/);
 });
 
 test('TimeCell and IpCell: relative text with the absolute value in title and for screen readers; compact IP keeps the full one', async () => {

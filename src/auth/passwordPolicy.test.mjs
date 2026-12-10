@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  GENERATED_PASSWORD_LENGTH, PASSWORD_MAX, PASSWORD_MIN_ADMIN, PASSWORD_MIN_USER, generatePassword, minPasswordLength, validatePassword,
+  GENERATED_PASSWORD_LENGTH, PASSWORD_MAX, PASSWORD_MIN_ADMIN, PASSWORD_MIN_USER, evaluatePasswordRules, generatePassword, minPasswordLength, validatePassword,
 } from './passwordPolicy.mjs';
 
 test('minimum 12 for users, 15 for admin and super_admin', () => {
@@ -36,4 +36,21 @@ test('generatePassword: requested length, unambiguous alphabet, passes the admin
   assert.deepEqual(validatePassword(one, { role: 'super_admin' }), { ok: true });
   assert.notEqual(one, generatePassword());
   assert.equal(generatePassword(32).length, 32);
+});
+
+const states = (password, identity) => Object.fromEntries(evaluatePasswordRules(password, identity).map(({ id, state }) => [id, state]));
+
+test('evaluatePasswordRules: empty input leaves every rule neutral and hides the max rule', () => {
+  assert.deepEqual(states('', { role: 'user' }), { min: 'neutral', identity: 'neutral' });
+});
+
+test('evaluatePasswordRules: each rule is judged on its own (too short AND equal to the email)', () => {
+  assert.deepEqual(states('ani@example.test', { email: 'ani@example.test', role: 'admin' }), { min: 'met', identity: 'unmet' });
+  assert.deepEqual(states('ani', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'unmet' });
+  assert.deepEqual(states('short', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'met' });
+});
+
+test('evaluatePasswordRules: a strong password meets everything; over the limit shows an unmet max row', () => {
+  assert.deepEqual(states('a long and strong phrase', { role: 'admin' }), { min: 'met', identity: 'met' });
+  assert.deepEqual(states('x'.repeat(PASSWORD_MAX + 1), { role: 'user' }), { min: 'met', max: 'unmet', identity: 'met' });
 });

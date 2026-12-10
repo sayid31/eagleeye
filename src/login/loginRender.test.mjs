@@ -99,7 +99,7 @@ test('PasswordChangeForm: three labelled fields with the right autocomplete, req
   assert.match(tag(html, 'current'), /autocomplete="current-password"/i);
   assert.match(tag(html, 'next'), /autocomplete="new-password"/i);
   assert.match(tag(html, 'confirm'), /autocomplete="new-password"/i);
-  assert.match(html, new RegExp(`At least ${PASSWORD_MIN_USER} characters<span class="sr-only">: not met yet`));
+  assert.match(html, new RegExp(`At least ${PASSWORD_MIN_USER} characters<span class="sr-only">: not checked yet`));
   assert.match(html, /<ul[^>]*aria-label="New password requirements"/);
   const listId = /<ul id="([^"]+)"/.exec(html)[1];
   assert.ok(tag(html, 'next').includes(listId), 'the new-password input points at its requirement list');

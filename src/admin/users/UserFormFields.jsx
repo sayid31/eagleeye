@@ -1,11 +1,11 @@
 /** Form pieces shared by the create, edit and reset-password dialogs: capability switches and the password choice. */
 import { useId } from 'react';
-import { Check, Circle } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { FormField } from '@/components/app/FormField.jsx';
 import { PasswordInput } from '@/components/app/PasswordInput.jsx';
+import { PasswordRules } from '@/components/app/PasswordRules.jsx';
 import { CAPABILITY_KEYS } from '../../auth/authCapabilities.mjs';
 import { USERS_COPY } from '../../copy/en/users.js';
 import { passwordRequirements } from './userFormView.js';
@@ -37,22 +37,6 @@ export function CapabilitySwitches({ value, onChange, disabled = false }) {
         <CapabilitySwitch key={key} capability={key} checked={Boolean(value[key])} disabled={disabled} onChange={(checked) => onChange({ ...value, [key]: checked })} />
       ))}
     </fieldset>
-  );
-}
-
-/** Live checklist of the typed-password rules; each line says met / not met in words too. */
-function Requirements({ id, items }) {
-  const copy = USERS_COPY.password;
-  return (
-    <ul id={id} aria-label={copy.requirementsTitle} className="grid gap-1 text-sm">
-      {items.map((item) => (
-        <li key={item.id} className={`flex items-center gap-2 ${item.met ? 'text-success' : 'text-muted-foreground'}`}>
-          {item.met ? <Check aria-hidden="true" className="size-4" /> : <Circle aria-hidden="true" className="size-4" />}
-          {item.label}
-          <span className="sr-only">: {item.met ? copy.met : copy.unmet}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -96,7 +80,7 @@ export function PasswordChoice({ mode, password, role, email, name, error, onMod
               />
             )}
           </FormField>
-          <Requirements id={rulesId} items={passwordRequirements({ password, role, email, name })} />
+          <PasswordRules id={rulesId} label={copy.requirementsTitle} items={passwordRequirements({ password, role, email, name })} words={copy} />
         </div>
       ) : null}
     </div>

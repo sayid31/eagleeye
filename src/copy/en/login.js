@@ -67,11 +67,14 @@ export const PASSWORD_COPY = Object.freeze({
   requirementsLabel: 'New password requirements',
   /** @param {number} min */
   requirementLength: (min) => `At least ${min} characters`,
+  /** @param {number} max */
+  requirementMax: (max) => `At most ${max} characters`,
   requirementIdentity: 'Not your email or name',
   requirementDifferent: 'Different from your current password',
   requirementMatch: 'Both new passwords match',
   requirementMet: 'met',
-  requirementUnmet: 'not met yet',
+  requirementUnmet: 'not met',
+  requirementPending: 'not checked yet',
   submit: 'Save password',
   submitting: 'Saving…',
   success: 'Password changed.',

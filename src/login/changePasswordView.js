@@ -7,38 +7,31 @@
  * @module login/changePasswordView
  */
 
-import { normalizeEmail } from '../auth/authRoles.mjs';
-import { minPasswordLength, validatePassword } from '../auth/passwordPolicy.mjs';
+import { PASSWORD_MAX, evaluatePasswordRules, minPasswordLength, validatePassword } from '../auth/passwordPolicy.mjs';
 import { PASSWORD_COPY, PASSWORD_ERRORS } from '../copy/en/login.js';
 
 /** @typedef {'current' | 'next' | 'confirm'} PasswordField */
 /** @typedef {{field: PasswordField | null, message: string}} PasswordIssue `field` null = a form-level message. */
 
 /**
- * Same identity rule as `validatePassword`, checked on its own so the checklist is right even while the password is
- * still too short (validatePassword reports only the first failing rule).
- */
-function equalsIdentity(password, { email, name } = {}) {
-  const lowered = password.trim().toLowerCase();
-  const identities = [normalizeEmail(email), normalizeEmail(email).split('@')[0], String(name ?? '').trim().toLowerCase()];
-  return identities.some((identity) => identity && lowered === identity);
-}
-
-/**
- * The live checklist under the new-password field: each requirement and whether the current input meets it.
- * The minimum comes from the shared policy (12 for user, 15 for admin and super_admin).
+ * The live checklist under the new-password field: each requirement with its state (neutral while nothing is typed,
+ * else unmet or met). The minimum comes from the shared policy (12 for user, 15 for admin and super_admin).
  * @param {{currentPassword: string, newPassword: string, confirm: string}} input
  * @param {{email?: string, name?: string, role?: string}} [identity]
- * @returns {Array<{id: 'length' | 'identity' | 'different' | 'match', label: string, met: boolean}>}
+ * @returns {Array<{id: 'length' | 'max' | 'identity' | 'different' | 'match', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
  */
 export function passwordRequirements({ currentPassword, newPassword, confirm }, identity = {}) {
   const typed = newPassword.length > 0;
-  return [
-    { id: 'length', label: PASSWORD_COPY.requirementLength(minPasswordLength(identity.role)), met: [...newPassword].length >= minPasswordLength(identity.role) },
-    { id: 'identity', label: PASSWORD_COPY.requirementIdentity, met: typed && !equalsIdentity(newPassword, identity) },
-    { id: 'different', label: PASSWORD_COPY.requirementDifferent, met: typed && newPassword !== currentPassword },
-    { id: 'match', label: PASSWORD_COPY.requirementMatch, met: typed && confirm === newPassword },
+  const state = (ok) => (!typed ? 'neutral' : ok ? 'met' : 'unmet');
+  const policy = Object.fromEntries(evaluatePasswordRules(newPassword, identity).map((rule) => [rule.id, rule.state]));
+  const rows = [
+    { id: 'length', label: PASSWORD_COPY.requirementLength(minPasswordLength(identity.role)), state: policy.min },
+    ...(policy.max ? [{ id: 'max', label: PASSWORD_COPY.requirementMax(PASSWORD_MAX), state: policy.max }] : []),
+    { id: 'identity', label: PASSWORD_COPY.requirementIdentity, state: policy.identity },
+    { id: 'different', label: PASSWORD_COPY.requirementDifferent, state: state(newPassword !== currentPassword) },
+    { id: 'match', label: PASSWORD_COPY.requirementMatch, state: state(confirm === newPassword) },
   ];
+  return rows.map((row) => ({ ...row, met: row.state === 'met' }));
 }
 
 /**

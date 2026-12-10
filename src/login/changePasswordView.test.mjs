@@ -20,6 +20,9 @@ test('passwordRequirements: the length line carries the shared minimum (12 user,
 
 test('passwordRequirements: nothing is met on an empty form; each line turns on by itself as the input improves', () => {
   assert.deepEqual(met({ currentPassword: '', newPassword: '', confirm: '' }, user), { length: false, identity: false, different: false, match: false });
+  assert.deepEqual(passwordRequirements({ currentPassword: '', newPassword: '', confirm: '' }, user).map((row) => row.state), ['neutral', 'neutral', 'neutral', 'neutral']);
+  assert.deepEqual(passwordRequirements({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user).map((row) => row.state), ['unmet', 'met', 'met', 'unmet']);
+  assert.deepEqual(passwordRequirements(form('x'.repeat(129)), user).filter((row) => row.id === 'max').map((row) => row.state), ['unmet']);
   assert.deepEqual(met({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user), { length: false, identity: true, different: true, match: false });
   assert.deepEqual(met(form('a long new password'), user), { length: true, identity: true, different: true, match: true });
   assert.equal(met(form('thirteen-char'), user).length, true);
