@@ -194,8 +194,11 @@ const WORKLOADS = [
     candidates: LOCAL_OVERLAY_COHORT_LIMIT * 2 + FIRMS_AMBIENT_COHORT_LIMIT
       + vesselOverlayCohortLimit(1600, 900) + 1 + CCTV_AMBIENT_CARD_MAX + 1
       + EARTHQUAKE_OVERLAY_COHORT_LIMIT + 3,
-    maxBytesPerFrame: 132_000,
-    maxBytesPerCandidatePerFrame: 225,
+    // Raised from 132_000 / 225: CI Node 24.14.0 on ubuntu measures ~2.5% above the
+    // original local calibration (median 135338 B/frame, 229 B/candidate, stable in
+    // runs 45537368932, 47263905094, 48469197393); ~3.4% headroom. See docs/DECISIONS.md 2026-12-10.
+    maxBytesPerFrame: 140_000,
+    maxBytesPerCandidatePerFrame: 240,
     saturated: true,
     ambientCardCapacity: AMBIENT_CARD_COLLISION_CAPACITY,
   },

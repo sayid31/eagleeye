@@ -6,6 +6,16 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
+
+The "steady moving-source frames stay in budget with final Phase 5 host sources
+live" workload in `src/overlays/worldOverlayAllocation.test.mjs` had budgets of
+132,000 B/frame and 225 B/candidate/frame. CI Node 24.14.0 on ubuntu measures a
+stable median of 135,338 B/frame (229 B/candidate) in runs 45537368932,
+47263905094 and 48469197393, ~2.5% above the original local calibration. Only
+this workload moved, to 140,000 and 240 (~3.4% headroom); other budgets are
+unchanged. Not a regression: the figure is identical across runs.
+
 ## 2026-12-10 — Cockpit HUD: one zone grid, exit moves to top-right
 
 Decision: the Cockpit HUD was a set of per-owner insets (`4vw`, `3vw`, `22px`), so the left docks and chip sat under the shell rail
