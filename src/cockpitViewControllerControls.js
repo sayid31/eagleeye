@@ -142,7 +142,7 @@ syncEntry() {
     return true;
   },
 
-setVisionMode(mode, { revealParameters = false } = {}) {
+setVisionMode(mode) {
     const next = normalizeCockpitVisionMode(mode);
     this.visionMode = next;
     const inherited = String(this.getInheritedVisionLabel?.() || 'NORMAL').toUpperCase();
@@ -154,7 +154,7 @@ setVisionMode(mode, { revealParameters = false } = {}) {
       this.visionCurrent.title = `Current style: ${names[next]} — click for next`;
     }
     if (this.visionCurrentLabel) this.visionCurrentLabel.textContent = labels[next];
-    this.onVisionChange?.(next, this.active, { revealParameters });
+    this.onVisionChange?.(next, this.active);
   },
 
 cycleVisionMode(direction = 1) {
@@ -162,7 +162,7 @@ cycleVisionMode(direction = 1) {
     const currentIndex = Math.max(0, modes.indexOf(this.visionMode));
     const step = direction < 0 ? -1 : 1;
     const nextIndex = (currentIndex + step + modes.length) % modes.length;
-    this.setVisionMode(modes[nextIndex], { revealParameters: true });
+    this.setVisionMode(modes[nextIndex]);
   },
 
 clearPredictiveRoute() {
@@ -172,7 +172,6 @@ clearPredictiveRoute() {
 onKeyDown(event) {
     if (event.repeat || event.isComposing) return;
     if (event.key === 'Escape' && this.active) {
-      if (document.querySelector('#cockpit-utility-controls [aria-expanded="true"]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       this.exit();

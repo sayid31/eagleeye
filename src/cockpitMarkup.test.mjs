@@ -149,10 +149,10 @@ test('Cockpit Escape handling precedes form-control shortcut suppression and foc
   );
 });
 
-test('Cockpit shortcut failures do not leak and open Radio owns the first Escape', () => {
+test('Cockpit shortcut failures do not leak', () => {
   const keydown = cockpitSrc.match(/onKeyDown\(event\) \{([\s\S]*?)\n  \}\n\n  enter\(\)/);
   assert.ok(keydown, 'Cockpit keyboard handler is missing');
-  assert.match(keydown[1], /#cockpit-utility-controls \[aria-expanded="true"\]/);
+  assert.doesNotMatch(keydown[1], /cockpit-utility-controls/);
   assert.match(
     keydown[1],
     /const cockpitAttempt = !!\(this\.readAircraftInfo\(\) && this\.viewer\.trackedEntity\?\.position\);[\s\S]*?event\.preventDefault\(\);[\s\S]*?event\.stopImmediatePropagation\(\);[\s\S]*?!this\.isEntryAllowed\(\)/,
@@ -253,17 +253,11 @@ test('share startup isolates panel defaults from recipient-local collapse prefer
   );
 });
 
-test('Cockpit owns a focused shared Display portal and compact Radio controls', () => {
+test('Cockpit has no VIEW / RADIO strip: its toggles stay in the normal panels', () => {
   const hiddenRule = css.match(/body\.cockpit-mode :is\(([^)]*)\)\s*\{\s*display:\s*none\s*!important;/);
   assert.ok(hiddenRule, 'Cockpit hidden-chrome rule is missing');
   assert.match(css, /body\.cockpit-mode #right-context-rail\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /body\.cockpit-mode #left-panel-stack > #scene-panel\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(html, /id="cockpit-display-toggle-btn"[^>]*aria-controls="cockpit-display-panel"/);
-  assert.match(html, /id="cockpit-display-toggle-btn"[^>]*>◀<\/button>/);
-  assert.match(html, /data-cockpit-launcher="display"[\s\S]*?id="cockpit-display-toggle-btn"/);
-  assert.match(html, /data-cockpit-display-slot="hud"/);
-  assert.match(html, /data-cockpit-display-slot="detection"[\s\S]*?data-cockpit-display-slot="parameters"[\s\S]*?data-cockpit-display-slot="models3d"/);
-  assert.doesNotMatch(html, /data-cockpit-display-slot="presets"/);
   assert.match(html, /id="clear-selected-layers"[^>]*aria-label="Clear data layer selection"/);
   assert.match(html, /id="reset-globe-view"[^>]*aria-label="Reset to the full globe view"/);
   assert.match(css, /#top-center-actions\s*\{[\s\S]*?left:\s*50%;[\s\S]*?display:\s*flex;[\s\S]*?transform:\s*translateX\(-50%\)/);
@@ -279,48 +273,37 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
   assert.equal((html.match(/id="detection-toggle"/g) || []).length, 1, 'Detection control must have one stateful DOM owner');
   assert.equal((html.match(/id="models3d-toggle"/g) || []).length, 1, '3D control must have one stateful DOM owner');
   assert.doesNotMatch(html, /id="cockpit-(?:hud|detection|models3d)-toggle"/);
-  assert.match(html, /id="cockpit-radio-toggle-btn"[^>]*aria-controls="cockpit-radio-panel"/);
-  assert.match(html, /id="cockpit-radio-toggle-btn"[^>]*>◀<\/button>/);
-  assert.match(html, /data-cockpit-launcher="radio"[\s\S]*?id="cockpit-radio-toggle-btn"/);
-  const cockpitRadio = html.match(/id="cockpit-radio-panel"[\s\S]*?<\/div>\s*<\/div>\s*<\/aside>/);
-  assert.ok(cockpitRadio, 'Cockpit compact Radio controls are missing');
-  assert.doesNotMatch(cockpitRadio[0], /radio-filter|radio-tuner/);
-  assert.match(css, /\.cockpit-utility-controls[\s\S]*?top:\s*var\(--cockpit-utility-top/);
-  assert.match(css, /\[data-cockpit-launcher="display"\]\s*\{\s*width:\s*var\(--left-collapsed-width, 176px\)/);
+  for (const gone of [
+    'cockpit-utility-controls', 'cockpit-display-', 'cockpit-radio-', 'data-cockpit-launcher',
+    'data-cockpit-display-slot', 'cockpit-help',
+  ]) assert.ok(!html.includes(gone), `${gone} must not remain in the markup`);
+  for (const gone of ['cockpit-utility', 'cockpit-radio', 'cockpit-display', 'cockpit-help', '--cockpit-tab-w']) {
+    assert.ok(!css.includes(gone) && !layoutCss.includes(gone), `${gone} CSS must be deleted`);
+  }
   assert.match(css, /--display-panel-expanded-width:\s*272px/);
   assert.match(css, /#pp-toggles\s*\{[\s\S]*?--pp-expanded-width:\s*var\(--display-panel-expanded-width\)/);
-  assert.match(css, /is-expanded:has\(\[data-cockpit-launcher="display"\]\)\s*\{[\s\S]*?width:\s*var\(--display-panel-expanded-width\)/);
-  assert.doesNotMatch(ui, /--cockpit-display-expanded-width|dataPanelWidth/);
-  assert.match(css, /is-expanded:has\(\[data-cockpit-launcher="display"\]\)[\s\S]*?box-shadow:\s*0 8px 32px rgba\(0, 0, 0, \.42\)/);
-  assert.match(css, /\.cockpit-utility-control\.is-expanded \.cockpit-utility-launcher\s*\{[\s\S]*?border:\s*0;[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;/);
-  assert.match(css, /\.cockpit-utility-control\.is-expanded \.cockpit-utility-divider\s*\{[\s\S]*?linear-gradient\(90deg, rgb\(0 212 255 \/ 28%\), rgba\(0, 212, 255, 0\.18\) 58%, transparent\)[\s\S]*?box-shadow:\s*0 0 7px rgba\(0, 212, 255, \.22\);/);
-  assert.match(radioMixin, /this\._cockpitDisplayToggleBtn\.textContent = displayOpen \? '▶' : '◀';/);
-  assert.match(radioMixin, /this\._cockpitRadioToggleBtn\.textContent = radioOpen \? '▶' : '◀';/);
-  assert.match(css, /#cockpit-display-panel\s*\{[\s\S]*?display:\s*flex;[\s\S]*?gap:\s*7px;[\s\S]*?padding:\s*0;[\s\S]*?border-top:\s*0;/);
-  assert.doesNotMatch(ui, /--cockpit-display-tab-width/);
-  // These two widths size Cockpit Radio and nothing else. They were named for
-  // the Map Stack panel that once shared them; a Radio-specific name is what
-  // keeps a later Map Stack cleanup from silently resizing Radio.
-  assert.match(css, /--cockpit-radio-collapsed-width:\s*148px/);
-  assert.match(css, /--cockpit-radio-expanded-width:\s*232px/);
   assert.doesNotMatch(css, /--map-stack-(?:collapsed|expanded)-width/);
   assert.doesNotMatch(html, /id="stack-panel"/, 'the retired Map Stack panel must not remain in Cockpit layout');
-  assert.match(css, /\[data-cockpit-launcher="radio"\]\s*\{\s*width:\s*var\(--cockpit-radio-collapsed-width, 148px\)/);
-  assert.match(css, /is-expanded:has\(\[data-cockpit-launcher="radio"\]\)[\s\S]*?--cockpit-radio-expanded-width/);
-  assert.doesNotMatch(ui, /--cockpit-radio-tab-width/);
-  assert.doesNotMatch(css, /\.cockpit-utility-launcher:hover/);
-  const desktopUtilityCss = css.slice(
-    css.indexOf('.cockpit-utility-controls {'),
-    css.indexOf('@media (max-width: 760px)', css.indexOf('.cockpit-utility-controls {')),
-  );
-  assert.doesNotMatch(
-    desktopUtilityCss,
-    /\.cockpit-utility-controls:has\(\.cockpit-utility-control\.is-expanded\)/,
-  );
-  assert.match(css, /\.cockpit-utility-controls\.layout-primary-only[\s\S]*?display:\s*none/);
-  assert.match(css, /@media \(max-width:\s*760px\)[\s\S]*?\.cockpit-utility-controls:has\(\.cockpit-utility-control\.is-expanded\)[\s\S]*?display:\s*none/);
-  assert.match(cockpitSrc, /resolveCockpitUtilityLayout\(\{ availableHeight, expandedHeight, collapsedHeight \}\)/);
-  assert.match(cockpitSrc, /setAttribute\('aria-hidden', String\(hiddenSibling\)\)/);
+  assert.doesNotMatch(ui, /_initCockpitDisplayPortal|_setCockpitDisplayPortalActive|_cockpitRadio|_setCockpitDisclosure/);
+  assert.doesNotMatch(radioMixin, /_cockpitRadio|_cockpitDisplay|setCockpitDisclosure/);
+  assert.doesNotMatch(cockpitSrc, /resolveCockpitUtility/);
+});
+
+test('CONTACT and LIVE SIGNALS are two toggle cards under RESET / EXIT, not edge tabs', () => {
+  const cards = html.match(/<nav id="cockpit-dock-cards"[\s\S]*?<\/nav>/);
+  assert.ok(cards, 'dock cards nav is missing');
+  assert.match(cards[0], /data-cockpit-dock-card="context"[\s\S]*?<span>CONTACT<\/span>[\s\S]*?id="cockpit-context-card-btn"[^>]*aria-controls="cockpit-context"[^>]*>◀<\/button>/);
+  assert.match(cards[0], /data-cockpit-dock-card="signal"[\s\S]*?<span>LIVE SIGNALS<\/span>[\s\S]*?id="cockpit-signal-card-btn"[^>]*aria-controls="cockpit-signal-stream"[^>]*>◀<\/button>/);
+  assert.match(layoutCss, /\.cockpit-dock-cards \{[\s\S]*?top:\s*calc\(var\(--cockpit-edge-top\) \+ 40px\);[\s\S]*?right:\s*var\(--cockpit-edge-x\);/);
+  assert.match(layoutCss, /\.cockpit-dock-card \{[\s\S]*?grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
+  assert.match(layoutCss, /\.cockpit-signal-window\)\[data-collapsed="true"\] \{\s*display:\s*none;/);
+  assert.doesNotMatch(layoutCss, /writing-mode/, 'the vertical edge-tab styling is gone');
+  assert.doesNotMatch(css, /\.cockpit-(?:context|signal)-window\[data-collapsed="true"\]/);
+  assert.match(cockpitSrc, /_listen\(this\.contextCard, 'click', \(\) => this\.setContextCollapsed\(!this\.contextCollapsed\)\)/);
+  assert.match(cockpitSrc, /_listen\(this\.signalCard, 'click'[\s\S]*?setSignalCollapsed\(\s*!this\.signalCollapsed,\s*\{ user: true \}/);
+  const signals = fs.readFileSync(path.join(ROOT, 'src', 'cockpitViewControllerSignals.js'), 'utf8');
+  assert.match(signals, /syncDockCard\(this\.contextCard, 'Contact', !this\.contextCollapsed\)/);
+  assert.match(signals, /syncDockCard\(this\.signalCard, 'Live Signals', !this\.signalCollapsed\)/);
 });
 
 test('Display orders 3D above Celestial, Clean UI below it, and Parameters below Detection', () => {
@@ -337,11 +320,6 @@ test('Display orders 3D above Celestial, Clean UI below it, and Parameters below
     mixin,
     /const detectionGroup = this\._detectionBtn\?\.closest\('\.pp-toggle-group'\);[\s\S]*?detectionGroup\.after\(this\._sliderPanel\)/,
   );
-  assert.match(
-    ui,
-    /\['detection', this\._detectionBtn\?\.closest\('\.pp-toggle-group'\)\],[\s\S]*?\['parameters', this\._sliderPanel\],[\s\S]*?\['models3d'/,
-  );
-  assert.doesNotMatch(ui, /\['presets',/);
 });
 
 test('Sudut is a small 2D | 3D pill in the top-right beside the globe icons, outside the globe-actions nav', () => {
@@ -399,23 +377,7 @@ test('Clear Selected Layers uses one adopted batch and discards Context restorat
   assert.match(ui, /this\._userFacingContextNotificationTokens\.add\(notificationToken\)/);
 });
 
-test('Cockpit Display portal retains both scroll owners across round trips', () => {
-  assert.match(ui, /this\._standardDisplayScrollTop = this\._ppToggles\?\.scrollTop \|\| 0/);
-  assert.match(ui, /this\._cockpitDisplayScrollTop = this\._cockpitDisplayPanel\?\.scrollTop \|\| 0/);
-  assert.match(ui, /if \(!this\._cockpitDisplayPortalActive\)[\s\S]*?this\._standardDisplayScrollTop = this\._ppToggles\?\.scrollTop/);
-  assert.match(ui, /if \(this\._cockpitDisplayPortalActive\)[\s\S]*?this\._cockpitDisplayScrollTop = this\._cockpitDisplayPanel\?\.scrollTop/);
-  assert.match(ui, /this\._cockpitDisplayPanel\.scrollTop = this\._cockpitDisplayScrollTop[\s\S]*?this\._ppToggles\.scrollTop = this\._standardDisplayScrollTop/);
-});
-
 test('Cockpit side surfaces behave as two single-expanded accordions', () => {
-  assert.match(
-    radioMixin,
-    /if \(displayOpen \|\| radioOpen\) this\.cockpitView\?\.setSignalCollapsed\(true\);/,
-  );
-  assert.match(
-    radioMixin,
-    /'gev:cockpit-signal-expanded'[\s\S]*?setCockpitDisclosure\('display', false\);/,
-  );
   assert.match(
     radioMixin,
     /'gev:cockpit-context-expanded'[\s\S]*?setPanelCollapsed\('data-panel', true\);/,
@@ -442,16 +404,6 @@ test('Cockpit side surfaces behave as two single-expanded accordions', () => {
   assert.match(
     cockpitSrc,
     /setSignalCollapsed\(collapsed, \{ user = false \} = \{\}\)[\s\S]*?if \(user\) this\.signalUserCollapsed = this\.signalCollapsed/,
-  );
-  assert.match(
-    radioMixin,
-    /!displayOpen && !radioOpen[\s\S]*?this\.cockpitView\?\.active[\s\S]*?!this\.cockpitView\.signalUserCollapsed[\s\S]*?setSignalCollapsed\(false\)/,
-    'Live Signals should reopen only after both utility panels close and no manual collapse is retained',
-  );
-  assert.match(
-    radioMixin,
-    /event\.target\?\.closest\?\.\('#left-panel-stack, #cockpit-context'\)\) return;[\s\S]*?setCockpitDisclosure\('display', false\);/,
-    'left-side interactions must not collapse the independent Cockpit utilities',
   );
 });
 
@@ -593,23 +545,15 @@ test('Location navigation releases immediate routes before flight and deferred r
   assert.match(voiceActions, /styleManager\.reassertDeferredLocationNavigation\(generation\)/);
 });
 
-test('Cockpit Radio station changes preserve first-person camera ownership', () => {
+test('Radio station buttons keep the shared cycle helper and no cockpit-only copy', () => {
   const cycleHelper = radioMixin.match(/const cycleRadio = \(direction, \{ rotate = true \} = \{\}\) => \{([\s\S]*?)\n    \};/);
   assert.ok(cycleHelper, 'shared Radio cycle helper is missing');
   assert.match(cycleHelper[1], /callLayerMethod\('radio', 'cycleStation', direction, \{[\s\S]*?rotate,/);
   assert.match(radioMixin, /_radioPrevBtn\?\.addEventListener\('click', \(\) => cycleRadio\(-1\)\)/);
   assert.match(radioMixin, /_radioNextBtn\?\.addEventListener\('click', \(\) => cycleRadio\(1\)\)/);
-  assert.match(
-    radioMixin,
-    /_cockpitRadioPrevBtn\?\.addEventListener\('click', \(\) => cycleRadio\(-1, \{ rotate: false \}\)\)/,
-  );
-  assert.match(
-    radioMixin,
-    /_cockpitRadioNextBtn\?\.addEventListener\('click', \(\) => cycleRadio\(1, \{ rotate: false \}\)\)/,
-  );
 });
 
-test('Cockpit panel corridors reserve the owned topline readouts', () => {
+test('Cockpit panel corridors reserve the owned topline readouts and the strip is gone', () => {
   const leftObstacles = mixin.match(/const LEFT_STACK_OBSTACLE_SELECTOR = \[([\s\S]*?)\]\.join/);
   const rightObstacles = mixin.match(/const RIGHT_STACK_OBSTACLE_SELECTOR = \[([\s\S]*?)\]\.join/);
   assert.ok(leftObstacles && rightObstacles, 'responsive panel obstacle selectors are missing');
@@ -617,56 +561,14 @@ test('Cockpit panel corridors reserve the owned topline readouts', () => {
   assert.match(rightObstacles[1], /#cockpit-hud \.cockpit-topline/);
   assert.match(leftObstacles[1], /#cockpit-hud \.cockpit-topline > div/);
   assert.match(rightObstacles[1], /#cockpit-hud \.cockpit-topline > div/);
-  const leftLayout = mixin.match(
-    /_syncLeftPanelAdaptiveLayout\(\) \{([\s\S]*?)\n  \},\n\n  \/\*\*/,
-  );
-  assert.ok(leftLayout, 'left accordion layout pass is missing');
-  assert.doesNotMatch(
-    leftLayout[1],
-    /setProperty\('--cockpit-utility-top'/,
-    'the right margin must not borrow the left accordion corridor: it is solved '
-      + 'against left-lane obstacles and put the strip through the briefing card',
-  );
-  const signalLayout = cockpitSrc.match(/syncSignalLayout\(\) \{([\s\S]*?)\n  \}\n/);
-  assert.ok(signalLayout, 'Cockpit signal layout method is missing');
-  assert.match(
-    signalLayout[1],
-    /setProperty\('--cockpit-utility-top', `\$\{utilityAnchor\.top\.toFixed\(1\)\}px`\)/,
-    'Cockpit owns the utility strip anchor and republishes it every layout tick',
-  );
-  assert.match(
-    signalLayout[1],
-    /resolveCockpitUtilityAnchor\(\{[\s\S]*?headerBottom: headerBounds \? headerBounds\.bottom : 0,[\s\S]*?signalTop: signalBounds\.top,[\s\S]*?stripHeight: utilityBounds\.height,/,
-    'the strip hangs off the view switcher and is clamped by the briefing card it shares the margin with',
-  );
-  assert.match(signalLayout[1], /getElementById\('view-switcher'\)/);
-  assert.match(
-    signalLayout[1],
-    /const header = document\.getElementById\('view-switcher'\);\s*const headerBounds = isRenderedOnScreen\(header\) \? header\.getBoundingClientRect\(\) : null;/,
-    'a hidden view switcher can keep its rect — a rect test alone would anchor '
-      + 'the strip to an invisible header',
-  );
-  assert.match(
-    cockpitSrc,
-    /function isRenderedOnScreen\(element\) \{[\s\S]*?style\.display === 'none' \|\| style\.visibility === 'hidden' \|\| Number\(style\.opacity\) === 0[\s\S]*?rect\.width > 0 && rect\.height > 0;/,
-  );
+  const signals = fs.readFileSync(path.join(ROOT, 'src', 'cockpitViewControllerSignals.js'), 'utf8');
+  assert.doesNotMatch(signals, /cockpit-utility|isRenderedOnScreen/);
+  assert.doesNotMatch(mixin, /cockpit-utility-top/);
   assert.match(
     mixin,
     /_leftStackHudTransitionHandler = \(event\) => \{[\s\S]*?_scheduleLeftPanelLayout\(\{ reconsiderAutoCollapse: true \}\);[\s\S]*?this\.cockpitView\?\.scheduleContextLayout\(\);/,
     'the strip must remeasure on the same HUD fade the accordion does — the REC '
       + 'readout keeps its rect until the transition ends',
-  );
-  assert.doesNotMatch(
-    signalLayout[1],
-    /Math\.max\(120,/,
-    'the 120px corridor floor can never be reached by a 107px strip and only hid the collision',
-  );
-  assert.match(signalLayout[1], /const availableHeight = utilityAnchor\.maxHeight;/);
-  assert.match(signalLayout[1], /cockpit-utility-controls[\s\S]*?--cockpit-utility-max-height/);
-  assert.match(
-    css,
-    /\.cockpit-utility-controls\s*\{[\s\S]*?top:\s*var\(--cockpit-utility-top, var\(--left-stack-safe-top, var\(--left-stack-top\)\)\)/,
-    'the first frame before Cockpit publishes an anchor still needs the fallback chain',
   );
   assert.match(css, /body\.cockpit-mode #left-panel-stack\s*\{[\s\S]*?transition:\s*none;/);
 });
@@ -715,45 +617,19 @@ test('Cockpit side rulers stay behind interactive panel surfaces', () => {
   const sideRuler = css.match(/\.cockpit-altitude-rim\s*\{[\s\S]*?z-index:\s*(\d+);/);
   const context = css.match(/\.cockpit-context-window\s*\{[\s\S]*?z-index:\s*(\d+);/);
   const signals = css.match(/\.cockpit-signal-window\s*\{[\s\S]*?z-index:\s*(\d+);/);
-  const utilities = css.match(/\.cockpit-utility-controls\s*\{[\s\S]*?z-index:\s*(\d+);/);
-  assert.ok(cockpitHud && leftStack && sideRuler && context && signals && utilities);
+  const cards = layoutCss.match(/\.cockpit-dock-cards \{[\s\S]*?z-index:\s*(\d+);/);
+  assert.ok(cockpitHud && leftStack && sideRuler && context && signals && cards);
   assert.ok(Number(leftStack[1]) > Number(cockpitHud[1]));
   assert.ok(Number(context[1]) > Number(sideRuler[1]));
   assert.ok(Number(signals[1]) > Number(sideRuler[1]));
-  assert.ok(Number(utilities[1]) > Number(sideRuler[1]));
+  assert.ok(Number(cards[1]) > Number(sideRuler[1]));
 });
 
-test('Cockpit Display portals shared HUD, Detection, Parameters, and 3D controls', () => {
-  assert.match(
-    ui,
-    /_initCockpitDisplayPortal\(\) \{[\s\S]*?\['hud', this\._hudBtn\?\.closest[\s\S]*?\['detection', this\._detectionBtn\?\.closest[\s\S]*?\['parameters', this\._sliderPanel\][\s\S]*?\['models3d', this\._models3dBtn\?\.closest/,
-  );
-  assert.doesNotMatch(ui, /\['presets',/);
-  assert.match(
-    ui,
-    /group\.before\(anchor\)[\s\S]*?window\.addEventListener\('gev:cockpit-mode-changed', this\._cockpitDisplayModeHandler\)/,
-  );
-  assert.match(
-    ui,
-    /_setCockpitDisplayPortalActive\(active\) \{[\s\S]*?record\.slot\.append\(record\.group\)[\s\S]*?record\.anchor\.after\(record\.group\)/,
-  );
-  assert.match(
-    ui,
-    /window\.removeEventListener\('gev:cockpit-mode-changed', this\._cockpitDisplayModeHandler\)[\s\S]*?_setCockpitDisplayPortalActive\(false\)[\s\S]*?record\.anchor\.remove\(\)/,
-  );
-  assert.doesNotMatch(ui, /_cycleCockpitHud|_cockpitModels3dToggle|_cockpitDetectionToggle/);
+test('Display keeps one DOM owner per control and style parameters never portal', () => {
   assert.equal((html.match(/id="style-buttons"/g) || []).length, 1);
   assert.equal((html.match(/id="param-slider-panel"/g) || []).length, 1);
-  assert.match(html, /data-cockpit-display-slot="detection"[\s\S]*?data-cockpit-display-slot="parameters"[\s\S]*?data-cockpit-display-slot="models3d"/);
-  assert.match(ui, /_revealStyleParameters\(\) \{[\s\S]*?if \(this\._cockpitDisplayPortalActive\) return;/);
-  assert.match(radioMixin, /closest\?\.\('\.cockpit-vision-controls'\)\) return;/);
-  assert.match(ui, /_revealCockpitStyleParameters\(\{ openDisplay = false \} = \{\}\) \{[\s\S]*?openDisplay[\s\S]*?_setCockpitDisclosure\?\.\('display', true\)[\s\S]*?aria-expanded'\) !== 'true'[\s\S]*?classList\.remove\('collapsed'\)/);
-  assert.match(radioMixin, /if \(displayOpen\) this\._revealCockpitStyleParameters\(\);/);
-  assert.match(cockpitSrc, /setVisionMode\(modes\[nextIndex\], \{ revealParameters: true \}\);/);
-  assert.match(css, /\.cockpit-display-slot\s*\{[\s\S]*?display:\s*block;[\s\S]*?min-width:\s*0;/);
-  assert.match(css, /#cockpit-display-panel \.pp-toggle-group\s*\{\s*width:\s*100%/);
-  assert.match(css, /#cockpit-display-panel \.pp-toggle-group\s*\{[\s\S]*?min-width:\s*0;/);
-  assert.match(css, /#cockpit-display-panel \.pp-toggle-btn\s*\{[\s\S]*?width:\s*100%/);
+  assert.doesNotMatch(ui, /_cycleCockpitHud|_cockpitModels3dToggle|_cockpitDetectionToggle/);
+  assert.doesNotMatch(ui, /_revealCockpitStyleParameters/);
 });
 
 test('mobile Cockpit prioritizes flight instruments and collision-safe controls', () => {
@@ -765,9 +641,7 @@ test('mobile Cockpit prioritizes flight instruments and collision-safe controls'
   assert.match(mobileCockpit[1], /body\.cockpit-mode #intel-hud/);
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-context-window/);
   assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-signal-window/);
-  assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-controls[\s\S]*?bottom:\s*152px;/);
-  assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-control\.is-expanded[\s\S]*?top:\s*96px;/);
-  assert.match(mobileCockpit[1], /body\.cockpit-mode \.cockpit-utility-popover[\s\S]*?position:\s*static;/);
+  assert.match(layoutCss, /@media \(max-width: 760px\)[\s\S]*?\.cockpit-dock-cards \{ display: none; \}/);
   assert.doesNotMatch(mobileCockpit[1], /body\.cockpit-mode #view-switcher \{/, 'mobile RESET/EXIT follow the shared top-right row');
   assert.match(mobileCockpit[1], /body\.cockpit-mode #view-switcher button \{[\s\S]*?padding-inline:\s*9px;/);
 });
@@ -962,10 +836,7 @@ test('Cockpit zone grid: chip, bottom-right navigator and left-side rail clearan
     const rule = layoutCss.split(selector + ' {')[1];
     assert.match(rule.split('}')[0], /left:\s*var\(--cockpit-rail-safe-x\)/, selector);
   }
-  assert.match(css, /\.cockpit-help \{[\s\S]*?left:\s*var\(--cockpit-rail-safe-x\)/);
-  assert.match(layoutCss, /\.hud-top-right \{ display: none; \}/);
   assert.match(layoutCss, /\.cockpit-dock-br \{[\s\S]*?align-items:\s*flex-end;/);
-  assert.match(layoutCss, /data-collapsed="true"\] \{[\s\S]*?width:\s*var\(--cockpit-tab-w\)/);
 });
 
 test('Cockpit aircraft meta text also drives the FIRST PERSON chip tooltip', () => {

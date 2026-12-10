@@ -353,9 +353,7 @@ export const panelAdaptiveLayoutMixin = {
     const visiblePanels = panels.filter((panel) => (
       !exclusive || !panel.classList.contains('collapsed')
     ));
-    const displayScrollTop = this._displayPortalScrollRestoreOwner === 'standard'
-      ? this._standardDisplayScrollTop
-      : (this._ppToggles?.scrollTop || 0);
+    const displayScrollTop = this._ppToggles?.scrollTop || 0;
     // Measure intrinsic content, not the allocation written by the previous
     // layout pass. Display is the exception: its own scrollHeight already
     // exposes every control, and removing its live allocation can reset the
@@ -826,11 +824,6 @@ export const panelAdaptiveLayoutMixin = {
     stack.dataset.requiredHeightPct = ((requiredHeight / viewportHeight) * 100).toFixed(2);
     stack.dataset.tailAvailableHeightPct = ((tailAvailableHeight / viewportHeight) * 100).toFixed(2);
     stack.dataset.expandedCount = String(expandedPanels.length);
-
-    // Cockpit Display/Radio live in the opposite margin and no longer borrow
-    // this corridor: the left accordion's top is solved against left-lane
-    // obstacles, which put the strip straight through the briefing card.
-    // CockpitView.syncSignalLayout() owns `--cockpit-utility-top` instead.
 
     for (const panel of panels) {
       const hiddenSibling = shouldFocus && panel.classList.contains('collapsed');

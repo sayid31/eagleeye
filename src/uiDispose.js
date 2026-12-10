@@ -78,17 +78,6 @@ export const disposeMixin = {
       this._irFogWasEnabled = null;
     }
     this.cockpitView?.dispose();
-    if (this._cockpitDisplayModeHandler) {
-      window.removeEventListener('gev:cockpit-mode-changed', this._cockpitDisplayModeHandler);
-      this._cockpitDisplayModeHandler = null;
-    }
-    this._setCockpitDisplayPortalActive(false);
-    this._ppToggles?.removeEventListener('scroll', this._standardDisplayScrollHandler);
-    this._cockpitDisplayPanel?.removeEventListener('scroll', this._cockpitDisplayScrollHandler);
-    this._standardDisplayScrollHandler = null;
-    this._cockpitDisplayScrollHandler = null;
-    for (const record of this._cockpitDisplayPortalRecords) record.anchor.remove();
-    this._cockpitDisplayPortalRecords = [];
     this._dataManagerBeforeDestroyUnsubscribe?.();
     this._dataManagerBeforeDestroyUnsubscribe = null;
     this._dataManagerVisibilityGuardUnsubscribe?.();

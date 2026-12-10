@@ -170,6 +170,7 @@ updateContext(info, heading) {
     const readout = resolveCockpitContextReadout({ snapshot, info });
     if (!readout.visible) {
       this.context.hidden = true;
+      if (this.contextCard) this.contextCard.closest('.cockpit-dock-card').hidden = true;
       this.hud?.classList.remove('context-active');
       this.contextLayoutStamp = null;
       this.pushCockpitSignal(
@@ -182,6 +183,7 @@ updateContext(info, heading) {
     }
 
     this.context.hidden = false;
+    if (this.contextCard) this.contextCard.closest('.cockpit-dock-card').hidden = false;
     this.hud?.classList.add('context-active');
     if (this.contextSubject) {
       const installationCoverage = snapshot.cohorts

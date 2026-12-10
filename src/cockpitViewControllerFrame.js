@@ -123,8 +123,6 @@ exit({ restoreTracking = true } = {}) {
     this.regionalBriefSubjectId = null;
     document.body.classList.remove('cockpit-mode');
     this.onExited?.();
-    this.hud?.style.removeProperty('--cockpit-utility-top');
-    this.hud?.style.removeProperty('--cockpit-utility-max-height');
     if (this.hud) this.hud.hidden = true;
     if (this.route) this.route.hidden = true;
     this.clearPredictiveRoute();

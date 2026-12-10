@@ -16,18 +16,6 @@ export const COCKPIT_HUD_UPDATE_MS = 100;
 
 export const COCKPIT_CONTEXT_UPDATE_MS = 250;
 
-// Cockpit's Display/Radio strip hangs off the view switcher it shares the right
-// margin with, and never touches the briefing card underneath it.
-export const COCKPIT_UTILITY_HEADER_GAP_PX = 12;
-
-export const COCKPIT_UTILITY_SIGNAL_GAP_PX = 8;
-
-export const COCKPIT_UTILITY_MIN_TOP_PX = 96;
-
-export const COCKPIT_UTILITY_MIN_TOP_RATIO = 0.12;
-
-export const COCKPIT_UTILITY_LAUNCHER_MIN_HEIGHT_PX = 50;
-
 export const COCKPIT_GROUND_PROBE_MS = 500;
 
 export const COCKPIT_GROUND_WAIT_TIMEOUT_MS = 5000;

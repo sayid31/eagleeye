@@ -448,7 +448,7 @@ test('every explicit visual UI gesture claims restore authority before it mutate
     assertClaimsBefore(initUi.slice(startIndex, endIndex), mutation, label);
   }
 
-  const hudToggle = sourceBlock('  _initHUDToggle() {', '  _initCockpitDisplayPortal() {');
+  const hudToggle = sourceBlock('  _initHUDToggle() {', '  _updateHudButtonState() {');
   assertClaimsBefore(
     hudToggle.slice(
       hudToggle.indexOf("this._hudBtn.addEventListener('click'"),
@@ -460,7 +460,7 @@ test('every explicit visual UI gesture claims restore authority before it mutate
   assertClaimsBefore(
     hudToggle.slice(
       hudToggle.indexOf("this._detectionBtn.addEventListener('click'"),
-      hudToggle.indexOf('this._cockpitDisplayToggleBtn'),
+      hudToggle.length,
     ),
     'cycleDetectionMode()',
     'detection button',

@@ -301,7 +301,7 @@ test('detection is wired to the Contacts transaction, and cockpit no longer touc
   // The cockpit vision hook — the old trigger — must be out of the detection
   // business entirely, or leaving the cockpit turns detections off again.
   const visionHook = uiSource.slice(
-    uiSource.indexOf('_setCockpitVision(mode, active, { revealParameters = false } = {}) {'),
+    uiSource.indexOf('_setCockpitVision(mode, active) {'),
     uiSource.indexOf('_syncIrBoost() {'),
   );
   assert.ok(visionHook.length > 0, 'the cockpit vision hook is present in ui.js');

@@ -234,21 +234,6 @@ export class StyleManager {
     this._scenePanel = document.getElementById('scene-panel');
     this._cctvPanel = document.getElementById('cctv-panel');
     this._radioPanel = document.getElementById('radio-panel');
-    this._cockpitUtilityControls = document.getElementById('cockpit-utility-controls');
-    this._cockpitDisplayToggleBtn = document.getElementById('cockpit-display-toggle-btn');
-    this._cockpitDisplayPanel = document.getElementById('cockpit-display-panel');
-    this._cockpitDisplayPortalRecords = [];
-    this._cockpitDisplayPortalActive = false;
-    this._cockpitDisplayModeHandler = null;
-    this._cockpitRadioToggleBtn = document.getElementById('cockpit-radio-toggle-btn');
-    this._cockpitRadioPanel = document.getElementById('cockpit-radio-panel');
-    this._cockpitRadioEnableBtn = document.getElementById('cockpit-radio-enable-btn');
-    this._cockpitRadioStation = document.getElementById('cockpit-radio-station');
-    this._cockpitRadioPrevBtn = document.getElementById('cockpit-radio-prev-btn');
-    this._cockpitRadioPlayBtn = document.getElementById('cockpit-radio-play-btn');
-    this._cockpitRadioNextBtn = document.getElementById('cockpit-radio-next-btn');
-    this._cockpitRadioVolume = document.getElementById('cockpit-radio-volume');
-    this._cockpitRadioVolumeValue = document.getElementById('cockpit-radio-volume-value');
     this._radioLayerState = document.getElementById('radio-layer-state');
     this._radioEnableBtn = document.getElementById('radio-enable-btn');
     this._radioFilter = document.getElementById('radio-filter');
@@ -373,7 +358,7 @@ export class StyleManager {
       // permanently null and every facade read (tracked info, focusTarget)
       // would silently return nothing.
       getDataManager: () => this._dataManager,
-      onVisionChange: (mode, active, options) => this._setCockpitVision(mode, active, options),
+      onVisionChange: (mode, active) => this._setCockpitVision(mode, active),
       onCameraTakeover: () => this._stampNavigation({ cancelPendingSelection: false }),
       getInheritedVisionLabel: () => (
         STYLE_STATUS_LABELS[this.activeStyle]

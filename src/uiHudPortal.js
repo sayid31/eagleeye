@@ -251,7 +251,6 @@ export const hudPortalMixin = {
 /** Reveal the map-only parameter surface in the standard Display scroll owner. */
   _revealStyleParameters() {
     if (!this._sliderPanel?.classList.contains('active')) return;
-    if (this._cockpitDisplayPortalActive) return;
     this._sliderPanel.classList.remove('collapsed');
     this._syncPanelCollapseButton(this._sliderPanel);
     // Choosing a style never opens another rail panel: the parameters wait inside
@@ -287,104 +286,6 @@ _initHUDToggle() {
       cycleDetectionMode();
       this._syncShareState();
     });
-    this._cockpitDisplayToggleBtn?.addEventListener('click', () => {
-      const open = this._cockpitDisplayToggleBtn.getAttribute('aria-expanded') === 'true';
-      this._setCockpitDisclosure?.('display', !open);
-    });
-    this._initCockpitDisplayPortal();
-  },
-
-/**
-   * Reuses the production Display controls inside Cockpit without cloning
-   * stateful inputs or event listeners. Comment anchors preserve each group's
-   * exact home in the standard Display panel for exit and teardown.
-   * @returns {void}
-   */
-  _initCockpitDisplayPortal() {
-    const definitions = [
-      ['hud', this._hudBtn?.closest('.pp-toggle-group')],
-      ['detection', this._detectionBtn?.closest('.pp-toggle-group')],
-      ['parameters', this._sliderPanel],
-      ['models3d', this._models3dBtn?.closest('.pp-toggle-group')],
-    ];
-    this._cockpitDisplayPortalRecords = definitions.flatMap(([name, group]) => {
-      const slot = this._cockpitDisplayPanel?.querySelector(
-        `[data-cockpit-display-slot="${name}"]`,
-      );
-      if (!group || !slot || !group.parentNode) return [];
-      const anchor = document.createComment(`cockpit-display-home:${name}`);
-      group.before(anchor);
-      return [{ name, group, slot, anchor }];
-    });
-    this._standardDisplayScrollTop = this._ppToggles?.scrollTop || 0;
-    this._cockpitDisplayScrollTop = this._cockpitDisplayPanel?.scrollTop || 0;
-    this._standardDisplayScrollHandler = () => {
-      if (!this._cockpitDisplayPortalActive) {
-        this._standardDisplayScrollTop = this._ppToggles?.scrollTop || 0;
-      }
-    };
-    this._cockpitDisplayScrollHandler = () => {
-      if (this._cockpitDisplayPortalActive) {
-        this._cockpitDisplayScrollTop = this._cockpitDisplayPanel?.scrollTop || 0;
-      }
-    };
-    this._ppToggles?.addEventListener('scroll', this._standardDisplayScrollHandler, { passive: true });
-    this._cockpitDisplayPanel?.addEventListener('scroll', this._cockpitDisplayScrollHandler, { passive: true });
-    this._cockpitDisplayModeHandler = (event) => {
-      this._setCockpitDisplayPortalActive(event?.detail?.active === true);
-    };
-    window.addEventListener('gev:cockpit-mode-changed', this._cockpitDisplayModeHandler);
-    this._setCockpitDisplayPortalActive(document.body.classList.contains('cockpit-mode'));
-  },
-
-/**
-   * Moves the shared HUD, Detection, Parameters, and 3D controls into or out
-   * of Cockpit.
-   * @param {boolean} active Whether Cockpit owns the Display control groups.
-   * @returns {void}
-   */
-  _setCockpitDisplayPortalActive(active) {
-    const nextActive = active === true;
-    if (this._cockpitDisplayPortalActive === nextActive) return;
-    const focusedRecord = this._cockpitDisplayPortalRecords.find((record) => (
-      record.group.contains(document.activeElement)
-    ));
-    const focusedElement = focusedRecord ? document.activeElement : null;
-    this._displayPortalScrollRestoreOwner = nextActive ? 'cockpit' : 'standard';
-    this._cockpitDisplayPortalActive = nextActive;
-    for (const record of this._cockpitDisplayPortalRecords) {
-      if (nextActive) {
-        record.slot.append(record.group);
-      } else if (record.anchor.parentNode) {
-        record.anchor.after(record.group);
-      }
-    }
-    this._cockpitDisplayPanel?.classList.toggle('uses-shared-display-controls', nextActive);
-    requestAnimationFrame(() => {
-      if (nextActive && this._cockpitDisplayPanel) {
-        this._cockpitDisplayPanel.scrollTop = this._cockpitDisplayScrollTop;
-      }
-      if (!nextActive && this._ppToggles) {
-        this._ppToggles.scrollTop = this._standardDisplayScrollTop;
-      }
-      focusedElement?.focus?.({ preventScroll: true });
-      // Portal movement can trigger one more adaptive-layout/clamp pass after
-      // the first frame. Reapply the owning surface's saved position once the
-      // new layout has fully settled.
-      requestAnimationFrame(() => {
-        if (nextActive && this._cockpitDisplayPanel) {
-          this._cockpitDisplayPanel.scrollTop = this._cockpitDisplayScrollTop;
-        }
-        if (!nextActive && this._ppToggles) {
-          this._ppToggles.scrollTop = this._standardDisplayScrollTop;
-        }
-        if (this._displayPortalScrollRestoreOwner === (nextActive ? 'cockpit' : 'standard')) {
-          this._displayPortalScrollRestoreOwner = null;
-        }
-      });
-    });
-    this._layoutRightPanels();
-    this.cockpitView?.scheduleContextLayout();
   },
 
 /**

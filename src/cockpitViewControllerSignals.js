@@ -1,15 +1,15 @@
 // CockpitViewController signal feed and context/signal panel layout.
-import {
-  COCKPIT_UTILITY_LAUNCHER_MIN_HEIGHT_PX,
-  COCKPIT_UTILITY_MIN_TOP_PX,
-  COCKPIT_UTILITY_MIN_TOP_RATIO,
-  COCKPIT_UTILITY_HEADER_GAP_PX,
-  COCKPIT_UTILITY_SIGNAL_GAP_PX,
-} from './cockpitViewControllerConstants.js';
 import { formatAwarenessLabel } from './data/militaryAwarenessEngine.js';
-import { isRenderedOnScreen } from './cockpitViewControllerHelpers.js';
 import { nextDockState, railSafeX } from './cockpitDockModel.js';
-import { resolveCockpitUtilityAnchor, resolveCockpitUtilityLayout } from './cockpitUtilityLayout.js';
+
+/** Mirrors a dock's open state onto its top-right toggle card. */
+function syncDockCard(card, name, expanded) {
+  if (!card) return;
+  card.setAttribute('aria-expanded', String(expanded));
+  card.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} ${name} panel`);
+  card.title = `${expanded ? 'Collapse' : 'Expand'} ${name} panel`;
+  card.textContent = expanded ? '▶' : '◀';
+}
 
 export const signalsMixin = {
 renderCockpitSignals() {
@@ -135,6 +135,7 @@ setContextCollapsed(collapsed) {
       const icon = this.contextToggle.querySelector('.material-symbols-outlined');
       if (icon) icon.textContent = expanded ? 'chevron_left' : 'chevron_right';
     }
+    syncDockCard(this.contextCard, 'Contact', !this.contextCollapsed);
     if (this.active && wasCollapsed && !this.contextCollapsed) {
       window.dispatchEvent(new CustomEvent('gev:cockpit-context-expanded'));
       this.applyDockState({ type: 'expand', dock: 'context' });
@@ -164,6 +165,7 @@ setSignalCollapsed(collapsed, { user = false } = {}) {
       const icon = this.signalToggle.querySelector('.material-symbols-outlined');
       if (icon) icon.textContent = expanded ? 'right_panel_close' : 'right_panel_open';
     }
+    syncDockCard(this.signalCard, 'Live Signals', !this.signalCollapsed);
     if (this.signalCollapsed) this.stopBriefRotation();
     else this.startBriefRotation({ reset: true });
     if (this.active && wasCollapsed && !this.signalCollapsed) {
@@ -195,20 +197,8 @@ syncContextLayout() {
 
 syncSignalLayout() {
     if (!this.signalStream || this.signalStream.hidden) return;
-    const utilityControls = document.getElementById('cockpit-utility-controls');
     if (window.matchMedia('(max-width: 760px)').matches) {
       this.signalStream.dataset.layoutMode = 'compact-top';
-      utilityControls?.classList.remove('layout-primary-only');
-      utilityControls?.querySelectorAll('.cockpit-utility-control').forEach((control) => {
-        const hiddenSibling = Boolean(
-          utilityControls.querySelector('.cockpit-utility-control.is-expanded')
-          && !control.classList.contains('is-expanded')
-        );
-        control.setAttribute('aria-hidden', String(hiddenSibling));
-      });
-      this.hud?.style.removeProperty('--cockpit-utility-top');
-      this.hud?.style.removeProperty('--cockpit-utility-max-height');
-      this.hud?.style.removeProperty('--cockpit-utility-expanded-max-height');
       this.signalStream.style.removeProperty('--cockpit-signal-right');
       this.signalStream.style.removeProperty('--cockpit-signal-top');
       this.signalStream.style.removeProperty('--cockpit-signal-max-height');
@@ -220,57 +210,6 @@ syncSignalLayout() {
     this.signalStream.style.setProperty('--cockpit-signal-right', `${desktopInset.toFixed(1)}px`);
     this.signalStream.style.removeProperty('--cockpit-signal-top');
     this.signalStream.style.removeProperty('--cockpit-signal-max-height');
-    const signalBounds = this.signalStream.getBoundingClientRect();
-    const utilityBounds = utilityControls?.getBoundingClientRect();
-    if (utilityBounds) {
-      const expandedControl = utilityControls?.querySelector('.cockpit-utility-control.is-expanded');
-      const collapsedControl = utilityControls?.querySelector(
-        '.cockpit-utility-control:not(.is-expanded)',
-      );
-      const collapsedLauncher = collapsedControl?.querySelector('.cockpit-utility-launcher');
-      const expandedHeight = expandedControl
-        ? Math.max(expandedControl.scrollHeight, expandedControl.getBoundingClientRect().height)
-        : 0;
-      const collapsedHeight = collapsedLauncher
-        ? Math.max(COCKPIT_UTILITY_LAUNCHER_MIN_HEIGHT_PX, collapsedLauncher.scrollHeight)
-        : 0;
-      // Cockpit owns this anchor outright. The strip used to inherit the left
-      // accordion's committed top, which is solved against left-lane obstacles
-      // and dropped the strip straight through the briefing card below it.
-      // The strip hangs under the view switcher (REC is hidden in Cockpit and
-      // RESET/EXIT sit top-right); no switcher on screen means no header offset.
-      const header = document.getElementById('view-switcher');
-      const headerBounds = isRenderedOnScreen(header) ? header.getBoundingClientRect() : null;
-      const utilityAnchor = resolveCockpitUtilityAnchor({
-        headerBottom: headerBounds ? headerBounds.bottom : 0,
-        signalTop: signalBounds.top,
-        stripHeight: utilityBounds.height,
-        viewportHeight: window.innerHeight,
-        collapsedHeight,
-        headerGap: COCKPIT_UTILITY_HEADER_GAP_PX,
-        signalGap: COCKPIT_UTILITY_SIGNAL_GAP_PX,
-        minTopFloor: COCKPIT_UTILITY_MIN_TOP_PX,
-        minTopRatio: COCKPIT_UTILITY_MIN_TOP_RATIO,
-      });
-      const availableHeight = utilityAnchor.maxHeight;
-      this.hud?.style.setProperty('--cockpit-utility-top', `${utilityAnchor.top.toFixed(1)}px`);
-      this.hud?.style.setProperty('--cockpit-utility-max-height', `${availableHeight.toFixed(2)}px`);
-      const utilityLayout = expandedControl && collapsedControl
-        ? resolveCockpitUtilityLayout({ availableHeight, expandedHeight, collapsedHeight })
-        : { primaryOnly: false, expandedMaxHeight: availableHeight };
-      utilityControls?.classList.toggle('layout-primary-only', utilityLayout.primaryOnly);
-      this.hud?.style.setProperty(
-        '--cockpit-utility-expanded-max-height',
-        `${utilityLayout.expandedMaxHeight.toFixed(2)}px`,
-      );
-      utilityControls?.querySelectorAll('.cockpit-utility-control').forEach((control) => {
-        const hiddenSibling = utilityLayout.primaryOnly && control === collapsedControl;
-        control.setAttribute('aria-hidden', String(hiddenSibling));
-        if (hiddenSibling && control.contains(document.activeElement)) {
-          expandedControl?.querySelector('.cockpit-utility-glyph')?.focus({ preventScroll: true });
-        }
-      });
-    }
   },
 };
 

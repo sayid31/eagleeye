@@ -108,12 +108,14 @@ export class CockpitViewController {
     this.contextPrevious = document.getElementById('cockpit-context-previous');
     this.contextNext = document.getElementById('cockpit-context-next');
     this.contextToggle = document.getElementById('cockpit-context-toggle');
+    this.contextCard = document.getElementById('cockpit-context-card-btn');
     this.weatherToggle = document.getElementById('cockpit-weather-toggle');
     this.weatherState = document.getElementById('cockpit-weather-state');
     this.contextCollapsed = false;
     this.signalStream = document.getElementById('cockpit-signal-stream');
     this.signalList = document.getElementById('cockpit-signal-list');
     this.signalToggle = document.getElementById('cockpit-signal-toggle');
+    this.signalCard = document.getElementById('cockpit-signal-card-btn');
     this.briefKicker = document.getElementById('cockpit-brief-kicker');
     this.briefSubtitle = document.getElementById('cockpit-brief-subtitle');
     this.briefPrevious = document.getElementById('cockpit-brief-previous');
@@ -184,6 +186,7 @@ export class CockpitViewController {
     this._listen(this.contextPrevious, 'click', () => this.navigateContext(-1, { origin: 'user' }));
     this._listen(this.contextNext, 'click', () => this.navigateContext(1, { origin: 'user' }));
     this._listen(this.contextToggle, 'click', () => this.setContextCollapsed(!this.contextCollapsed));
+    this._listen(this.contextCard, 'click', () => this.setContextCollapsed(!this.contextCollapsed));
     this._listen(this.weatherToggle, 'click', () => {
       const enabled = this.weatherToggle.getAttribute('aria-pressed') !== 'true';
       this.syncWeatherToggle(enabled);
@@ -195,6 +198,10 @@ export class CockpitViewController {
       this.syncWeatherToggle(event?.detail?.enabled !== false);
     });
     this._listen(this.signalToggle, 'click', () => this.setSignalCollapsed(
+      !this.signalCollapsed,
+      { user: true },
+    ));
+    this._listen(this.signalCard, 'click', () => this.setSignalCollapsed(
       !this.signalCollapsed,
       { user: true },
     ));

@@ -7,17 +7,17 @@ import {
 
 /**
  * Prototype mixin for StyleManager (see `ui.js`): Radio panel wiring (the main
- * Radio panel and the Cockpit-style Radio companion), tuner drag/click/keyboard handling, and the full state-driven
+ * Radio panel), tuner drag/click/keyboard handling, and the full state-driven
  * panel re-render.
  *
  * This is a mechanical method-body relocation to shrink `ui.js`, not a logic
  * extraction: fields (`this._radioPanel`, `this._radioTunerAbort`, the various
- * `_cockpitRadio*` DOM refs, etc.) are still declared and
+ * DOM refs, etc.) are still declared and
  * initialized in the `StyleManager` constructor in `ui.js`; only the method
  * bodies live here. `this.foo()` calls into the rest of the prototype
- * (`_refreshRadioTunerBand`, `_revealCockpitStyleParameters`,
+ * (`_refreshRadioTunerBand`,
  * `_runUserFacingContextAction`, `_scheduleRightPanelLayout`,
- * `_setCockpitDisclosure`, `setPanelCollapsed`, etc.)
+ * `setPanelCollapsed`, etc.)
  * and reads of `this._dataManager` resolve normally via prototype dispatch —
  * no call site anywhere in `ui.js` needed to change. Please don't "fix" this
  * into a delegate/composed object; that would require rewriting every one of
@@ -33,43 +33,6 @@ export const radioPanelMixin = {
     this._radioTunerAbort?.abort();
     this._radioTunerAbort = new AbortController();
     const tunerListenerOptions = { signal: this._radioTunerAbort.signal };
-    const setCockpitDisclosure = (kind, expanded, { returnFocus = false } = {}) => {
-      const displayOpen = kind === 'display' && Boolean(expanded);
-      const radioOpen = kind === 'radio' && Boolean(expanded);
-      if (displayOpen || radioOpen) this.cockpitView?.setSignalCollapsed(true);
-      if (this._cockpitDisplayPanel) this._cockpitDisplayPanel.hidden = !displayOpen;
-      if (this._cockpitRadioPanel) this._cockpitRadioPanel.hidden = !radioOpen;
-      this._cockpitDisplayToggleBtn?.closest('.cockpit-utility-control')
-        ?.classList.toggle('is-expanded', displayOpen);
-      this._cockpitRadioToggleBtn?.closest('.cockpit-utility-control')
-        ?.classList.toggle('is-expanded', radioOpen);
-      this._cockpitDisplayToggleBtn?.setAttribute('aria-expanded', String(displayOpen));
-      this._cockpitRadioToggleBtn?.setAttribute('aria-expanded', String(radioOpen));
-      if (displayOpen) this._revealCockpitStyleParameters();
-      if (this._cockpitDisplayToggleBtn) {
-        const action = displayOpen ? 'Collapse' : 'Expand';
-        this._cockpitDisplayToggleBtn.textContent = displayOpen ? '▶' : '◀';
-        this._cockpitDisplayToggleBtn.setAttribute('aria-label', `${action} Cockpit view options`);
-        this._cockpitDisplayToggleBtn.title = `${action} Cockpit view options`;
-      }
-      if (this._cockpitRadioToggleBtn) {
-        const action = radioOpen ? 'Collapse' : 'Expand';
-        this._cockpitRadioToggleBtn.textContent = radioOpen ? '▶' : '◀';
-        this._cockpitRadioToggleBtn.setAttribute('aria-label', `${action} Cockpit Radio controls`);
-        this._cockpitRadioToggleBtn.title = `${action} Cockpit Radio controls`;
-      }
-      if (!expanded && returnFocus) {
-        (kind === 'display' ? this._cockpitDisplayToggleBtn : this._cockpitRadioToggleBtn)
-          ?.focus({ preventScroll: true });
-      }
-      if (!displayOpen && !radioOpen
-          && this.cockpitView?.active
-          && !this.cockpitView.signalUserCollapsed) {
-        this.cockpitView.setSignalCollapsed(false);
-      }
-      this.cockpitView?.scheduleContextLayout();
-    };
-    this._setCockpitDisclosure = setCockpitDisclosure;
     const syncTunerTape = (coordinate) => {
       const scale = this._radioTuner?.querySelector('.radio-tuner-scale');
       const dial = this._radioTuner?.querySelector('.radio-tuner-dial');
@@ -278,35 +241,6 @@ export const radioPanelMixin = {
       }
     };
     this._radioEnableBtn?.addEventListener('click', () => void toggleRadio(this._radioEnableBtn));
-    this._cockpitRadioEnableBtn?.addEventListener('click', () => void toggleRadio(this._cockpitRadioEnableBtn));
-    this._cockpitRadioToggleBtn?.addEventListener('click', () => {
-      const open = this._cockpitRadioToggleBtn.getAttribute('aria-expanded') === 'true';
-      setCockpitDisclosure('radio', !open);
-    });
-    document.addEventListener('pointerdown', (event) => {
-      if (!this._cockpitUtilityControls || event.target?.closest?.('#cockpit-utility-controls')) return;
-      if (event.target?.closest?.('.cockpit-vision-controls')) return;
-      if (event.target?.closest?.('#left-panel-stack, #cockpit-context')) return;
-      setCockpitDisclosure('display', false);
-      setCockpitDisclosure('radio', false);
-    }, tunerListenerOptions);
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      const displayOpen = this._cockpitDisplayToggleBtn?.getAttribute('aria-expanded') === 'true';
-      const radioOpen = this._cockpitRadioToggleBtn?.getAttribute('aria-expanded') === 'true';
-      if (!displayOpen && !radioOpen) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setCockpitDisclosure(displayOpen ? 'display' : 'radio', false, { returnFocus: true });
-    }, { capture: true, signal: this._radioTunerAbort.signal });
-    window.addEventListener('gev:cockpit-mode-changed', (event) => {
-      if (event?.detail?.active) return;
-      setCockpitDisclosure('display', false);
-      setCockpitDisclosure('radio', false);
-    }, tunerListenerOptions);
-    window.addEventListener('gev:cockpit-signal-expanded', () => {
-      setCockpitDisclosure('display', false);
-    }, tunerListenerOptions);
     window.addEventListener('gev:cockpit-context-expanded', () => {
       this.setPanelCollapsed('data-panel', true);
     }, tunerListenerOptions);
@@ -337,17 +271,6 @@ export const radioPanelMixin = {
     this._radioVolume?.addEventListener('input', () => {
       const value = Number(this._radioVolume.value);
       if (this._radioVolumeValue) this._radioVolumeValue.textContent = `${value}%`;
-      this._dataManager?.setLayerParams('radio', { volume: value / 100 }, { origin: 'user' });
-    });
-    // Cockpit owns the Cesium camera even though it intentionally clears
-    // viewer.trackedEntity. Station changes must never start the map-view
-    // rotation/fallback flights that would compete with its preUpdate pose.
-    this._cockpitRadioPrevBtn?.addEventListener('click', () => cycleRadio(-1, { rotate: false }));
-    this._cockpitRadioNextBtn?.addEventListener('click', () => cycleRadio(1, { rotate: false }));
-    this._cockpitRadioPlayBtn?.addEventListener('click', () => void this._dataManager?.callLayerMethod('radio', 'togglePlayback', { origin: 'user' }));
-    this._cockpitRadioVolume?.addEventListener('input', () => {
-      const value = Number(this._cockpitRadioVolume.value);
-      if (this._cockpitRadioVolumeValue) this._cockpitRadioVolumeValue.textContent = `${value}%`;
       this._dataManager?.setLayerParams('radio', { volume: value / 100 }, { origin: 'user' });
     });
     const updateTunerFromPointer = (event) => {
@@ -530,18 +453,6 @@ export const radioPanelMixin = {
       );
       this._radioEnableBtn.disabled = transitioning;
     }
-    if (this._cockpitRadioEnableBtn) {
-      this._cockpitRadioEnableBtn.classList.toggle('active', enabled);
-      this._cockpitRadioEnableBtn.setAttribute('aria-pressed', String(enabled));
-      this._cockpitRadioEnableBtn.textContent = transitioning
-        ? RADIO_LIFECYCLE_TEXT[lifecycleState]
-        : (uncertain ? 'ALIGN' : (enabled ? 'TURN OFF' : 'TURN ON'));
-      this._cockpitRadioEnableBtn.setAttribute(
-        'aria-label',
-        uncertain ? 'Sync Radio — cycle uncertain' : `${enabled ? 'Turn off' : 'Turn on'} Radio`,
-      );
-      this._cockpitRadioEnableBtn.disabled = transitioning;
-    }
 
     if (this._radioFilter) {
       const prior = state.filter || 'all';
@@ -611,8 +522,6 @@ export const radioPanelMixin = {
 
     if (this._radioPrevBtn) this._radioPrevBtn.disabled = !interactive || !hasStations;
     if (this._radioNextBtn) this._radioNextBtn.disabled = !interactive || !hasStations;
-    if (this._cockpitRadioPrevBtn) this._cockpitRadioPrevBtn.disabled = !interactive || !hasStations;
-    if (this._cockpitRadioNextBtn) this._cockpitRadioNextBtn.disabled = !interactive || !hasStations;
     if (this._radioPlayBtn) {
       const action = activePlayback ? 'Pause' : (state.audioState === 'paused' ? 'Continue' : 'Play');
       this._radioPlayBtn.disabled = !interactive || !hasStations;
@@ -620,31 +529,11 @@ export const radioPanelMixin = {
       this._radioPlayBtn.textContent = action.toUpperCase();
       this._radioPlayBtn.setAttribute('aria-label', `${action} ${selected ? 'selected' : 'nearest'} radio station`);
     }
-    if (this._cockpitRadioPlayBtn) {
-      const action = activePlayback ? 'Pause' : (state.audioState === 'paused' ? 'Continue' : 'Play');
-      this._cockpitRadioPlayBtn.disabled = !interactive || !hasStations;
-      this._cockpitRadioPlayBtn.classList.toggle('active', activePlayback);
-      this._cockpitRadioPlayBtn.textContent = activePlayback ? 'Ⅱ' : '▶';
-      this._cockpitRadioPlayBtn.setAttribute('aria-label', `${action} ${selected ? 'selected' : 'nearest'} radio station`);
-      this._cockpitRadioPlayBtn.title = action;
-    }
     if (this._radioStopBtn) this._radioStopBtn.disabled = !interactive || state.audioState === 'stopped';
     if (this._radioVolume) this._radioVolume.disabled = !interactive;
     if (this._radioVolume && document.activeElement !== this._radioVolume) {
       this._radioVolume.value = String(Math.round(state.volume * 100));
       if (this._radioVolumeValue) this._radioVolumeValue.textContent = `${Math.round(state.volume * 100)}%`;
-    }
-    if (this._cockpitRadioVolume && document.activeElement !== this._cockpitRadioVolume) {
-      this._cockpitRadioVolume.value = String(Math.round(state.volume * 100));
-    }
-    if (this._cockpitRadioVolume) this._cockpitRadioVolume.disabled = !interactive;
-    if (this._cockpitRadioVolumeValue) {
-      this._cockpitRadioVolumeValue.textContent = `${Math.round(state.volume * 100)}%`;
-    }
-    if (this._cockpitRadioStation) {
-      this._cockpitRadioStation.textContent = uncertain
-        ? 'UNCERTAIN'
-        : (selected?.name || (state.loading ? 'SYNC' : 'READY'));
     }
     if (this._radioPlaybackState) {
       const catalogSuffix = state.degraded

@@ -1,27 +1,5 @@
 // Helper functions moved out of cockpitViewController.js.
 
-/**
- * Whether an element currently occupies screen space a layout must respect.
- *
- * A rect alone is not enough: `visibility: hidden` and `opacity: 0` (how the
- * Intel HUD retires as a whole) leave the rect intact, so anything anchoring to
- * a HUD readout must walk the ancestors as well.
- *
- * @param {Element|null|undefined} element - Candidate element.
- * @returns {boolean} True when the element is painted and has area.
- */
-export function isRenderedOnScreen(element) {
-  if (!element) return false;
-  for (let node = element; node instanceof Element; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
-      return false;
-    }
-  }
-  const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0;
-}
-
 export function formatCockpitBriefAge(value) {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp)) return 'TIME UNKNOWN';

@@ -156,7 +156,7 @@ export const styleStagesMixin = {
   },
 
 /** Apply a temporary cockpit-only CRT/NVG/FLIR/NOIR post-process override. */
-  _setCockpitVision(mode, active, { revealParameters = false } = {}) {
+  _setCockpitVision(mode, active) {
     const next = active ? normalizeCockpitVisionMode(mode) : 'optical';
     if (!this.stages) return;
     if (!active) {
@@ -169,7 +169,6 @@ export const styleStagesMixin = {
       this._cockpitVisionMode = 'optical';
       this._syncIrBoost(); // Cockpit exit: fall back to the map preset's IR state
       this._updateSliderPanel(this.activeStyle, { reveal: false });
-      this._revealCockpitStyleParameters({ openDisplay: revealParameters });
       return;
     }
     if (!this._cockpitVisionRestore) {
@@ -181,7 +180,6 @@ export const styleStagesMixin = {
       this._cockpitVisionMode = next;
       this._syncIrBoost();
       this._updateSliderPanel(this.activeStyle, { reveal: false });
-      this._revealCockpitStyleParameters({ openDisplay: revealParameters });
       return;
     }
     const target = applyCockpitVisionStageIntensities(this.stages, next, this._cockpitVisionRestore);
@@ -189,7 +187,6 @@ export const styleStagesMixin = {
     this._cockpitVisionMode = next;
     this._syncIrBoost(); // Cockpit vision override ('nvg'/'thermal' boost; CRT/NOIR clear)
     this._updateSliderPanel(target || null, { reveal: false });
-    this._revealCockpitStyleParameters({ openDisplay: revealParameters });
   },
 
 /** IR hot-target boost (owner playtest 2026-08-16): under the luminance-
@@ -232,21 +229,6 @@ export const styleStagesMixin = {
     );
     for (const name of Object.keys(this.stages)) this.transitions.delete(name);
     this.cockpitView.setVisionMode(this.cockpitView.visionMode);
-  },
-
-/** Reveal shared style parameters, optionally opening Cockpit Display first. */
-  _revealCockpitStyleParameters({ openDisplay = false } = {}) {
-    if (!this.cockpitView?.active || !this._sliderPanel?.classList.contains('active')) return;
-    if (openDisplay && this._cockpitDisplayToggleBtn?.getAttribute('aria-expanded') !== 'true') {
-      this._setCockpitDisclosure?.('display', true);
-      return;
-    }
-    if (this._cockpitDisplayToggleBtn?.getAttribute('aria-expanded') !== 'true') return;
-    this._sliderPanel.classList.remove('collapsed');
-    this._syncPanelCollapseButton(this._sliderPanel);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      this._sliderPanel?.scrollIntoView?.({ block: 'nearest' });
-    }));
   },
 
 /**

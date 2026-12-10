@@ -217,7 +217,7 @@ test('no unchanged Realtime tool definition drifts silently', () => {
 });
 
 test('Radio volume and mission speed share the Sharpen slider visual language', () => {
-  for (const id of ['cockpit-radio-volume', 'radio-volume']) {
+  for (const id of ['radio-volume']) {
     assert.match(
       html,
       new RegExp(`id="${id}"[^>]*class="gev-quantitative-slider"[^>]*type="range"`),
@@ -244,10 +244,7 @@ test('Radio is nested inside Context with separate disclosure and power controls
   assert.ok(contextStart >= 0 && radioStart > contextStart && radioStart < contextEnd);
   assert.match(html, /id="radio-panel"[^>]*data-panel-id="radio-panel"/);
   assert.match(html, /aria-label="Radio playback"/);
-  assert.match(html, /id="cockpit-radio-panel"[^>]*aria-label="Compact Cockpit Radio controls"[^>]*hidden/);
-  assert.match(html, /id="cockpit-radio-enable-btn"[^>]*aria-pressed="false"/);
-  assert.match(html, /id="cockpit-radio-(?:prev|play|next)-btn"/);
-  assert.match(html, /id="cockpit-radio-volume"/);
+  assert.doesNotMatch(html, /cockpit-radio-/, 'Radio is reached from Context, not from a cockpit-only strip');
   assert.match(html, /id="radio-tuner"[^>]*hidden/);
   assert.match(html, /id="radio-tuner-band-label">DIRECTORY BAND/);
   assert.match(html, /id="radio-tuner-slider"[^>]*type="range"/);
