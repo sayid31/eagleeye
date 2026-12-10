@@ -302,7 +302,9 @@ test('doctor reports the local Indonesia CCTV pack by path and count, never its 
   try {
     const [absent] = inspectLocalCctvPacks({ environment: {}, rootDir: root });
     assert.equal(absent.status, 'absent');
-    assert.equal(absent.summary, 'Indonesia CCTV pack: not installed (path .gev-data/cctv/indonesia_unofficial.json)');
+    // The product builds the path with path.join, so it is backslash-separated on Windows.
+    const defaultPackPath = path.join('.gev-data', 'cctv', 'indonesia_unofficial.json');
+    assert.equal(absent.summary, `Indonesia CCTV pack: not installed (path ${defaultPackPath})`);
 
     // The dotenv override is honoured like the server's, and the line shows only a count.
     writeFileSync(path.join(root, 'pack.json'), '[{"id":"a","url":"https://cctv.example.test/a.m3u8"}]');
@@ -319,7 +321,7 @@ test('doctor reports the local Indonesia CCTV pack by path and count, never its 
       capabilities: buildCapabilitySummary({}),
       cctvPacks: [absent],
     });
-    assert.match(report, /Indonesia CCTV pack: not installed \(path \.gev-data\/cctv\/indonesia_unofficial\.json\)/);
+    assert.ok(report.includes(`Indonesia CCTV pack: not installed (path ${defaultPackPath})`));
     assert.doesNotMatch(report, /example\.test/);
   } finally {
     rmSync(root, { recursive: true, force: true });
