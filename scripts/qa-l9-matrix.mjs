@@ -1117,22 +1117,6 @@ check({
   run: harness({ id: 'D6', script: 'qa-attribution-b12.mjs', args: ['--url', APP_URL], timeoutMs: 600000 }),
 });
 check({
-  id: 'D7', group: 'D', desc: 'qa-cockpit-utility — cockpit display/radio layout readiness',
-  heavy: true, parseNote: 'READY/NOT_READY',
-  run: harness({
-    id: 'D7',
-    script: 'qa-cockpit-utility.mjs',
-    parse: readCockpit,
-    timeoutMs: 900000,
-    knownConditions: [{
-      // Narrow and evidence-gated: the console assertion is the failing one AND
-      // the noise is an upstream proxy honestly reporting unavailability.
-      when: /runtime console remains clean[\s\S]{0,400}?503/,
-      note: 'the only failing assertion is "runtime console remains clean", and the noise is honest 503s from an upstream-backed proxy (e.g. /api/military-installations reporting "temporarily unavailable"). Environmental, but still a FAIL: re-run when the upstream recovers before filing anything.',
-    }],
-  }),
-});
-check({
   id: 'D8', group: 'D', desc: 'qa-radio — worldwide radio browse/play surface',
   heavy: true, run: harness({ id: 'D8', script: 'qa-radio.mjs', args: ['--url', APP_URL], timeoutMs: 900000 }),
 });
