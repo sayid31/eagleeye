@@ -70,6 +70,7 @@ export const PASSWORD_COPY = Object.freeze({
   /** @param {number} max */
   requirementMax: (max) => `At most ${max} characters`,
   requirementIdentity: 'Not your email or name',
+  requirementCommon: 'Not a commonly used password',
   requirementDifferent: 'Different from your current password',
   requirementMatch: 'Both new passwords match',
   requirementMet: 'met',
@@ -91,6 +92,7 @@ export const PASSWORD_ERRORS = Object.freeze({
   TOO_SHORT: (min) => `The new password must be at least ${min} characters.`,
   TOO_LONG: `The new password must be at most ${PASSWORD_MAX} characters.`,
   MATCHES_IDENTITY: 'The new password cannot be the same as your email or name.',
+  TOO_COMMON: 'That password is too common. Choose a less predictable one.',
   INVALID_PASSWORD: 'Current password is incorrect.',
   PASSWORD_WEAK: 'The new password does not meet the requirements (length, not your email or name).',
   CREDENTIAL_ACCOUNT_NOT_FOUND: 'This account does not use a password (it signs in with Google).',

@@ -9,6 +9,7 @@
  */
 
 import { isAdminRole, normalizeEmail } from './authRoles.mjs';
+import { isCommonPassword } from './commonPasswords.mjs';
 
 export const PASSWORD_MIN_USER = 12;
 export const PASSWORD_MIN_ADMIN = 15;
@@ -30,7 +31,7 @@ export function minPasswordLength(role) {
 /**
  * @param {unknown} password
  * @param {{email?: string, name?: string, role?: string}} [identity]
- * @returns {{ok: true} | {ok: false, code: 'PASSWORD_WEAK', reason: 'too_short' | 'too_long' | 'matches_identity', min: number}}
+ * @returns {{ok: true} | {ok: false, code: 'PASSWORD_WEAK', reason: 'too_short' | 'too_long' | 'matches_identity' | 'too_common', min: number}}
  */
 export function validatePassword(password, { email, name, role } = {}) {
   const min = minPasswordLength(role);
@@ -39,6 +40,7 @@ export function validatePassword(password, { email, name, role } = {}) {
   if ([...value].length < min) return weak('too_short');
   if ([...value].length > PASSWORD_MAX) return weak('too_long');
   if (matchesIdentity(value, { email, name })) return weak('matches_identity');
+  if (isCommonPassword(value)) return weak('too_common');
   return { ok: true };
 }
 
@@ -60,7 +62,7 @@ export function matchesIdentity(value, { email, name } = {}) {
  * listed only once the limit is exceeded.
  * @param {unknown} password
  * @param {{email?: string, name?: string, role?: string}} [identity]
- * @returns {Array<{id: 'min' | 'max' | 'identity', state: 'neutral' | 'unmet' | 'met'}>}
+ * @returns {Array<{id: 'min' | 'max' | 'identity' | 'common', state: 'neutral' | 'unmet' | 'met'}>}
  */
 export function evaluatePasswordRules(password, { email, name, role } = {}) {
   const value = typeof password === 'string' ? password : '';
@@ -69,6 +71,7 @@ export function evaluatePasswordRules(password, { email, name, role } = {}) {
   const rules = [{ id: 'min', state: state(length >= minPasswordLength(role)) }];
   if (length > PASSWORD_MAX) rules.push({ id: 'max', state: 'unmet' });
   rules.push({ id: 'identity', state: state(!matchesIdentity(value, { email, name })) });
+  rules.push({ id: 'common', state: state(!isCommonPassword(value)) });
   return rules;
 }
 

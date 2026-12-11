@@ -18,7 +18,7 @@ import { PASSWORD_COPY, PASSWORD_ERRORS } from '../copy/en/login.js';
  * else unmet or met). The minimum comes from the shared policy (12 for user, 15 for admin and super_admin).
  * @param {{currentPassword: string, newPassword: string, confirm: string}} input
  * @param {{email?: string, name?: string, role?: string}} [identity]
- * @returns {Array<{id: 'length' | 'max' | 'identity' | 'different' | 'match', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
+ * @returns {Array<{id: 'length' | 'max' | 'identity' | 'common' | 'different' | 'match', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
  */
 export function passwordRequirements({ currentPassword, newPassword, confirm }, identity = {}) {
   const typed = newPassword.length > 0;
@@ -28,6 +28,7 @@ export function passwordRequirements({ currentPassword, newPassword, confirm }, 
     { id: 'length', label: PASSWORD_COPY.requirementLength(minPasswordLength(identity.role)), state: policy.min },
     ...(policy.max ? [{ id: 'max', label: PASSWORD_COPY.requirementMax(PASSWORD_MAX), state: policy.max }] : []),
     { id: 'identity', label: PASSWORD_COPY.requirementIdentity, state: policy.identity },
+    { id: 'common', label: PASSWORD_COPY.requirementCommon, state: policy.common },
     { id: 'different', label: PASSWORD_COPY.requirementDifferent, state: state(newPassword !== currentPassword) },
     { id: 'match', label: PASSWORD_COPY.requirementMatch, state: state(confirm === newPassword) },
   ];
@@ -45,6 +46,7 @@ export function changePasswordIssue({ currentPassword, newPassword, confirm }, i
   if (!verdict.ok) {
     if (verdict.reason === 'too_short') return { field: 'next', message: PASSWORD_ERRORS.TOO_SHORT(verdict.min) };
     if (verdict.reason === 'too_long') return { field: 'next', message: PASSWORD_ERRORS.TOO_LONG };
+    if (verdict.reason === 'too_common') return { field: 'next', message: PASSWORD_ERRORS.TOO_COMMON };
     return { field: 'next', message: PASSWORD_ERRORS.MATCHES_IDENTITY };
   }
   if (newPassword === currentPassword) return { field: 'next', message: PASSWORD_ERRORS.SAME_AS_CURRENT };

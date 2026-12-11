@@ -6,6 +6,10 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-11 — Common passwords are blocked with a bundled local list, not HIBP
+
+NIST SP 800-63B asks verifiers to refuse commonly used passwords. We check a bundled 10k list (SecLists, MIT; `src/auth/commonPasswords.data.mjs`) instead of the Have I Been Pwned range API: no network call at password creation (works offline, in the single-file binary and behind a firewall), no third-party dependency on a login path, and nothing about a password leaves the server. The cost is coverage: 10k entries catch the passwords attackers try first, not every breached one. Matching is case-insensitive and also strips trailing digits/symbols ("Password2024!" is rejected); leet-speak substitutions are not detected. The 83 KB list ships in the browser bundle too, so the live checklist row "Not a commonly used password" updates as you type, the same function as the server's, with no extra request. The server is authoritative (`validatePassword` reason `too_common`).
+
 ## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
 
 The "steady moving-source frames stay in budget with final Phase 5 host sources

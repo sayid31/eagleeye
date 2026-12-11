@@ -109,6 +109,10 @@ Static datasets shipped in the repo for an out-of-the-box experience. **None are
 | **Capitals and main cities** (195 countries, 34 Indonesian provinces, 7 islands; 34 KB) | `capitals/` | **Public domain** (Natural Earth) | ✅ (no restrictions) | "Made with Natural Earth" (courtesy credit — not legally required) |
 | **DataSF Analysis Neighborhoods** (41 SF neighborhood polygons) | `neighborhoods/` | **PDDL 1.0** (public domain) | ✅ (no restrictions) | "City & County of San Francisco — DataSF" (courtesy — not legally required) |
 
+### Common-password list (`src/auth/commonPasswords.data.mjs`)
+
+10,000 most common passwords (lowercased, deduplicated; 83 KB), used only for the NIST SP 800-63B "commonly used passwords" check at password creation (`src/auth/commonPasswords.mjs`). Source: SecLists `Passwords/Common-Credentials/10k-most-common.txt` (https://github.com/danielmiessler/SecLists), **MIT**, Copyright (c) 2018 Daniel Miessler — commercial use allowed with the copyright and licence notice kept. Unlike the datasets above, this one is MIT.
+
 ### ⚠️ TeleGeography is bundled but NonCommercial
 
 The submarine-cable GeoJSON is **CC BY-NC-SA 3.0** (Attribution-**NonCommercial**-**ShareAlike**). It is bundled so the cables layer works out of the box, but it is **not covered by this project's MIT license**. CC BY-NC-SA permits redistribution with attribution and share-alike — which is exactly how it ships here — but the **NonCommercial** clause means:

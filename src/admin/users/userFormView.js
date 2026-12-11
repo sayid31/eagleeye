@@ -61,11 +61,11 @@ export function editPayload(target, form, edit) {
  * Live checklist for a typed password: length for the role, upper bound (listed only once exceeded) and not equal to
  * the email or name. Each rule is evaluated on its own; `state` is neutral (nothing typed), unmet or met.
  * @param {{password: string, role: string, email?: string, name?: string}} input
- * @returns {Array<{id: 'min' | 'max' | 'identity', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
+ * @returns {Array<{id: 'min' | 'max' | 'identity' | 'common', label: string, state: 'neutral' | 'unmet' | 'met', met: boolean}>}
  */
 export function passwordRequirements({ password, role, email = '', name = '' }) {
   const { password: copy } = USERS_COPY;
-  const labels = { min: copy.minLength(minPasswordLength(role)), max: copy.maxLength(PASSWORD_MAX), identity: copy.notIdentity };
+  const labels = { min: copy.minLength(minPasswordLength(role)), max: copy.maxLength(PASSWORD_MAX), identity: copy.notIdentity, common: copy.notCommon };
   return evaluatePasswordRules(password, { email, name, role }).map(({ id, state }) => ({ id, label: labels[id], state, met: state === 'met' }));
 }
 
