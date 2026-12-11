@@ -29,11 +29,12 @@ export function PasswordInput({ autoComplete = 'current-password', revealDisable
         disabled={disabled}
         className={cn('pr-10', className)}
       />
+      {/* No animation on the eye: transition-none and no press nudge override the Button base; the focus ring stays. */}
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="absolute top-1/2 right-1 -translate-y-1/2"
+        className="absolute inset-y-0 right-1 my-auto transition-none active:not-aria-[haspopup]:translate-y-0"
         aria-pressed={visible}
         aria-label={label}
         title={label}
