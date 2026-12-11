@@ -98,3 +98,16 @@ test('focus moving between controls inside the tray schedules no close', () => {
   assert.equal(tray.classList.contains('collapsed'), false);
   assert.equal(host.calls.length, 1);
 });
+
+test('every .pp-icon row aligns at the shared rule and uses the Material Symbols icon system', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const rule = css.match(/\n\.pp-icon \{([^}]*)\}/)[1];
+  assert.match(rule, /display:\s*inline-flex/);
+  assert.match(rule, /align-items:\s*center/);
+  assert.match(rule, /height:\s*14px/);
+  const icons = [...html.matchAll(/<span class="pp-icon([^"]*)"[^>]*>/g)];
+  assert.ok(icons.length >= 8);
+  for (const [, extra] of icons) assert.match(extra, /material-symbols-outlined/);
+});

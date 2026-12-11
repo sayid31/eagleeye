@@ -14,6 +14,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Map UI polish.** The View panel icons (Clean view, HUD, Detection, 3D, Bloom, Sharpening) are one icon set
+  and centred with their labels. The imagery attribution (Google / Cesium credit) moved left of the corner at full
+  opacity with room for the logo and data-attribution link. The Data Layers group heading "Kota" reads "City".
 - **Place search needs Premium.** An account without the "Premium map & search" toggle can no longer search places: the
   search boxes are disabled with the reason, voice says search needs Premium instead of flying, and the server refuses
   the search route. Preset cities and curated points of interest still work, and admins are unaffected. This replaces

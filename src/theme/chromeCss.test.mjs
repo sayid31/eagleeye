@@ -49,7 +49,7 @@ test('attribution wins over the legacy bottom-left rules and is never hidden', (
     assert.doesNotMatch(body, /display:\s*none|visibility:\s*hidden|opacity:\s*0\s*(;|$)/);
   }
   assert.match(bodies[0], /left:\s*auto\s*!important/);
-  assert.match(bodies[0], /bottom:\s*\d+px\s*!important/);
+  assert.match(bodies[0], /bottom:\s*\d+(px)?\s*!important/);
 });
 
 test('the dock is clear of the status bar and the mic is a round accent button', () => {
@@ -144,4 +144,18 @@ test('pill content is one row at pill height, overriding the legacy 3.75rem coll
     && /height:\s*28px\s*!important/.test(b)
     && /flex-direction:\s*row\s*!important/.test(b)
     && /align-items:\s*center\s*!important/.test(b)));
+});
+
+test('attribution sits left of the corner, fully opaque, unclipped, and the status bar reserves its room', () => {
+  const [body] = bodyOf(chrome, '#cesium-credits');
+  assert.match(body, /right:\s*(\d+)px\s*!important/);
+  assert.ok(Number(body.match(/right:\s*(\d+)px/)[1]) >= 48, 'clear of the corner controls');
+  assert.match(body, /opacity:\s*1\s*;/);
+  assert.ok(Number(body.match(/max-width:\s*(\d+)px/)[1]) >= 400, 'wide enough for logo + data attribution');
+  assert.match(body, /height:\s*var\(--ee-statusbar-h\)/);
+  const [bar] = bodyOf(shell, '#shell-statusbar {');
+  const reserved = Number(bar.match(/padding:\s*0\s+(\d+)px/)[1]);
+  const right = Number(body.match(/right:\s*(\d+)px/)[1]);
+  const width = Number(body.match(/max-width:\s*(\d+)px/)[1]);
+  assert.ok(reserved >= right + width, 'status text never runs under the attribution');
 });

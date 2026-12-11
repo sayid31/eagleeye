@@ -13,7 +13,7 @@ export const STATIC_LAYER_IDS = Object.freeze([
 export const LAYER_GROUPS = Object.freeze([
   { id: 'pergerakan', label: 'Movement' },
   { id: 'lingkungan', label: 'Environment' },
-  { id: 'kota', label: 'Kota' },
+  { id: 'kota', label: 'City' },
 ]);
 
 const GROUP_BY_LAYER = Object.freeze({

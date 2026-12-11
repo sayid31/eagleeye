@@ -54,11 +54,15 @@ test('summary counts only enabled layers and keeps static/loading out of live', 
   assert.deepEqual(summary, { live: 2, degraded: 1, active: 5 });
 });
 
-test('groups: known ids map, unknown ids fall into Kota', () => {
+test('groups: known ids map, unknown ids fall into the city group', () => {
   assert.equal(layerGroupId('ais-live-vessels'), 'pergerakan');
   assert.equal(layerGroupId('earthquakes'), 'lingkungan');
   assert.equal(layerGroupId('cctv'), 'kota');
   assert.equal(layerGroupId('something-new'), 'kota');
+});
+
+test('the city group heading is English', () => {
+  assert.equal(LAYER_GROUPS.find((group) => group.id === 'kota').label, 'City');
 });
 
 test('row order clusters by group while keeping registry order inside a group', () => {

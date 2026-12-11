@@ -8,7 +8,7 @@ import { findIndonesianWords } from './indonesianVocabulary.mjs';
 const srcRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // Every surface whose text a person reads. Voice persona / prompt rules (src/voice) are sent to the model and keep their
 // own language on purpose; external data (CCTV names, place names) is not UI copy either, so neither is scanned.
-const SCANNED = ['admin', 'login', 'components', 'lib', 'landing', 'copy/en'];
+const SCANNED = ['admin', 'login', 'components', 'lib', 'landing', 'copy/en', 'shell'];
 const EXEMPT = new Set(['copy/en/indonesianVocabulary.mjs', 'copy/en/glossary.js']);
 
 function* sourceFiles(dir) {
