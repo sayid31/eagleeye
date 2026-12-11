@@ -168,3 +168,14 @@ test('attribution sits left of the corner, fully opaque, unclipped, and the stat
   const width = Number(body.match(/max-width:\s*(\d+)px/)[1]);
   assert.ok(reserved >= right + width, 'status text never runs under the attribution');
 });
+
+test('the attribution line flows in the box: Cesium absolute-positions .cesium-widget-credits outside a .cesium-viewer', () => {
+  // Measured live (1920x1066 and 1366x768): without this rule #cesium-credits was 0px wide at
+  // x = viewport - 72px and the absolutely positioned .cesium-widget-credits (left:0, 363px) ran
+  // off the right edge, so only "CES" of the logo showed. An absolute child gives the right-anchored
+  // box no width, so no right/justify-content rule on the box can pull the line back in.
+  const [body] = bodyOf(chrome, 'body.ee-shell #cesium-credits .cesium-widget-credits {');
+  assert.ok(body, 'a rule targets the element that actually holds the logo');
+  assert.match(body, /position:\s*static\s*;/);
+  assert.doesNotMatch(body, /position:\s*(absolute|fixed)/);
+});

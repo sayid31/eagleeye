@@ -7,8 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
-- **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** A line wider than its box now runs
-  leftwards instead of past the screen edge, in the normal map and in Cockpit.
+- **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** The full Cesium logo and the "Data
+  attribution" link now sit inside the screen, in the normal map and in Cockpit. The credit line used to be laid out beside
+  its box instead of inside it, so only the start of the logo showed; a line wider than its box also runs leftwards.
 - **Dams and Datacenters layers no longer fail to load intermittently in dev.** Their data files are now referenced as plain assets
   instead of module imports, so the browser never receives them with an empty MIME type.
 - **Invalid emails now show an error.** An address like "name.gmail.com" (no @, no domain dot, spaces) is flagged in red under the

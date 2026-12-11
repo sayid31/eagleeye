@@ -25,15 +25,27 @@ body.ee-shell:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-varia
   max-width: 480px !important;
   height: var(--ee-statusbar-h);
   /* shell.css makes this box a nowrap flex row. A flex row packs from the left,
-     so content wider than max-width spilled past the box's RIGHT edge (its
-     72px right offset is the only slack) and the end of the line was clipped
-     by the viewport. flex-end makes any overflow run left, over the map. */
+     so a line wider than max-width (a long Google attribution) would spill past
+     the box's RIGHT edge. flex-end makes that overflow run left, over the map.
+     (The clipped logo itself was not this: see the .cesium-widget-credits rule below.) */
   justify-content: flex-end;
   text-align: right;
   text-shadow: none;
   font-family: var(--ee-font-sans);
   font-size: 10px;
   opacity: 1;
+}
+
+/* Root cause of the clipped logo: #cesium-credits is Cesium's creditContainer, mounted
+   OUTSIDE a .cesium-viewer. Cesium only flows .cesium-widget-credits in-line under
+   `.cesium-viewer` (widgets.css); everywhere else it is `position:absolute; left:0`.
+   An absolute child contributes no width, so this right-anchored box collapsed to 0px at
+   x = viewport - 72px and the logo + text were laid out to the right of it, off screen
+   (only "CES" showed). Flowing it in-line gives the box its real width, so right:72px
+   keeps the whole line inside the viewport. */
+body.ee-shell #cesium-credits .cesium-widget-credits {
+  position: static;
+  padding-right: 0;
 }
 
 @media (max-width: 900px) {
