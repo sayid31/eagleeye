@@ -16,6 +16,7 @@ import { mapTone } from './mapTone.js';
 import { RAIL_PANELS_CHANGED_EVENT } from './railPanelExclusive.js';
 import { RAIL_ITEMS, railMarkup, statusBarMarkup, topBarMarkup } from './shellMarkup.js';
 import { mountShellSearch } from './shellSearch.js';
+import { lockSearchInputs, premiumSearchAllowed } from '../geocodePremium.js';
 import { mountStylePicker } from './stylePickerMount.js';
 
 const REFRESH_MS = 1500;
@@ -46,6 +47,8 @@ export function initShell({ viewer, dataManager, mapStackController }) {
     box: input.closest('.shell-search'),
     status: $('shell-search-status'),
   }));
+  // A premium lock that landed before the shell mounted still has to disable the box.
+  if (!premiumSearchAllowed()) lockSearchInputs(document);
   const onGlobalKey = (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();

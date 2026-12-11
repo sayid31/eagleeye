@@ -48,7 +48,7 @@ test('boundaries: opensky vs opensky-track, voice/config open, google tiles prem
   assert.equal(capabilityGateFor('/api/voice/usage', ORIGIN), 'ai');
   assert.equal(capabilityGateFor('/api/google/3dtiles/root.json', ORIGIN), 'premium');
   assert.equal(capabilityGateFor(`${ORIGIN}/api/openai/hud-summary`, ORIGIN), 'ai');
-  assert.equal(capabilityGateFor('/api/nominatim/search?q=x', ORIGIN), null);
+  assert.equal(capabilityGateFor('/api/nominatim/search?q=x', ORIGIN), 'premium');
   assert.equal(capabilityGateFor('/api/me', ORIGIN), null);
 });
 

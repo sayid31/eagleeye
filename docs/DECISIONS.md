@@ -13,6 +13,14 @@ not carry this kind of dated narrative.
 **Decision.** Show all six panels, repositioned by CSS only: `src/theme/cockpitLayout.css` moves the right rail to `left: --cockpit-rail-safe-x` with the left stack's corridor, so no DOM moves between containers (simpler than reparenting nodes, which would fight `_cctvPanel.parentElement` checks in `uiPanelChrome.js`). The imagery credit (Google/Cesium ToS) is z-index 150 above the HUD (145), and the bottom-right readout stack rises above the status-bar band.
 
 **Cost.** The rail's right-side layout JS (`--right-stack-safe-top`) is ignored in Cockpit; the left stack's safe top/bottom are used instead.
+## 2026-12-11 — Place search is a Premium feature (reverses the keyless Nominatim fallback)
+
+Owner decision. Commit 19d799781 let an account without `premium` keep searching through Nominatim. That fallback is
+gone: `/api/nominatim/search` is gated `premium` (like `/api/google/*`), `selectGeocodeProvider` returns `none` without
+the toggle, and the search boxes are disabled with a visible reason. The server gate is the guard; the client lock only
+avoids refused calls. Left alone on purpose: preset cities and curated POIs (no geocoder), the regional brief and the
+military-installations lookups (`regionalProxyHandlers.mjs` calls Nominatim server-side behind their own `layers` gate,
+so the user never searches a place), and admins (they hold every capability).
 
 ## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
 

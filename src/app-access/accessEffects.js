@@ -12,7 +12,8 @@
  *              session is stopped and cannot be restarted from this page.
  *  - premium → Google 3D / Cesium ion stacks are locked in the picker, the
  *              map falls back to the keyless basemap, Google geocoding and
- *              Places are off (search uses Nominatim).
+ *              Places are off, and place search is off (both search boxes
+ *              disabled with the reason; the server refuses the routes).
  *
  * @module app-access/accessEffects
  */
@@ -20,6 +21,7 @@
 import { LOCKED_TOOLTIP } from './capabilityDenial.js';
 import { createVoiceControl } from '../voice/gevLiveVoiceControlUi.js';
 import { DEFAULT_BOOT_STACK } from '../mapStackController.js';
+import { lockSearchInputs } from '../geocodePremium.js';
 
 /** Reason the data-layer manager reports when an account without `layers` enables a layer. */
 export const LAYER_LOCK_REASON = 'Data layers are not yet allowed by an admin.';
@@ -86,15 +88,20 @@ export function lockVoice({ doc = document, voice = globalThis.window?.__gevVoic
 }
 
 /**
- * Keyless basemap only: Google proxies reported unavailable to every consumer
- * (geocoding, Places, military-site candidates), Google 3D and ion stacks
+ * Keyless basemap only and no place search: Google proxies reported unavailable
+ * to every consumer (geocoding, Places, military-site candidates), search
+ * refused client-side (`__PREMIUM_LOCKED__`) with both boxes disabled, Google 3D and ion stacks
  * locked in the picker, and — when one is on screen — a switch to the keyless
  * boot stack.
  * @param {{mapStackController?: object | null, win?: object}} [deps]
  * @returns {Promise<void>}
  */
 export async function lockPremium({ mapStackController = null, win = globalThis.window } = {}) {
-  if (win) win.__GOOGLE_MAPS_PROXY_AVAILABLE__ = false;
+  if (win) {
+    win.__GOOGLE_MAPS_PROXY_AVAILABLE__ = false;
+    win.__PREMIUM_LOCKED__ = true;
+    lockSearchInputs(win.document);
+  }
   if (!mapStackController) return;
   mapStackController.premiumLockReason = PREMIUM_LOCK_REASON;
   const active = mapStackController.getActiveStack?.();

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LAYER_LOCK_REASON, PREMIUM_LOCK_REASON, lockDataLayers, lockPremium } from './accessEffects.js';
+import { PREMIUM_SEARCH_REASON } from '../geocodePremium.js';
 import { DEFAULT_BOOT_STACK } from '../mapStackController.js';
 import { createFakeDocument } from './__fixtures__/fakeDom.mjs';
 
@@ -70,4 +71,16 @@ test('premium lock on a keyless stack does not switch the basemap', async () => 
   const ion = fakeStack({ id: 'bing-labels', kind: 'ion', requiresIon: true });
   await lockPremium({ mapStackController: ion, win: {} });
   assert.deepEqual(ion.switchedTo, [DEFAULT_BOOT_STACK], 'an ion stack is keyed too');
+});
+
+test('premium lock disables both search boxes with the reason and flags search as locked', async () => {
+  const doc = createFakeDocument();
+  const inputs = Object.fromEntries(['shell-search-input', 'location-search'].map((id) => [id, doc.createElement('input')]));
+  const win = { document: { getElementById: (id) => inputs[id] ?? null } };
+  await lockPremium({ mapStackController: null, win });
+  assert.equal(win.__PREMIUM_LOCKED__, true);
+  for (const input of Object.values(inputs)) {
+    assert.equal(input.disabled, true);
+    assert.equal(input.getAttribute('placeholder'), PREMIUM_SEARCH_REASON);
+  }
 });

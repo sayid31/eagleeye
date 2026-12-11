@@ -2,6 +2,7 @@
 
 import { pickPlacesRecovery } from '../geocodePlacesRecovery.js';
 import { googleForwardGeocodeUrl, googleMapsProxyAvailable } from '../googleGeocodeClient.js';
+import { premiumSearchAllowed } from '../geocodePremium.js';
 import { approximateDistanceM } from './annotationRingGeometry.js';
 import { cacheRead, cacheWrite, negCache } from './annotationResolverCache.js';
 import { MIN_DRIFT_FLOOR_KM, PLACES_MAX_DISTANCE_M, geocodeCache, placesCache } from './annotationResolverConstants.js';
@@ -12,10 +13,10 @@ import { pickWorldFromScreen, shortLabel } from './annotationResolverWorld.js';
  * Forward-geocode a place name via Google Geocoding, biased to the current
  * viewport so "the marina" resolves near where the user is looking. Goes
  * through the same-origin `/api/google/geocode` proxy (key stays server-side);
- * skipped entirely when the server has no Google key.
+ * skipped entirely when the server has no Google key or the account lacks `premium`.
  */
 export async function geocodePlace(query, biasRect, signal) {
-  if (!googleMapsProxyAvailable()) return null;
+  if (!premiumSearchAllowed() || !googleMapsProxyAvailable()) return null;
 
   const cacheKey = `${query.toLowerCase()}|${biasRect || ''}`;
   const cached = cacheRead(geocodeCache, cacheKey);

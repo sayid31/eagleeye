@@ -8,7 +8,9 @@
 // Run with: bun run test   (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PremiumRequiredError, isPremiumRequiredError } from './geocodePremium.js';
 import {
+  activeGeocodeProvider,
   forwardGeocode,
   isGeocodeUpstreamError,
   nominatimTypesToGoogle,
@@ -306,4 +308,19 @@ test('forwardGeocode: google requested but the Google proxy unavailable (no key,
   assert.deepEqual(requestedUrls.map((url) => new URL(url, 'http://localhost').pathname), ['/api/nominatim/search']);
   assert.equal(result.label, 'Austin, Texas');
   assert.equal(result.lat, 30.2672);
+});
+
+test('forwardGeocode without premium: typed refusal, no network call; with premium it searches', async () => {
+  let calls = 0;
+  const fetchImpl = async () => { calls += 1; return new Response('[]', { status: 200 }); };
+  await withStub({ __PREMIUM_LOCKED__: true }, fetchImpl, async () => {
+    assert.equal(activeGeocodeProvider(), 'none');
+    await assert.rejects(forwardGeocode('Paris'), (error) => error instanceof PremiumRequiredError && isPremiumRequiredError(error) && error.reason === 'premium-required');
+    assert.equal(calls, 0);
+  });
+  await withStub({}, fetchImpl, async () => {
+    assert.equal(activeGeocodeProvider(), 'nominatim');
+    assert.equal(await forwardGeocode('Paris'), null);
+    assert.ok(calls > 0);
+  });
 });

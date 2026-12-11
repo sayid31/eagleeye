@@ -67,12 +67,12 @@ function upstreamReason(error) {
 
 /**
  * Vite plugin: forward-geocode via Nominatim (search box, voice fly-to, voice
- * Radio — see src/geocodeProvider.js). Server-side because Nominatim's usage
+ * Radio — see src/geocodeProvider.js), gated by the `premium` toggle. Server-side because Nominatim's usage
  * policy requires a custom User-Agent, which browser `fetch` cannot set.
  */
 export function nominatimSearchProxy() {
   function install(middlewares) {
-    registerApiRoute(middlewares, '/api/nominatim/search', 'open', async (req, res) => {
+    registerApiRoute(middlewares, '/api/nominatim/search', 'premium', async (req, res) => {
       if (req.method !== 'GET') {
         res.statusCode = 405;
         res.setHeader('Content-Type', 'application/json');

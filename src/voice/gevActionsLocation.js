@@ -9,6 +9,7 @@ import {
   shouldGeocodeCoordinateQuery,
 } from './gevLocationIntent.js';
 
+import { PREMIUM_REQUIRED_REASON_CODE, PREMIUM_SEARCH_REASON, isPremiumRequiredError } from '../geocodePremium.js';
 import { ARRIVAL_CLEARANCE_M } from '../arrivalClearance.js';
 import { resolveGroundFloorCellsBounded } from '../data/groundFloor.js';
 
@@ -18,6 +19,8 @@ const COORDINATE_CLOSE_RANGE_M = 250;
 /** Same, for an "overview" ask: regional scale, so an overview is never a close-up. */
 const COORDINATE_OVERVIEW_RANGE_M = 50_000;
 const CANCELLED = Object.freeze({ cancelled: true });
+/** A search refused because the account lacks `premium`; no request was made. */
+const DENIED = Object.freeze({ premiumRequired: true });
 
 /**
  * The camera range a voice request may set, or null for automatic framing.
@@ -131,11 +134,18 @@ export async function flyToRequestedLocation(viewer, args, {
     try {
       return { generation, destination: await lookup() };
     } catch (error) {
+      if (isPremiumRequiredError(error)) return { generation, destination: DENIED };
       if (!tolerateFailure) throw error;
       return { generation, destination: null };
     }
   };
-  const geocodeResponse = (destination, reason) => afterArrival({
+  const geocodeResponse = (destination, reason) => (destination?.premiumRequired ? {
+    ok: false,
+    action: 'fly_to_location',
+    query: intent.query,
+    error: PREMIUM_SEARCH_REASON,
+    ...resolution('geocode', PREMIUM_REQUIRED_REASON_CODE),
+  } : afterArrival({
     ok: Boolean(destination),
     action: 'fly_to_location',
     query: intent.query,
@@ -144,7 +154,7 @@ export async function flyToRequestedLocation(viewer, args, {
     rangeM: destination?.rangeM || rangeM || null,
     // A Places-recovery decision explains the destination better than the branch reason.
     ...resolution(destination?.resolvedBy || 'geocode', destination?.resolveReason || reason),
-  }, destination?.label || intent.query);
+  }, destination?.label || intent.query));
 
   if (intent.branch === 'coordinates') {
     const { lat: latitude, lon: longitude } = intent.coordinates;
