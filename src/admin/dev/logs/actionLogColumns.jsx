@@ -19,7 +19,7 @@ function ActorCell({ row }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate text-sm" title={row.actor}>{row.actorShort}</span>
-      {row.tab ? <code className="truncate font-mono text-xs text-muted-foreground">{row.tab}</code> : null}
+      {row.tab ? <code className="font-mono text-xs text-muted-foreground truncate">{row.tab}</code> : null}
     </div>
   );
 }
