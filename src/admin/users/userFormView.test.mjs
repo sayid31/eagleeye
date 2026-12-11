@@ -43,13 +43,13 @@ test('editPayload: only changed, permitted fields; the three toggles always go t
 
 test('passwordRequirements: three states per rule, judged independently, max row only when exceeded', () => {
   const state = (input) => Object.fromEntries(passwordRequirements(input).map((item) => [item.id, item.state]));
-  assert.deepEqual(state({ password: '', role: 'user' }), { min: 'neutral', identity: 'neutral' });
-  assert.deepEqual(state({ password: 'x'.repeat(12), role: 'user' }), { min: 'met', identity: 'met' });
+  assert.deepEqual(state({ password: '', role: 'user' }), { min: 'neutral', identity: 'neutral', common: 'neutral' });
+  assert.deepEqual(state({ password: 'x'.repeat(12), role: 'user' }), { min: 'met', identity: 'met', common: 'met' });
   assert.equal(state({ password: 'x'.repeat(12), role: 'admin' }).min, 'unmet');
-  assert.deepEqual(state({ password: 'x'.repeat(129), role: 'user' }), { min: 'met', max: 'unmet', identity: 'met' });
+  assert.deepEqual(state({ password: 'x'.repeat(129), role: 'user' }), { min: 'met', max: 'unmet', identity: 'met', common: 'met' });
   assert.equal(state({ password: 'ani@example.test', role: 'user', email: 'ani@example.test' }).identity, 'unmet');
-  assert.deepEqual(state({ password: 'ani', role: 'user', email: 'ani@example.test' }), { min: 'unmet', identity: 'unmet' });
-  assert.deepEqual(passwordRequirements({ password: 'x'.repeat(12), role: 'user' }).map((item) => item.met), [true, true]);
+  assert.deepEqual(state({ password: 'ani', role: 'user', email: 'ani@example.test' }), { min: 'unmet', identity: 'unmet', common: 'met' });
+  assert.deepEqual(passwordRequirements({ password: 'x'.repeat(12), role: 'user' }).map((item) => item.met), [true, true, true]);
   assert.match(passwordRequirements({ password: '', role: 'admin' })[0].label, /15 characters/);
 });
 

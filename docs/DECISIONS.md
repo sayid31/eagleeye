@@ -21,6 +21,9 @@ the toggle, and the search boxes are disabled with a visible reason. The server 
 avoids refused calls. Left alone on purpose: preset cities and curated POIs (no geocoder), the regional brief and the
 military-installations lookups (`regionalProxyHandlers.mjs` calls Nominatim server-side behind their own `layers` gate,
 so the user never searches a place), and admins (they hold every capability).
+## 2026-12-11 — Common passwords are blocked with a bundled local list, not HIBP
+
+NIST SP 800-63B asks verifiers to refuse commonly used passwords. We check a bundled 10k list (SecLists, MIT; `src/auth/commonPasswords.data.mjs`) instead of the Have I Been Pwned range API: no network call at password creation (works offline, in the single-file binary and behind a firewall), no third-party dependency on a login path, and nothing about a password leaves the server. The cost is coverage: 10k entries catch the passwords attackers try first, not every breached one. Matching is case-insensitive and also strips trailing digits/symbols ("Password2024!" is rejected); leet-speak substitutions are not detected. The 83 KB list ships in the browser bundle too, so the live checklist row "Not a commonly used password" updates as you type, the same function as the server's, with no extra request. The server is authoritative (`validatePassword` reason `too_common`).
 
 ## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
 

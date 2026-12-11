@@ -88,6 +88,7 @@ export const USERS_COPY = Object.freeze({
     minLength: (min) => `At least ${min} characters`,
     maxLength: (max) => `At most ${max} characters`,
     notIdentity: 'Different from email and name',
+    notCommon: 'Not a commonly used password',
     met: 'met',
     unmet: 'not met',
     pending: 'not checked yet',

@@ -19,12 +19,12 @@ test('passwordRequirements: the length line carries the shared minimum (12 user,
 });
 
 test('passwordRequirements: nothing is met on an empty form; each line turns on by itself as the input improves', () => {
-  assert.deepEqual(met({ currentPassword: '', newPassword: '', confirm: '' }, user), { length: false, identity: false, different: false, match: false });
-  assert.deepEqual(passwordRequirements({ currentPassword: '', newPassword: '', confirm: '' }, user).map((row) => row.state), ['neutral', 'neutral', 'neutral', 'neutral']);
-  assert.deepEqual(passwordRequirements({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user).map((row) => row.state), ['unmet', 'met', 'met', 'unmet']);
+  assert.deepEqual(met({ currentPassword: '', newPassword: '', confirm: '' }, user), { length: false, identity: false, common: false, different: false, match: false });
+  assert.deepEqual(passwordRequirements({ currentPassword: '', newPassword: '', confirm: '' }, user).map((row) => row.state), ['neutral', 'neutral', 'neutral', 'neutral', 'neutral']);
+  assert.deepEqual(passwordRequirements({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user).map((row) => row.state), ['unmet', 'met', 'unmet', 'met', 'unmet']);
   assert.deepEqual(passwordRequirements(form('x'.repeat(129)), user).filter((row) => row.id === 'max').map((row) => row.state), ['unmet']);
-  assert.deepEqual(met({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user), { length: false, identity: true, different: true, match: false });
-  assert.deepEqual(met(form('a long new password'), user), { length: true, identity: true, different: true, match: true });
+  assert.deepEqual(met({ currentPassword: 'old', newPassword: 'short', confirm: '' }, user), { length: false, identity: true, common: false, different: true, match: false });
+  assert.deepEqual(met(form('a long new password'), user), { length: true, identity: true, common: true, different: true, match: true });
   assert.equal(met(form('thirteen-char'), user).length, true);
   assert.equal(met(form('thirteen-char'), admin).length, false, 'an admin needs 15');
   assert.equal(met(form('a long new password', { confirm: 'something else' }), user).match, false);
@@ -61,4 +61,9 @@ test('changePasswordFailure: a wrong current password lands on that field, the r
   assert.deepEqual(changePasswordFailure({ status: 429, code: 'X' }), { field: null, message: PASSWORD_ERRORS.RATE_LIMITED });
   assert.deepEqual(changePasswordFailure({ status: 500, code: 'BOOM' }), { field: null, message: PASSWORD_ERRORS.GENERIC });
   assert.deepEqual(changePasswordFailure(), { field: null, message: PASSWORD_ERRORS.GENERIC });
+});
+
+test('changePasswordIssue: a common password is refused with the too-common message', () => {
+  assert.equal(message(form('Password12345!'), user), PASSWORD_ERRORS.TOO_COMMON);
+  assert.equal(met(form('Password12345!'), user).common, false);
 });

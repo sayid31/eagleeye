@@ -41,16 +41,31 @@ test('generatePassword: requested length, unambiguous alphabet, passes the admin
 const states = (password, identity) => Object.fromEntries(evaluatePasswordRules(password, identity).map(({ id, state }) => [id, state]));
 
 test('evaluatePasswordRules: empty input leaves every rule neutral and hides the max rule', () => {
-  assert.deepEqual(states('', { role: 'user' }), { min: 'neutral', identity: 'neutral' });
+  assert.deepEqual(states('', { role: 'user' }), { min: 'neutral', identity: 'neutral', common: 'neutral' });
 });
 
 test('evaluatePasswordRules: each rule is judged on its own (too short AND equal to the email)', () => {
-  assert.deepEqual(states('ani@example.test', { email: 'ani@example.test', role: 'admin' }), { min: 'met', identity: 'unmet' });
-  assert.deepEqual(states('ani', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'unmet' });
-  assert.deepEqual(states('short', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'met' });
+  assert.deepEqual(states('ani@example.test', { email: 'ani@example.test', role: 'admin' }), { min: 'met', identity: 'unmet', common: 'met' });
+  assert.deepEqual(states('ani', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'unmet', common: 'met' });
+  assert.deepEqual(states('short', { email: 'ani@example.test', role: 'user' }), { min: 'unmet', identity: 'met', common: 'unmet' });
 });
 
 test('evaluatePasswordRules: a strong password meets everything; over the limit shows an unmet max row', () => {
-  assert.deepEqual(states('a long and strong phrase', { role: 'admin' }), { min: 'met', identity: 'met' });
-  assert.deepEqual(states('x'.repeat(PASSWORD_MAX + 1), { role: 'user' }), { min: 'met', max: 'unmet', identity: 'met' });
+  assert.deepEqual(states('a long and strong phrase', { role: 'admin' }), { min: 'met', identity: 'met', common: 'met' });
+  assert.deepEqual(states('x'.repeat(PASSWORD_MAX + 1), { role: 'user' }), { min: 'met', max: 'unmet', identity: 'met', common: 'met' });
+});
+
+test('validatePassword: common passwords are rejected as too_common, any case, with trailing digits/symbols stripped', () => {
+  const verdict = (value, role = 'user') => validatePassword(value, { role });
+  assert.deepEqual(verdict('password1234'), { ok: false, code: 'PASSWORD_WEAK', reason: 'too_common', min: 12 });
+  assert.equal(verdict('Password2024!!!').reason, 'too_common');
+  assert.equal(verdict('QWERTY1234567').reason, 'too_common');
+  assert.equal(verdict('Football12345!!', 'admin').reason, 'too_common');
+  assert.equal(verdict('correct horse battery staple').ok, true);
+  assert.equal(verdict('Tr0ub4dor&3-purple-kettle').ok, true);
+});
+
+test('evaluatePasswordRules: the common row is unmet for a listed password and met for a passphrase', () => {
+  assert.equal(states('Password2024!', { role: 'user' }).common, 'unmet');
+  assert.equal(states('correct horse battery staple', { role: 'user' }).common, 'met');
 });

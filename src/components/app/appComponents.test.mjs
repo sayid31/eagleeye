@@ -69,6 +69,15 @@ test('PasswordInput: masked by default, toggle has aria-pressed and a state-awar
   assert.match(render(h(PasswordInput, {})), /autocomplete="current-password"/i);
 });
 
+test('PasswordInput: the eye button overrides the Button transition and press nudge, and keeps its focus ring', async () => {
+  const { PasswordInput } = await load('PasswordInput');
+  const button = render(h(PasswordInput, {})).match(/<button[^>]*>/)[0];
+  assert.match(button, /\btransition-none\b/);
+  assert.match(button, /active:not-aria-\[haspopup\]:translate-y-0/);
+  assert.doesNotMatch(button, /\btransition-all\b|translate-y-px|-translate-y-1\/2/);
+  assert.match(button, /focus-visible:ring-3/);
+});
+
 test('CopyField: read-only labelled value, Salin button, aria-live confirmation, optional primary "Salin pesan"', async () => {
   const { CopyField } = await load('CopyField');
   const html = render(h(CopyField, { label: 'Temporary password', value: 'abc-123' }));

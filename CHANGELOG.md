@@ -5,12 +5,20 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Added
+
+- **Commonly used passwords are refused.** Creating, resetting or changing a password (admin dialogs, `/account/password`
+  and `auth:set-password`) now rejects a password found in a bundled list of the 10,000 most common ones, in any letter
+  case and with trailing digits or symbols ("Password2024!"). The password checklist gains a "Not a commonly used
+  password" row.
+
 ### Changed
 
 - **Place search needs Premium.** An account without the "Premium map & search" toggle can no longer search places: the
   search boxes are disabled with the reason, voice says search needs Premium instead of flying, and the server refuses
   the search route. Preset cities and curated points of interest still work, and admins are unaffected. This replaces
   the earlier fallback that kept search working on a free map.
+- **The show/hide eye button on password fields no longer animates.** It has no transition or press nudge; the focus ring is unchanged.
 - **Location search shows a loading spinner.** When a lookup takes longer than about 250 ms, the magnifier in the top-bar
   search turns into a spinner (a static ring with reduced motion) and screen readers hear "Searching…". Quick lookups show
   nothing, and the indicator clears on success, no result, error or a newer search.

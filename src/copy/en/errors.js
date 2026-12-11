@@ -70,6 +70,7 @@ const PASSWORD_REASONS = Object.freeze({
   too_short: (min) => (Number.isFinite(min) ? `Password must be at least ${min} characters.` : 'The password is too short.'),
   too_long: () => 'Password must be at most 128 characters.',
   matches_identity: () => 'Password cannot be the same as email or name.',
+  too_common: () => 'That password is too common. Choose a less predictable one.',
 });
 
 /** Field name (as the API reports it) → how the form labels it. */
