@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFormDefaults, createFormReady, createPayload, editPayload, handoverMessage, passwordRequirements } from './userFormView.js';
+import { emailFieldError } from '../../auth/emailFormat.mjs';
+import { USERS_COPY } from '../../copy/en/users.js';
 
 test('create form: owner defaults (layers + ai ON, premium OFF, generated password, role user)', () => {
   assert.deepEqual(createFormDefaults(), {
@@ -65,4 +67,12 @@ test('handoverMessage: Indonesian, login URL from the origin, email, temp passwo
     'Note: this password must be changed at first login. Do not share this message with anyone else.',
   ].join('\n'));
   assert.match(handoverMessage({ origin: 'http://localhost:4173', email: 'a@b.test', password: 'x', reset: true }), /^Your EagleEye account password has been reset\.\n\nLogin address: http:\/\/localhost:4173\/login/);
+});
+
+test('email error shows after blur or submit, not while first typing, and follows the value once shown', () => {
+  const messages = { required: USERS_COPY.form.emailInvalid, invalid: USERS_COPY.form.emailInvalid };
+  assert.equal(emailFieldError('sayid3gmail.com', { touched: false }, messages), null);
+  assert.equal(emailFieldError('sayid3gmail.com', { touched: true }, messages), USERS_COPY.form.emailInvalid);
+  assert.equal(emailFieldError('sayid3@gmail.com', { touched: true }, messages), null);
+  assert.equal(createFormReady({ ...createFormDefaults(), email: 'sayid3gmail.com', name: 'A' }, false), false);
 });

@@ -2,13 +2,14 @@
  * "Buat pengguna": email, name, role (super_admin in /dev only), the three capability switches and the password
  * choice. On success the same dialog turns into the one-time password panel.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { FormField } from '@/components/app/FormField.jsx';
+import { emailFieldError } from '../../auth/emailFormat.mjs';
 import { ROLE_ADMIN, ROLE_USER } from '../../auth/authRoles.mjs';
 import { USERS_COPY } from '../../copy/en/users.js';
 import { DiscardPasswordDialog, OneTimePasswordPanel, useOneTimeGuard } from './OneTimePasswordPanel.jsx';
@@ -29,10 +30,18 @@ function CreateForm({ chooseRole, onCreated, onCancel }) {
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
   const role = chooseRole ? form.role : ROLE_USER;
   const fieldError = errorField(failure, FORM_FIELDS);
-  const inline = (field) => (fieldError === field ? error : null);
+  const [emailState, setEmailState] = useState({ touched: false, submitted: false });
+  const emailRef = useRef(null);
+  const emailProblem = emailFieldError(form.email, emailState, { required: COPY.form.emailInvalid, invalid: COPY.form.emailInvalid });
+  const inline = (field) => (field === 'email' && emailProblem ? emailProblem : (fieldError === field ? error : null));
 
   const submit = async (event) => {
     event.preventDefault();
+    setEmailState({ touched: true, submitted: true });
+    if (emailFieldError(form.email, { submitted: true }, { required: 'x', invalid: 'x' })) {
+      emailRef.current?.focus();
+      return;
+    }
     const body = createPayload(form, chooseRole);
     const result = await run(() => usersApi.create(body));
     if (result) onCreated({ result, email: result.user.email, password: result.tempPassword ?? body.password });
@@ -45,7 +54,8 @@ function CreateForm({ chooseRole, onCreated, onCancel }) {
         <DialogDescription>{COPY.create.description}</DialogDescription>
       </DialogHeader>
       <FormField label={COPY.form.email} error={inline('email')} required>
-        <Input type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} placeholder={COPY.form.emailPlaceholder} autoComplete="off" spellCheck={false} />
+        <Input ref={emailRef} type="email" value={form.email} onChange={(e) => set({ email: e.target.value })}
+          onBlur={() => setEmailState((prev) => ({ ...prev, touched: true }))} placeholder={COPY.form.emailPlaceholder} autoComplete="off" spellCheck={false} />
       </FormField>
       <FormField label={COPY.form.name} error={inline('name')} required>
         <Input value={form.name} onChange={(e) => set({ name: e.target.value })} maxLength={80} autoComplete="off" />

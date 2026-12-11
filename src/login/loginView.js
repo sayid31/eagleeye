@@ -5,6 +5,7 @@
  * @module login/loginView
  */
 
+import { isValidEmail } from '../auth/emailFormat.mjs';
 import { safeNextPath } from '../auth/nextPath.mjs';
 import { LOGIN_COPY, LOGIN_NOTICES, SIGN_IN_ERRORS, SIGN_IN_GENERIC_ERROR } from '../copy/en/login.js';
 
@@ -114,6 +115,7 @@ export function loginPageState(me) {
 export function loginFieldProblems({ email, password }) {
   const problems = {};
   if (!String(email ?? '').trim()) problems.email = LOGIN_COPY.emailRequired;
+  else if (!isValidEmail(email)) problems.email = LOGIN_COPY.emailInvalid;
   if (!password) problems.password = LOGIN_COPY.passwordRequired;
   return problems;
 }

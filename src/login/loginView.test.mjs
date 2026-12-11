@@ -91,3 +91,9 @@ test('loginMessage: session notice; Google refusals always generic whatever the 
   assert.equal(loginMessage(q('notice=bogus')), null);
   assert.equal(loginMessage(q('')), null);
 });
+
+test('loginFieldProblems: a malformed email gets the format message, an empty one the required message', () => {
+  assert.equal(loginFieldProblems({ email: 'sayid3gmail.com', password: 'x' }).email, LOGIN_COPY.emailInvalid);
+  assert.equal(loginFieldProblems({ email: '', password: 'x' }).email, LOGIN_COPY.emailRequired);
+  assert.deepEqual(loginFieldProblems({ email: 'a@b.test', password: 'x' }), {});
+});

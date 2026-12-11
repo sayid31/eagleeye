@@ -62,6 +62,11 @@ export function LoginForm({ message, error, busy, onSubmit, onGoogle }) {
     else if (found.password) passwordRef.current?.focus();
     else onSubmit(values);
   };
+  const checkEmail = (event) => {
+    const value = event.currentTarget.value;
+    const found = value.trim() ? loginFieldProblems({ email: value, password: 'x' }).email : undefined;
+    setProblems((current) => (current.email === found ? current : { ...current, email: found }));
+  };
   const clear = (field) => () => setProblems((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   return (
@@ -76,7 +81,7 @@ export function LoginForm({ message, error, busy, onSubmit, onGoogle }) {
         <FormField label={LOGIN_COPY.email} error={problems.email}>
           {(control) => (
             <Input {...control} ref={emailRef} name="email" type="email" autoComplete="username" inputMode="email" autoCapitalize="off"
-              spellCheck={false} required autoFocus readOnly={pending} className={CONTROL_HEIGHT} onChange={clear('email')} />
+              spellCheck={false} required autoFocus readOnly={pending} className={CONTROL_HEIGHT} onChange={(event) => { if (problems.email) checkEmail(event); }} onBlur={checkEmail} />
           )}
         </FormField>
         <div className="grid gap-1">

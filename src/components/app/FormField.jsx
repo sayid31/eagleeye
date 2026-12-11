@@ -1,5 +1,6 @@
 // src/components/app/FormField.jsx
 /** Label + control + description + inline error, wired with id / aria-invalid / aria-describedby. */
+import { CircleAlert } from 'lucide-react';
 import { Children, cloneElement, isValidElement, useId } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 
@@ -26,7 +27,7 @@ export function FormField({ label, description, error, required = false, hideLab
       </FieldLabel>
       {typeof children === 'function' ? children(control) : (isValidElement(only) ? cloneElement(only, { ...control, required: only.props.required ?? required }) : only)}
       {description ? <FieldDescription id={descriptionId}>{description}</FieldDescription> : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {error ? <FieldError id={errorId} className="flex items-start gap-1.5"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><span>{error}</span></FieldError> : null}
     </Field>
   );
 }

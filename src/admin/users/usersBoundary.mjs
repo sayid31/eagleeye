@@ -11,6 +11,7 @@
 import { AUDIT_ACTIONS } from '../../auth/auditLog.mjs';
 import { CAPABILITY_KEYS, DEFAULT_CAPABILITIES } from '../../auth/authCapabilities.mjs';
 import { ROLES } from '../../auth/authRoles.mjs';
+import { isValidEmail } from '../../auth/emailFormat.mjs';
 import { clampPage } from '../../auth/accountQueries.mjs';
 import { ACTIVITY_RANGES } from './activityRange.mjs';
 
@@ -100,7 +101,7 @@ function capabilitiesInput(value, { partial }) {
 /** `POST /api/admin/users` body. */
 export function validateCreateBody(body) {
   if (!isPlainObject(body)) return invalid('body');
-  if (typeof body.email !== 'string' || body.email.length > MAX_TEXT) return invalid('email');
+  if (typeof body.email !== 'string' || body.email.length > MAX_TEXT || !isValidEmail(body.email)) return invalid('email');
   if (typeof body.name !== 'string' || body.name.length > MAX_TEXT) return invalid('name');
   if (body.role !== undefined && !SETTABLE_ROLES.includes(body.role)) return { error: { code: 'ROLE_NOT_ASSIGNABLE' } };
   const password = passwordChoice(body);
@@ -118,6 +119,7 @@ export function validateCreateBody(body) {
 export function validateUpdateBody(body) {
   if (!isPlainObject(body)) return invalid('body');
   if (!optionalText(body.name) || !optionalText(body.email)) return invalid(optionalText(body.name) ? 'email' : 'name');
+  if (body.email !== undefined && !isValidEmail(body.email)) return invalid('email');
   const input = {};
   if (body.name !== undefined) input.name = body.name;
   if (body.email !== undefined) input.email = body.email;

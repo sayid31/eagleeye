@@ -76,3 +76,13 @@ test('usersApi: URLs, methods, JSON bodies; refusals throw with code and Indones
   await assert.rejects(refused.create({}), (error) => error.code === 'EMAIL_TAKEN' && error.status === 409 && error.message === 'This email is already used by another account.');
   assert.equal(queryString({ a: '', b: null, offset: 0, limit: 0 }), '?limit=0');
 });
+
+test('create and update bodies reject a malformed email with a field error', () => {
+  const create = (email) => validateCreateBody({ email, name: 'A', generate: true });
+  for (const email of ['sayid3gmail.com', 'a@b', 'a b@c.test', 'a@b.test.']) {
+    assert.deepEqual(create(email).error, { code: 'INVALID_INPUT', field: 'email' }, email);
+    assert.deepEqual(validateUpdateBody({ email }).error, { code: 'INVALID_INPUT', field: 'email' }, email);
+  }
+  assert.equal(create('a+tag@b.test').error, undefined);
+  assert.deepEqual(validateUpdateBody({ email: 'a@b.test' }).value, { email: 'a@b.test' });
+});
