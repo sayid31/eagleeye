@@ -24,6 +24,11 @@ body.ee-shell:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-varia
   width: auto !important;
   max-width: 480px !important;
   height: var(--ee-statusbar-h);
+  /* shell.css makes this box a nowrap flex row. A flex row packs from the left,
+     so content wider than max-width spilled past the box's RIGHT edge (its
+     72px right offset is the only slack) and the end of the line was clipped
+     by the viewport. flex-end makes any overflow run left, over the map. */
+  justify-content: flex-end;
   text-align: right;
   text-shadow: none;
   font-family: var(--ee-font-sans);
@@ -35,7 +40,7 @@ body.ee-shell:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-varia
   body.ee-shell:not(.ui-clean-view):not(.recording-mode) #cesium-credits,
   body.ee-shell:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minimal'].active) #cesium-credits {
     bottom: 0 !important;
-    max-width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 88px) !important;
   }
 }
 

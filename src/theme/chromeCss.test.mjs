@@ -42,6 +42,15 @@ test('collapsed panel launchers leave the layout', () => {
   }
 });
 
+test('attribution packs to the right so an over-wide line overflows left, never off the right edge', () => {
+  const [body] = bodyOf(chrome, '#cesium-credits');
+  assert.match(body, /justify-content:\s*flex-end\s*;/);
+  assert.match(body, /right:\s*72px\s*!important/);
+  const mobile = chrome.slice(chrome.indexOf('@media (max-width: 900px)'));
+  const cap = mobile.match(/max-width:\s*calc\(100vw - (\d+)px\)\s*!important/);
+  assert.ok(cap && Number(cap[1]) >= 72 + 16, 'narrow cap leaves the right offset plus a margin');
+});
+
 test('attribution wins over the legacy bottom-left rules and is never hidden', () => {
   const bodies = bodyOf(chrome, '#cesium-credits');
   assert.ok(bodies.length >= 1);
