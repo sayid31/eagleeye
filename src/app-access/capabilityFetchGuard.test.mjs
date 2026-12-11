@@ -26,6 +26,14 @@ test('a locked gate is answered locally: no network call, the server refusal sha
   assert.deepEqual(network, []);
 });
 
+test('a locked premium gate answers place search locally: no network call', async () => {
+  const { target, network } = setup({ locks: { premium: 'plan' } });
+  const response = await target.fetch('/api/nominatim/search?q=Paris');
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).gate, 'premium');
+  assert.deepEqual(network, []);
+});
+
 test('the HUD summary of a locked ai gate resolves quietly as "not configured"', async () => {
   const { target, network } = setup({ locks: { ai: 'plan' } });
   const response = await target.fetch('/api/openai/hud-summary', { method: 'POST', body: '{}' });

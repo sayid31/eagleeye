@@ -1,6 +1,7 @@
 import { CITY_POIS } from '../locations.js';
 import { normalizeRadioCountryInput } from '../data/radioCountry.js';
 import { activeGeocodeProvider, forwardGeocode } from '../geocodeProvider.js';
+import { PREMIUM_REQUIRED_REASON_CODE, PREMIUM_SEARCH_REASON, isPremiumRequiredError } from '../geocodePremium.js';
 import { LOCATION_SEARCH_OSM_CREDIT, registerDynamicCredit } from '../data/dataCredits.js';
 import { normalizeLocationId, readLayerLifecycleSummary } from './gevActions.js';
 import { resolveLocationIntent } from './gevLocationIntent.js';
@@ -350,6 +351,9 @@ export async function controlRadio(viewer, dataManager, args = {}, options = {})
       resolvedLocation = await resolveRadioLocation(viewer, args, coordinates, options);
     } catch (error) {
       if (error?.name === 'AbortError' || !radioActionIsCurrent(options)) return cancelled(summarize);
+      if (isPremiumRequiredError(error)) {
+        return { ok: false, action: 'control_radio', error: PREMIUM_SEARCH_REASON, reason: PREMIUM_REQUIRED_REASON_CODE, ...summarize() };
+      }
       throw error;
     }
     if (!radioActionIsCurrent(options)) return cancelled(summarize);

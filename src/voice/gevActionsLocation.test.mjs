@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flyToRequestedLocation, resolveRequestedRange } from './gevActionsLocation.js';
+import { PREMIUM_SEARCH_REASON, PremiumRequiredError } from '../geocodePremium.js';
 
 /**
  * Fake camera functions: record which one ran and with what target. The fake
@@ -220,4 +221,20 @@ test('an empty request still fails loudly', async () => {
     /needs a locationId, query, or latitude\/longitude/,
   );
   assert.equal(calls.length, 0);
+});
+
+test('search refused for lack of Premium: honest ok:false reply with the reason; presets and POIs still fly', async () => {
+  const { fly, calls } = fakeFly();
+  fly.searchAndFlyTo = async () => { throw new PremiumRequiredError(); };
+  const denied = await flyToRequestedLocation(viewer, { query: 'Singaraja, Buleleng, Bali' }, { fly });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error, PREMIUM_SEARCH_REASON);
+  assert.equal(denied.resolveReason, 'premium-required');
+  assert.equal('label' in denied, false, 'no success label is reported');
+  const preset = await flyToRequestedLocation(viewer, { locationId: 'austin' }, { fly });
+  assert.equal(preset.ok, true);
+  assert.equal(calls.at(-1).fn, 'preset');
+  const poi = await flyToRequestedLocation(viewer, { query: 'Golden Gate Bridge' }, { fly });
+  assert.equal(poi.ok, true);
+  assert.equal(calls.at(-1).fn, 'poi');
 });

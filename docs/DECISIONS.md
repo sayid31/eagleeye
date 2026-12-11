@@ -6,6 +6,15 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-11 — Place search is a Premium feature (reverses the keyless Nominatim fallback)
+
+Owner decision. Commit 19d799781 let an account without `premium` keep searching through Nominatim. That fallback is
+gone: `/api/nominatim/search` is gated `premium` (like `/api/google/*`), `selectGeocodeProvider` returns `none` without
+the toggle, and the search boxes are disabled with a visible reason. The server gate is the guard; the client lock only
+avoids refused calls. Left alone on purpose: preset cities and curated POIs (no geocoder), the regional brief and the
+military-installations lookups (`regionalProxyHandlers.mjs` calls Nominatim server-side behind their own `layers` gate,
+so the user never searches a place), and admins (they hold every capability).
+
 ## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
 
 The "steady moving-source frames stay in budget with final Phase 5 host sources

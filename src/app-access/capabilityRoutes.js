@@ -39,6 +39,7 @@ export const CAPABILITY_ROUTE_GATES = Object.freeze({
   '/api/openai': 'ai',
   '/api/route': 'ai',
   '/api/google': 'premium',
+  '/api/nominatim': 'premium',
 });
 
 const ROUTES = Object.entries(CAPABILITY_ROUTE_GATES);

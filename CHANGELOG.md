@@ -7,6 +7,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Place search needs Premium.** An account without the "Premium map & search" toggle can no longer search places: the
+  search boxes are disabled with the reason, voice says search needs Premium instead of flying, and the server refuses
+  the search route. Preset cities and curated points of interest still work, and admins are unaffected. This replaces
+  the earlier fallback that kept search working on a free map.
 - **Location search shows a loading spinner.** When a lookup takes longer than about 250 ms, the magnifier in the top-bar
   search turns into a spinner (a static ring with reduced motion) and screen readers hear "Searching…". Quick lookups show
   nothing, and the indicator clears on success, no result, error or a newer search.

@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nominatimSearchProxy } from '../vite.config.js';
+import { registeredApiRoutes } from './auth/apiRouteRegistry.mjs';
+import { apiDecision } from './auth/authGuard.mjs';
 
 function installNominatimRoutes() {
   const routes = new Map();
@@ -243,4 +245,24 @@ test('a network error naming the upstream URL is logged without its query', asyn
   assert.equal(lines.length, 1);
   assert.match(lines[0], /fetch failed for https:\/\/nominatim\.openstreetmap\.org\/search\?…/);
   assert.ok(!/springfield/i.test(lines[0]), 'the query string never reaches the log');
+});
+
+test('the route is gated by premium: a user without it is refused with 403, one with it passes', () => {
+  const middlewares = { use() {} };
+  nominatimSearchProxy().configureServer({ middlewares });
+  const [route] = registeredApiRoutes(middlewares).filter((entry) => entry.prefix === '/api/nominatim/search');
+  assert.equal(route.gate, 'premium');
+  const decide = (capabilities, role = 'user') => apiDecision({
+    method: 'GET',
+    pathname: '/api/nominatim/search',
+    gates: [route.gate],
+    actor: { role, capabilities, mustChangePassword: false },
+    headers: {},
+    trustedOrigin: 'http://localhost:4173', // test-only
+  });
+  const denied = decide({ layers: true, ai: true, premium: false });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.gate, 'premium');
+  assert.equal(decide({ layers: false, ai: false, premium: true }).action, 'next');
+  assert.equal(decide({}, 'admin').action, 'next', 'admins hold every capability');
 });

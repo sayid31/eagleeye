@@ -19,6 +19,7 @@ import * as Cesium from 'cesium';
 import { needsUnbiasedCheck, pickGeocodeCandidate, queryVariant } from './geocodeCandidatePick.js';
 import { googleForwardGeocodeUrl, googleMapsProxyAvailable } from './googleGeocodeClient.js';
 import { selectGeocodeProvider } from './geocodeProviderSelect.js';
+import { PremiumRequiredError, premiumSearchAllowed } from './geocodePremium.js';
 
 /**
  * Which provider answers forwardGeocode(). Defaults to Nominatim (no key
@@ -30,14 +31,14 @@ import { selectGeocodeProvider } from './geocodeProviderSelect.js';
  */
 function activeProvider() {
   const envValue = typeof import.meta.env !== 'undefined' ? import.meta.env.GEOCODE_PROVIDER : undefined;
-  return selectGeocodeProvider({ requested: window.__GEOCODE_PROVIDER__ || envValue, googleAvailable: googleMapsProxyAvailable() });
+  return selectGeocodeProvider({ requested: window.__GEOCODE_PROVIDER__ || envValue, googleAvailable: googleMapsProxyAvailable(), premium: premiumSearchAllowed() });
 }
 
 /**
  * Which provider forwardGeocode() will use right now — exported so callers
  * can gate provider-specific side effects (e.g. attribution credits) on the
  * actual provider, without duplicating the env/window read.
- * @returns {'google'|'nominatim'}
+ * @returns {'google'|'nominatim'|'none'} 'none' while the account lacks `premium`.
  */
 export function activeGeocodeProvider() {
   return activeProvider();
@@ -281,12 +282,15 @@ async function geocodeWithNominatim(query, { viewportBias, signal } = {}) {
  * (GEOCODE_PROVIDER, default 'nominatim'). Returns
  * `{ lat, lng, label, types, viewport }` — the same shape either provider
  * would have produced under the pre-existing Google-only code — or `null`
- * when nothing matched.
+ * when nothing matched. Throws PremiumRequiredError, before any request, when
+ * the account lacks the `premium` toggle.
  *
  * @param {string} query
  * @param {{viewportBias?: {south:number,west:number,north:number,east:number}|null, signal?: AbortSignal}} [options]
  */
 export async function forwardGeocode(query, options = {}) {
-  const geocode = activeProvider() === 'google' ? geocodeWithGoogle : geocodeWithNominatim;
+  const provider = activeProvider();
+  if (provider === 'none') throw new PremiumRequiredError();
+  const geocode = provider === 'google' ? geocodeWithGoogle : geocodeWithNominatim;
   return geocode(query, options);
 }

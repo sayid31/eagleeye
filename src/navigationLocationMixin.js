@@ -11,6 +11,7 @@ import {
 import { suspendDetection, resumeDetection } from './data/detection.js';
 import { beginAction } from './log/actionLog.js';
 import { isGeocodeUpstreamError } from './geocodeProvider.js';
+import { PREMIUM_REQUIRED_REASON_CODE, PREMIUM_SEARCH_REASON, isPremiumRequiredError } from './geocodePremium.js';
 import { SEARCH_FAILED_TOAST, SEARCH_NOT_FOUND_TOAST } from './locationSearchCopy.js';
 import { createSearchLoadingState, SEARCH_LOADING_EVENT } from './searchLoadingState.js';
 
@@ -344,12 +345,15 @@ export const navigationLocationMixin = {
             this._showToast(SEARCH_NOT_FOUND_TOAST);
           }
         } catch (err) {
-          console.error('[Search] Geocoding failed:', err);
-          act.fail(err, isGeocodeUpstreamError(err)
-            ? { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' }
-            : undefined);
+          const denied = isPremiumRequiredError(err);
+          if (!denied) console.error('[Search] Geocoding failed:', err);
+          act.fail(err, denied
+            ? { resolvedBy: 'geocode', resolveReason: PREMIUM_REQUIRED_REASON_CODE }
+            : isGeocodeUpstreamError(err)
+              ? { resolvedBy: 'geocode', resolveReason: 'geocode-upstream-error' }
+              : undefined);
           if (this._disposed || generation !== this._navigationGeneration) return;
-          this._showToast(SEARCH_FAILED_TOAST);
+          this._showToast(denied ? PREMIUM_SEARCH_REASON : SEARCH_FAILED_TOAST);
         } finally {
           act.cancel('superseded'); // no-op once the search ended or failed above
           this._settleLocationSearchUi(generation);

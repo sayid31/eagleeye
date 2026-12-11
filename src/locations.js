@@ -497,8 +497,8 @@ export const REJECTED_SEARCH = Object.freeze({ rejected: true });
 
 /**
  * Geocode a place name (via the active provider — Nominatim by default, or
- * Google Geocoding when GEOCODE_PROVIDER=google — see geocodeProvider.js),
- * then fly there at a scale appropriate to the request. Countries and cities
+ * Google Geocoding when GEOCODE_PROVIDER=google — see geocodeProvider.js;
+ * rejects with PremiumRequiredError without the `premium` toggle), then fly there at a scale appropriate to the request. Countries and cities
  * use their viewport by default; precise landmarks/buildings use close
  * landmark framing.
  */
@@ -516,7 +516,7 @@ export async function searchAndFlyTo(viewer, query, options = {}) {
   try {
     result = await forwardGeocode(query, { viewportBias: viewerRectDegrees(viewer) });
   } catch (error) {
-    if (!isGeocodeUpstreamError(error)) throw error;
+    if (!isGeocodeUpstreamError(error)) throw error; // incl. PremiumRequiredError: no search, no Places recovery
     searchFailure = error;
   }
   if (result && activeGeocodeProvider() === 'nominatim') {
