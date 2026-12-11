@@ -7,6 +7,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Dams and Datacenters layers no longer fail to load intermittently in dev.** Their data files are now referenced as plain assets
+  instead of module imports, so the browser never receives them with an empty MIME type.
 - **Invalid emails now show an error.** An address like "name.gmail.com" (no @, no domain dot, spaces) is flagged in red under the
   email field on the admin Create/Edit account dialogs and the sign-in form: on leaving the field and on submit, then live
   while you fix it. The server refuses the same addresses with a field error.

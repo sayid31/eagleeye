@@ -6,6 +6,10 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-11 — Local .geojsonl assets use new URL(), not ?url imports
+
+**Why.** Vite 6.4.3 serves an `?import&url` request as a JS module only when the importer is already in `safeModulePaths` (filled once `localLayers.js` is transformed). If the browser asked for the asset first, the transform middleware fell through and sirv sent the raw file with an empty MIME, so Dams/Datacenters intermittently failed to load. `new URL('./x.geojsonl', import.meta.url).href` is not a module import, so no ordering dependency; build still emits hashed assets.
+
 ## 2026-12-11 — Cockpit rail panels open in the left lane; credit sits above the HUD
 
 **Why.** Earlier Cockpit work hid `#scene-panel` and the whole `#right-context-rail` (Camera, View, Context) to avoid overlapping the right-hand briefing; the shell rail then showed six buttons of which four did nothing (the panels toggled, their containers were `display:none`). That hiding is reversed (see the 2026-12-10 zone-grid entry: CONTACT / LIVE SIGNALS now own the right edge).
