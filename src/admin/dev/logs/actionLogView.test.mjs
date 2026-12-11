@@ -89,3 +89,10 @@ test('actionFacts leaves empty fields out', () => {
   assert.deepEqual(actionFacts(entry, NOW).map((f) => f.id), ['outcome', 'origin', 'actor', 'role', 'tab', 'time', 'duration', 'client']);
   assert.deepEqual(actionFacts({ ...entry, role: undefined, tab: null, client: undefined, actor: null }, NOW).map((f) => f.id), ['outcome', 'origin', 'actor', 'time', 'duration']);
 });
+
+test('shortenId keeps a short prefix with an ellipsis and leaves short ids alone', async () => {
+  const { shortenId } = await import('./actionLogView.js');
+  assert.equal(shortenId('0123456789abcdef0123456789abcdef'), '01234567…');
+  assert.equal(shortenId('u-1'), 'u-1');
+  assert.equal(shortenId(null), '');
+});

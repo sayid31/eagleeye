@@ -18,8 +18,8 @@ function ActionCell({ row }) {
 function ActorCell({ row }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-sm break-all">{row.actor}</span>
-      {row.tab ? <code className="font-mono text-xs text-muted-foreground">{row.tab}</code> : null}
+      <span className="truncate text-sm" title={row.actor}>{row.actorShort}</span>
+      {row.tab ? <code className="font-mono text-xs text-muted-foreground truncate">{row.tab}</code> : null}
     </div>
   );
 }
@@ -32,7 +32,7 @@ function DetailButton({ row, onOpen }) {
   );
 }
 
-const Summary = ({ row }) => (row.summary ? <p className="line-clamp-2 font-mono text-xs break-all text-muted-foreground" title={row.summary}>{row.summary}</p> : null);
+const Summary = ({ row }) => (row.summary ? <p className="line-clamp-2 font-mono text-xs break-words text-muted-foreground" title={row.summary}>{row.summary}</p> : null);
 
 /** @param {(entry: object) => void} onOpen Opens the detail sheet. */
 export function actionLogColumns(onOpen) {
@@ -41,9 +41,9 @@ export function actionLogColumns(onOpen) {
     { id: 'action', header: T.columns.action, className: 'min-w-48', cell: (row) => <ActionCell row={row} /> },
     { id: 'outcome', header: T.columns.outcome, cell: (row) => <ActionOutcomeBadge badge={row.badge} /> },
     { id: 'origin', header: T.columns.origin, cell: (row) => <span className="text-sm">{row.origin}</span> },
-    { id: 'actor', header: T.columns.actor, className: 'max-w-48', cell: (row) => <ActorCell row={row} /> },
-    { id: 'duration', header: T.columns.duration, cell: (row) => <span className="text-sm whitespace-nowrap tabular-nums">{row.duration}</span> },
-    { id: 'summary', header: T.columns.summary, className: 'min-w-56 max-w-sm whitespace-normal', cell: (row) => <Summary row={row} /> },
+    { id: 'actor', header: T.columns.actor, className: 'w-36 min-w-32 max-w-40', cell: (row) => <ActorCell row={row} /> },
+    { id: 'duration', header: T.columns.duration, className: 'w-24 min-w-24 text-right', cell: (row) => <span className="text-sm whitespace-nowrap tabular-nums">{row.duration}</span> },
+    { id: 'summary', header: T.columns.summary, className: 'min-w-56 max-w-sm whitespace-normal pl-6', cell: (row) => <Summary row={row} /> },
     { id: 'detail', header: T.columns.detail, srOnlyHeader: true, className: 'w-12', cell: (row) => <DetailButton row={row} onOpen={onOpen} /> },
   ];
 }

@@ -68,6 +68,15 @@ export function formatDuration(ms) {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
+/** Length of the id prefix kept in a table cell; the full id stays in the cell title and the detail sheet. */
+export const ID_SHORT_LENGTH = 8;
+
+/** First ID_SHORT_LENGTH characters plus "…" for a longer id; shorter ids are returned unchanged. */
+export function shortenId(id) {
+  const text = String(id ?? '');
+  return text.length > ID_SHORT_LENGTH ? `${text.slice(0, ID_SHORT_LENGTH)}…` : text;
+}
+
 /** "layerId=traffic · enabled=true", cut at SUMMARY_MAX characters; '' when there are no arguments. */
 export function summarizeArgs(args) {
   const text = Object.entries(args ?? {}).map(([key, value]) => `${key}=${typeof value === 'object' ? JSON.stringify(value) : value}`).join(' · ');
@@ -124,6 +133,7 @@ export function actionRow(entry, now) {
     badge: outcomeBadge(entry.outcome),
     origin: originLabel(entry.origin),
     actor: entry.actor || T.noActor,
+    actorShort: entry.actor ? shortenId(entry.actor) : T.noActor,
     tab: tabText(entry.tab),
     duration: formatDuration(entry.ms),
     summary: summarizeArgs(entry.args),
