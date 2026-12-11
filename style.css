@@ -3666,10 +3666,6 @@ body.cockpit-mode #left-panel-stack {
   max-height: none;
   transition: none;
 }
-body.cockpit-mode #left-panel-stack > #scene-panel { display: none !important; }
-body.cockpit-mode #right-context-rail {
-  display: none !important;
-}
 
 /* Keep the user's intelligence HUD text available in first person. It stays
    subordinate to the visor instruments and occupies the four peripheral

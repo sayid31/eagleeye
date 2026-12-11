@@ -6,6 +6,14 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-11 — Cockpit rail panels open in the left lane; credit sits above the HUD
+
+**Why.** Earlier Cockpit work hid `#scene-panel` and the whole `#right-context-rail` (Camera, View, Context) to avoid overlapping the right-hand briefing; the shell rail then showed six buttons of which four did nothing (the panels toggled, their containers were `display:none`). That hiding is reversed (see the 2026-12-10 zone-grid entry: CONTACT / LIVE SIGNALS now own the right edge).
+
+**Decision.** Show all six panels, repositioned by CSS only: `src/theme/cockpitLayout.css` moves the right rail to `left: --cockpit-rail-safe-x` with the left stack's corridor, so no DOM moves between containers (simpler than reparenting nodes, which would fight `_cctvPanel.parentElement` checks in `uiPanelChrome.js`). The imagery credit (Google/Cesium ToS) is z-index 150 above the HUD (145), and the bottom-right readout stack rises above the status-bar band.
+
+**Cost.** The rail's right-side layout JS (`--right-stack-safe-top`) is ignored in Cockpit; the left stack's safe top/bottom are used instead.
+
 ## 2026-12-10 — Phase 5 host-source allocation budget raised to 140,000 B/frame
 
 The "steady moving-source frames stay in budget with final Phase 5 host sources

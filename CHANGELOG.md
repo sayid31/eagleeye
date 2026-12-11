@@ -13,6 +13,10 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Cockpit rail buttons all work.** Camera, Scenes, View and Context now open in Cockpit, in the left lane next to the
+  rail (previously only Data Layers and Visual did anything).
+- **Imagery credit is visible in Cockpit.** The Google/Cesium attribution is no longer covered by the position readout
+  and navigator, which now sit above it.
 - **Password checklist is accurate and follows the usual pattern.** In the Create user, Reset password and Change password
   forms, "Different from email and name" no longer shows as met while the password is empty, too short or equal to the
   email. Each rule now has three states: not checked yet (nothing typed), not met (red, with an X) and met (green, with a

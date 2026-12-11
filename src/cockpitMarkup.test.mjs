@@ -256,8 +256,11 @@ test('share startup isolates panel defaults from recipient-local collapse prefer
 test('Cockpit has no VIEW / RADIO strip: its toggles stay in the normal panels', () => {
   const hiddenRule = css.match(/body\.cockpit-mode :is\(([^)]*)\)\s*\{\s*display:\s*none\s*!important;/);
   assert.ok(hiddenRule, 'Cockpit hidden-chrome rule is missing');
-  assert.match(css, /body\.cockpit-mode #right-context-rail\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(css, /body\.cockpit-mode #left-panel-stack > #scene-panel\s*\{\s*display:\s*none\s*!important;/);
+  // Reversed: all six rail panels open in the left lane (see the next test).
+  const cockpitDesktopCss = css.split('@media (max-width: 760px) {\n  #view-switcher')[0];
+  assert.doesNotMatch(cockpitDesktopCss, /body\.cockpit-mode #right-context-rail\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(css, /@media \(max-width: 760px\) \{\s*#view-switcher[\s\S]*?body\.cockpit-mode #right-context-rail \{\s*display:\s*none\s*!important;/);
+  assert.doesNotMatch(css, /body\.cockpit-mode #left-panel-stack > #scene-panel\s*\{\s*display:\s*none/);
   assert.match(html, /id="clear-selected-layers"[^>]*aria-label="Clear data layer selection"/);
   assert.match(html, /id="reset-globe-view"[^>]*aria-label="Reset to the full globe view"/);
   assert.match(css, /#top-center-actions\s*\{[\s\S]*?left:\s*50%;[\s\S]*?display:\s*flex;[\s\S]*?transform:\s*translateX\(-50%\)/);
@@ -846,4 +849,19 @@ test('Cockpit aircraft meta text also drives the FIRST PERSON chip tooltip', () 
     /this\.aircraftMeta\.textContent = [\s\S]*?const chip = this\.aircraftMeta\.parentElement;\s*if \(chip\) chip\.title = this\.aircraftMeta\.textContent;/,
     'the hidden meta line must be mirrored into the chip title, null-guarded',
   );
+});
+
+test('Cockpit opens all six rail panels in the left lane and keeps the imagery credit visible', () => {
+  const layoutSrc = fs.readFileSync(path.join(ROOT, 'src', 'theme', 'cockpitLayout.css'), 'utf8');
+  const desktopHidden = css.split('@media (max-width: 760px)')[0];
+  for (const id of ['data-panel', 'cctv-panel', 'scene-panel', 'pp-toggles', 'global-context-panel', 'control-panel']) {
+    const rx = new RegExp(`body\\.cockpit-mode[^{}]*#${id}[^{}]*\\{[^}]*display:\\s*none`);
+    assert.doesNotMatch(desktopHidden, rx, `${id} must not be hidden in Cockpit`);
+  }
+  const desktopRail = desktopHidden.match(/body\.cockpit-mode #right-context-rail\s*\{[^}]*\}/);
+  assert.equal(desktopRail, null, 'the right context rail is not hidden on desktop Cockpit');
+  assert.match(layoutSrc, /body\.cockpit-mode\.ee-shell #right-context-rail \{[\s\S]*?left:\s*var\(--cockpit-rail-safe-x\);[\s\S]*?right:\s*auto;/);
+  assert.match(layoutSrc, /--cockpit-readout-bottom:\s*max\([^;]*--ee-statusbar-h/);
+  assert.match(layoutSrc, /#cockpit-hud \.cockpit-position-readout \{ bottom: var\(--cockpit-readout-bottom\); \}/);
+  assert.match(layoutSrc, /body\.cockpit-mode #cesium-credits \{ z-index:\s*150;/);
 });

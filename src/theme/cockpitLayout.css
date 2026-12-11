@@ -13,7 +13,8 @@ body {
   --cockpit-edge-top: clamp(18px, 3vh, 34px);
   /* Height of the vision navigator dock (40px) plus its gap to the readout. */
   --cockpit-dock-br-h: 48px;
-  --cockpit-readout-bottom: clamp(22px, 4vh, 42px);
+  /* Lifted above the imagery credit band (status bar height + 8px). */
+  --cockpit-readout-bottom: max(clamp(22px, 4vh, 42px), calc(var(--ee-statusbar-h, 32px) + 8px));
 }
 
 /* FIRST PERSON chip, top-left. The aircraft-meta line lives in its title. */
@@ -154,6 +155,28 @@ body.cockpit-mode #view-switcher {
 }
 #cockpit-hud :is(.cockpit-context-window, .cockpit-signal-window)[data-collapsed="true"] {
   display: none;
+}
+
+/* Position readout shares the lifted bottom inset; the Cesium/Google credit
+   (ToS: always visible) paints above the HUD layer (#cockpit-hud z-index 145). */
+#cockpit-hud .cockpit-position-readout { bottom: var(--cockpit-readout-bottom); }
+body.cockpit-mode #cesium-credits { z-index: 150; }
+
+/* The right context rail (CAMERA, VIEW, CONTEXT) opens in the left lane next to
+   the shell rail, mirroring the left stack, since the right edge holds the
+   CONTACT / LIVE SIGNALS docks. Rail panels stay mutually exclusive. */
+body.cockpit-mode.ee-shell #right-context-rail {
+  top: var(--left-stack-safe-top, var(--left-stack-top)) !important;
+  bottom: var(--left-stack-safe-bottom, 24px);
+  left: var(--cockpit-rail-safe-x);
+  right: auto;
+  z-index: 147;
+  max-height: none;
+  align-items: flex-start;
+}
+body.cockpit-mode.ee-shell #right-context-rail > :is(#pp-toggles, #global-context-panel):not(.collapsed) {
+  top: var(--left-stack-safe-top, var(--left-stack-top));
+  max-height: calc(100vh - var(--left-stack-safe-top, var(--left-stack-top)) - 24px);
 }
 
 @media (max-width: 760px) {
