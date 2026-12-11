@@ -100,3 +100,26 @@ test('the location search announces arrival with the event this box listens for'
     new RegExp(`onComplete: \\(\\) => window\\.dispatchEvent\\(new CustomEvent\\('${LOCATION_SEARCH_ARRIVED_EVENT}'\\)\\)`),
   );
 });
+
+test('the loading event sets aria-busy, the box class and the live-region text, and clears them', async () => {
+  const { SEARCH_LOADING_EVENT } = await import('../searchLoadingState.js');
+  const input = new Map();
+  const field = Object.assign(new FakeInput(), {
+    setAttribute: (k, v) => input.set(k, v),
+    removeAttribute: (k) => input.delete(k),
+  });
+  const classes = new Set();
+  const box = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
+  const status = { textContent: '' };
+  const eventTarget = new EventTarget();
+  mountShellSearch({ input: field, legacy: null, eventTarget, box, status });
+  const fire = (loading) => eventTarget.dispatchEvent(Object.assign(new Event(SEARCH_LOADING_EVENT), { detail: { loading } }));
+  fire(true);
+  assert.equal(input.get('aria-busy'), 'true');
+  assert.ok(classes.has('is-loading'));
+  assert.equal(status.textContent, 'Searching…');
+  fire(false);
+  assert.equal(input.has('aria-busy'), false);
+  assert.equal(classes.has('is-loading'), false);
+  assert.equal(status.textContent, '');
+});

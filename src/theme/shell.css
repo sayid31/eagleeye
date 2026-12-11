@@ -74,6 +74,38 @@ body.ee-shell {
   outline-offset: 2px;
 }
 
+.shell-search-spinner {
+  display: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ee-border);
+  border-top-color: var(--ee-accent);
+  border-radius: 50%;
+  animation: shell-search-spin 0.8s linear infinite;
+}
+
+.shell-search.is-loading .shell-search-spinner { display: block; }
+.shell-search.is-loading .shell-search-icon { display: none; }
+
+.shell-search-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes shell-search-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Reduced motion: a static ring with one accent quarter, no rotation. */
+@media (prefers-reduced-motion: reduce) {
+  .shell-search-spinner { animation: none; }
+}
+
 .shell-search kbd {
   padding: 2px 6px;
   font-size: 11px;

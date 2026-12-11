@@ -12,6 +12,7 @@ import { suspendDetection, resumeDetection } from './data/detection.js';
 import { beginAction } from './log/actionLog.js';
 import { isGeocodeUpstreamError } from './geocodeProvider.js';
 import { SEARCH_FAILED_TOAST, SEARCH_NOT_FOUND_TOAST } from './locationSearchCopy.js';
+import { createSearchLoadingState, SEARCH_LOADING_EVENT } from './searchLoadingState.js';
 
 /** Display labels shown in the mini-status readout for each active style. */
 const STYLE_STATUS_LABELS = {
@@ -111,10 +112,21 @@ export const navigationLocationMixin = {
     return this._navigationGeneration;
   },
 
+  /** Lazily created delayed loading indicator; announces changes on `window`. */
+  _searchLoadingState() {
+    this._searchLoading ??= createSearchLoadingState({
+      onChange: (loading) => window.dispatchEvent(
+        new CustomEvent(SEARCH_LOADING_EVENT, { detail: { loading } }),
+      ),
+    });
+    return this._searchLoading;
+  },
+
   /** Settle only the search generation that still owns the shared input UI. */
   _settleLocationSearchUi(generation) {
     if (this._activeLocationSearchGeneration !== generation) return;
     this._activeLocationSearchGeneration = null;
+    this._searchLoadingState().end(generation);
     this._locationSearch?.classList.remove('searching', 'expanded');
     if (this._locationSearch) this._locationSearch.value = '';
     this._locationSearch?.blur();
@@ -181,6 +193,8 @@ export const navigationLocationMixin = {
 
   /** Final authority check and release immediately before a delayed flight. */
   _reassertNavigationHandoff(generation) {
+    // The lookup is over once a flight is about to start; no-op for other generations.
+    this._searchLoadingState().end(generation);
     return reassertNavigationHandoff({
       generation,
       currentGeneration: this._navigationGeneration,
@@ -289,12 +303,14 @@ export const navigationLocationMixin = {
         const generation = this._beginDeferredNavigation('location');
         if (generation === false) {
           this._locationSearch.classList.remove('searching');
+          this._searchLoadingState().cancel();
           this._locationSearch.blur();
           return;
         }
         this._activeLocationSearchGeneration = generation;
         const act = beginAction('nav', 'search', { query }, { origin: 'user', awaitPose: true });
         this._locationSearch.classList.add('searching');
+        this._searchLoadingState().begin(generation);
         try {
           const destination = await searchAndFlyTo(this.viewer, query, {
             beforeFly: () => this._reassertNavigationHandoff(generation),

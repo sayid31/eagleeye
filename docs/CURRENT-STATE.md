@@ -2001,6 +2001,7 @@ SKIPPED as OWNER-RUN.
   (DISPLAY) and Context (CONTEXT). Collapsed panel launcher cards are removed from the layout
   (`chrome.css`) and opened from the rail; their DOM stays for aria labels and panel code.
 - The top bar shows only the location search (health chip and UTC clock stay in the DOM, not displayed).
+- **Search loading indicator.** `src/searchLoadingState.js` tracks the latest submitted query (navigation generation). If the geocode takes longer than `SEARCH_LOADING_DELAY_MS` (250 ms) it fires `gev:location-search-loading` (`detail.loading`); `shellSearch.js` then sets `aria-busy` on the input, `.is-loading` on `.shell-search` (spinner replaces the magnifier; no rotation under `prefers-reduced-motion`) and "Searching…" in the polite `#shell-search-status`. It clears when the geocode resolves (`beforeFly`), on error, no result, or a superseded query; an older query cannot clear a newer one. The legacy input no longer dims.
   The brand is larger at the top-left. The status bar has no background. The attribution is small and dim
   in the bottom-right corner, still rendered. The legacy top-left HUD readout (mission id, mode, summary)
   and the decorative REC/ORB readout (top-right) are hidden outside cockpit mode; Cockpit hides all HUD corner and edge readouts. DISPLAY and CONTEXT open beside the rail (not on the right); CAMERA opens on the right edge under the globe buttons.

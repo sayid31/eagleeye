@@ -18,10 +18,12 @@ export function topBarMarkup() {
   return `
   <header id="shell-topbar" aria-label="Top bar">
     <div class="shell-search" role="search">
-      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <span class="material-symbols-outlined shell-search-icon" aria-hidden="true">search</span>
+      <span class="shell-search-spinner" aria-hidden="true"></span>
       <input id="shell-search-input" type="text" autocomplete="off" spellcheck="false"
         placeholder="Search location" aria-label="Search location" />
       <kbd class="ee-mono" aria-hidden="true">Ctrl K</kbd>
+      <span id="shell-search-status" class="shell-search-status" role="status" aria-live="polite"></span>
     </div>
     <div id="shell-health" class="shell-chip" role="status" aria-live="polite">
       <span class="shell-dot" data-tone="ok"></span><span id="shell-health-live">Live sources: 0</span>

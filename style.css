@@ -1877,10 +1877,6 @@ body.ui-clean-view #scene-runtime.active {
   font-style: italic;
 }
 
-#location-search.searching {
-  opacity: 0.5;
-}
-
 /* ── Top-center Globe Actions ────────────────── */
 #top-center-actions {
   position: fixed;

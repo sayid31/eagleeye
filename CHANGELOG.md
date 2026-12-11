@@ -5,6 +5,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Changed
+
+- **Location search shows a loading spinner.** When a lookup takes longer than about 250 ms, the magnifier in the top-bar
+  search turns into a spinner (a static ring with reduced motion) and screen readers hear "Searching…". Quick lookups show
+  nothing, and the indicator clears on success, no result, error or a newer search.
+
 ### Fixed
 
 - **Password checklist is accurate and follows the usual pattern.** In the Create user, Reset password and Change password

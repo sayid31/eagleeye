@@ -40,7 +40,12 @@ export function initShell({ viewer, dataManager, mapStackController }) {
   const cleanups = [];
 
   const input = $('shell-search-input');
-  cleanups.push(mountShellSearch({ input, legacy: $('location-search') }));
+  cleanups.push(mountShellSearch({
+    input,
+    legacy: $('location-search'),
+    box: input.closest('.shell-search'),
+    status: $('shell-search-status'),
+  }));
   const onGlobalKey = (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
