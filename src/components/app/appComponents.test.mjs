@@ -51,7 +51,7 @@ test('FormField wires label, description and error with id / aria-invalid / aria
   const described = ids(html, 'aria-describedby');
   assert.equal(described.length, 2);
   for (const target of described) assert.match(html, new RegExp(`\\sid="${target.replace(/[:]/g, '\\:')}"`));
-  assert.match(html, /role="alert"[^>]*>The email field is not valid\./);
+  assert.match(html, /role="alert"[^>]*>.*<span>The email field is not valid\./);
   const clean = render(h(FormField, { label: 'Name' }, h('input')));
   assert.doesNotMatch(clean, /aria-invalid|aria-describedby/);
   const viaFunction = render(h(FormField, { label: 'Role' }, (control) => h('button', { id: control.id }, 'x')));

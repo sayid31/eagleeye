@@ -5,6 +5,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **Invalid emails now show an error.** An address like "name.gmail.com" (no @, no domain dot, spaces) is flagged in red under the
+  email field on the admin Create/Edit account dialogs and the sign-in form: on leaving the field and on submit, then live
+  while you fix it. The server refuses the same addresses with a field error.
+
 ### Added
 
 - **Commonly used passwords are refused.** Creating, resetting or changing a password (admin dialogs, `/account/password`

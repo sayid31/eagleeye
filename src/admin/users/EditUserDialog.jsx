@@ -1,10 +1,11 @@
 /** "Ubah akun": only the fields the actor may edit (name, email, the three capability switches together). */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { FormField } from '@/components/app/FormField.jsx';
+import { emailFieldError } from '../../auth/emailFormat.mjs';
 import { USERS_COPY } from '../../copy/en/users.js';
 import { UserDialog } from './UserDialog.jsx';
 import { CapabilitySwitches } from './UserFormFields.jsx';
@@ -25,11 +26,20 @@ export function EditUserDialog({ open, target, edit, onSaved, onClose }) {
   const { busy, error, failure, run } = useAsyncAction();
   const body = editPayload(target, form, edit);
   const fieldError = errorField(failure, FORM_FIELDS);
-  const inline = (field) => (fieldError === field ? error : null);
+  const [emailState, setEmailState] = useState({ touched: false, submitted: false });
+  const emailRef = useRef(null);
+  const emailMessages = { required: COPY.form.emailInvalid, invalid: COPY.form.emailInvalid };
+  const emailProblem = edit.email ? emailFieldError(form.email, emailState, emailMessages) : null;
+  const inline = (field) => (field === 'email' && emailProblem ? emailProblem : (fieldError === field ? error : null));
 
   const submit = async (event) => {
     event.preventDefault();
     if (!body) return;
+    setEmailState({ touched: true, submitted: true });
+    if (edit.email && emailFieldError(form.email, { submitted: true }, emailMessages)) {
+      emailRef.current?.focus();
+      return;
+    }
     const result = await run(() => usersApi.update(target.id, body));
     if (!result) return;
     onSaved(result);
@@ -50,7 +60,8 @@ export function EditUserDialog({ open, target, edit, onSaved, onClose }) {
         ) : null}
         {edit.email ? (
           <FormField label={COPY.form.email} description={COPY.edit.emailNote} error={inline('email')} required>
-            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="off" spellCheck={false} />
+            <Input ref={emailRef} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+              onBlur={() => setEmailState((prev) => ({ ...prev, touched: true }))} autoComplete="off" spellCheck={false} />
           </FormField>
         ) : null}
         {edit.capabilities ? <CapabilitySwitches value={form.capabilities} onChange={(capabilities) => setForm({ ...form, capabilities })} /> : null}

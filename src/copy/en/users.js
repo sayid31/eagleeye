@@ -78,6 +78,7 @@ export const USERS_COPY = Object.freeze({
     passwordMode: 'Initial password',
     cancel: 'Cancel',
     emailPlaceholder: 'name@company.com',
+    emailInvalid: 'Enter a valid email address, like name@example.com.',
   }),
   password: Object.freeze({
     generate: 'Auto-generate',

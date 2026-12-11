@@ -6,6 +6,7 @@
  */
 import { CAPABILITY_KEYS, DEFAULT_CAPABILITIES } from '../../auth/authCapabilities.mjs';
 import { ROLE_USER, normalizeEmail } from '../../auth/authRoles.mjs';
+import { isValidEmail } from '../../auth/emailFormat.mjs';
 import { PASSWORD_MAX, evaluatePasswordRules, minPasswordLength } from '../../auth/passwordPolicy.mjs';
 import { USERS_COPY } from '../../copy/en/users.js';
 
@@ -36,7 +37,7 @@ export function createPayload(form, chooseRole) {
  */
 export function createFormReady(form, chooseRole) {
   const role = chooseRole ? form.role : ROLE_USER;
-  if (!/^\S+@\S+\.\S+$/.test(form.email.trim()) || form.name.trim() === '') return false;
+  if (!isValidEmail(form.email) || form.name.trim() === '') return false;
   return form.passwordMode === 'generate' || passwordRequirements({ ...form, role }).every((item) => item.met);
 }
 

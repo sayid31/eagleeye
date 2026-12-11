@@ -19,6 +19,7 @@ export const LOGIN_COPY = Object.freeze({
   sessionCheckFailed: 'The session could not be checked. Reload this page.',
   email: 'Email',
   emailRequired: 'Enter your email.',
+  emailInvalid: 'Enter a valid email address, like name@example.com.',
   password: 'Password',
   passwordRequired: 'Enter your password.',
   submit: 'Sign in',
