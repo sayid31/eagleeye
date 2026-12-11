@@ -8,10 +8,8 @@ export const RAIL_PANELS_CHANGED_EVENT = 'gev:rail-panels-changed';
 
 /**
  * Close every other open rail panel because `panelId` is about to open.
- * A pinned palette tray stays (pinning is an explicit keep-open), and in
- * Cockpit the context panel stays (it is the cockpit strip, which has its own
- * collapse rule).
- * @param {{setPanelCollapsed: Function, cockpitView?: {active?: boolean}}} host panel owner
+ * A pinned palette tray stays (pinning is an explicit keep-open).
+ * @param {{setPanelCollapsed: Function}} host panel owner
  * @param {string} panelId panel about to open
  * @param {{persist?: boolean, syncShare?: boolean}} [options] forwarded to each close
  * @returns {string[]} ids that were closed
@@ -25,7 +23,6 @@ export function closeOtherRailPanels(host, panelId, { persist, syncShare } = {})
   for (const id of railPanelsToClose(panelId, open)) {
     const el = document.getElementById(id);
     if (id === 'control-panel' && el.classList.contains('dock-pinned')) continue;
-    if (id === 'global-context-panel' && host.cockpitView?.active) continue;
     host.setPanelCollapsed(id, true, { explicit: true, persist, syncShare });
     closed.push(id);
   }

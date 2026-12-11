@@ -7,6 +7,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** A line wider than its box now runs
+  leftwards instead of past the screen edge, in the normal map and in Cockpit.
 - **Dams and Datacenters layers no longer fail to load intermittently in dev.** Their data files are now referenced as plain assets
   instead of module imports, so the browser never receives them with an empty MIME type.
 - **Invalid emails now show an error.** An address like "name.gmail.com" (no @, no domain dot, spaces) is flagged in red under the
@@ -22,6 +24,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Cockpit panels are an accordion; the left rail is hidden in Cockpit.** CONTACT and LIVE SIGNALS open directly below
+  their card in one right-hand column (one at a time, click again to close). The left shell rail is hidden while in
+  Cockpit, so its panels no longer open there; leaving Cockpit brings everything back as it was.
 - **Map UI polish.** The View panel icons (Clean view, HUD, Detection, 3D, Bloom, Sharpening) are one icon set
   and centred with their labels. The imagery attribution (Google / Cesium credit) moved left of the corner at full
   opacity with room for the logo and data-attribution link. The Data Layers group heading "Kota" reads "City".

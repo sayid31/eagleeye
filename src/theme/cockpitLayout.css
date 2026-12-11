@@ -87,27 +87,37 @@ body.cockpit-mode #view-switcher {
   margin: 0;
   transform: none;
 }
-/* CONTACT and LIVE SIGNALS toggle cards, stacked under RESET / EXIT. */
+/* Accordion column under RESET / EXIT: each card is followed by the dock it
+   opens (DOM order: card, dock, card, dock), one open at a time. The column
+   spans from under RESET / EXIT down to just above the vision navigator, so an
+   open dock takes the space left and scrolls inside. Wider (320px) while LIVE
+   SIGNALS is open so its rows stay legible. */
 #cockpit-hud .cockpit-dock-cards {
+  --cockpit-accordion-w: 260px;
   position: absolute;
   z-index: 5;
   top: calc(var(--cockpit-edge-top) + 40px);
   right: var(--cockpit-edge-x);
+  bottom: calc(var(--cockpit-readout-bottom) + 36px + var(--cockpit-dock-br-h));
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   gap: 7px;
-  pointer-events: auto;
+  width: var(--cockpit-accordion-w);
+  pointer-events: none;
+}
+#cockpit-hud .cockpit-dock-cards:has(#cockpit-signal-stream[data-collapsed="false"]) {
+  --cockpit-accordion-w: 320px;
 }
 #cockpit-hud .cockpit-dock-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
-  width: var(--left-collapsed-width, 176px);
+  flex: 0 0 auto;
   min-height: 50px;
   box-sizing: border-box;
   padding: 8px 10px 8px 14px;
+  pointer-events: auto;
   border: 1px solid var(--glass-border);
   border-radius: var(--panel-radius);
   background: var(--glass-bg);
@@ -138,20 +148,26 @@ body.cockpit-mode #view-switcher {
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
+  transition: transform 160ms ease;
 }
+#cockpit-hud .cockpit-dock-glyph[aria-expanded="true"] { transform: rotate(180deg); }
 #cockpit-hud .cockpit-dock-glyph:focus-visible {
   border-color: var(--glass-border-hover);
   color: var(--text-primary);
   outline: none;
 }
 
-/* CONTACT (left) and LIVE SIGNALS (right) docks: lower lane, opened from the
-   cards above and absent while collapsed. Expanded width is min(340px, 28vw).
-   Below the shell left-panel-stack (z 147) so an opened shell panel stays on top. */
-#cockpit-hud .cockpit-context-window { left: var(--cockpit-rail-safe-x); }
-#cockpit-hud .cockpit-signal-window {
-  right: var(--cockpit-edge-x);
-  bottom: calc(var(--cockpit-bottom-rail-safe) + var(--cockpit-dock-br-h));
+/* The two docks are in-flow flex items right under their card (the legacy
+   absolute placement and 3D tilt from style.css are cancelled here). They are
+   absent while collapsed and scroll inside the column's remaining height. */
+#cockpit-hud .cockpit-dock-cards > :is(.cockpit-context-window, .cockpit-signal-window) {
+  position: static;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-height: none;
+  transform: none;
+  pointer-events: auto;
 }
 #cockpit-hud :is(.cockpit-context-window, .cockpit-signal-window)[data-collapsed="true"] {
   display: none;
@@ -162,22 +178,11 @@ body.cockpit-mode #view-switcher {
 #cockpit-hud .cockpit-position-readout { bottom: var(--cockpit-readout-bottom); }
 body.cockpit-mode #cesium-credits { z-index: 150; }
 
-/* The right context rail (CAMERA, VIEW, CONTEXT) opens in the left lane next to
-   the shell rail, mirroring the left stack, since the right edge holds the
-   CONTACT / LIVE SIGNALS docks. Rail panels stay mutually exclusive. */
-body.cockpit-mode.ee-shell #right-context-rail {
-  top: var(--left-stack-safe-top, var(--left-stack-top)) !important;
-  bottom: var(--left-stack-safe-bottom, 24px);
-  left: var(--cockpit-rail-safe-x);
-  right: auto;
-  z-index: 147;
-  max-height: none;
-  align-items: flex-start;
-}
-body.cockpit-mode.ee-shell #right-context-rail > :is(#pp-toggles, #global-context-panel):not(.collapsed) {
-  top: var(--left-stack-safe-top, var(--left-stack-top));
-  max-height: calc(100vh - var(--left-stack-safe-top, var(--left-stack-top)) - 24px);
-}
+/* The shell rail is hidden in the cockpit (focused mode, desktop and mobile),
+   so no rail panel opens here. The right context rail (CAMERA, VIEW, CONTEXT)
+   is reached from it and would land on the accordion column, so it is hidden too. */
+body.cockpit-mode #shell-rail,
+body.cockpit-mode #right-context-rail { display: none !important; }
 
 @media (max-width: 760px) {
   body { --cockpit-edge-x: 12px; }

@@ -1,14 +1,13 @@
 // CockpitViewController signal feed and context/signal panel layout.
 import { formatAwarenessLabel } from './data/militaryAwarenessEngine.js';
-import { nextDockState, railSafeX } from './cockpitDockModel.js';
+import { nextDockState } from './cockpitDockModel.js';
 
-/** Mirrors a dock's open state onto its top-right toggle card. */
+/** Mirrors a dock's open state onto its accordion card (CSS rotates the chevron from aria-expanded). */
 function syncDockCard(card, name, expanded) {
   if (!card) return;
   card.setAttribute('aria-expanded', String(expanded));
   card.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} ${name} panel`);
   card.title = `${expanded ? 'Collapse' : 'Expand'} ${name} panel`;
-  card.textContent = expanded ? '▶' : '◀';
 }
 
 export const signalsMixin = {
@@ -176,40 +175,13 @@ setSignalCollapsed(collapsed, { user = false } = {}) {
   },
 
 syncContextLayout() {
+    // The dock is a flex item under its card: only the layout mode is recorded.
     if (!this.context || this.context.hidden) return;
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      this.context.dataset.layoutMode = 'compact-bottom';
-      this.context.style.removeProperty('--cockpit-context-left');
-      this.context.style.removeProperty('--cockpit-context-top');
-      this.context.style.removeProperty('--cockpit-context-max-height');
-      return;
-    }
-
-    const desktopInset = Math.max(24, Math.min(58, window.innerWidth * 0.04));
-    this.context.dataset.layoutMode = 'bottom-left';
-    // Clear the shell rail (left, full height) so the dock never slides under it.
-    const railWidth = document.getElementById('shell-rail')?.getBoundingClientRect().width;
-    const left = Math.max(desktopInset, railSafeX(railWidth));
-    this.context.style.setProperty('--cockpit-context-left', `${left.toFixed(1)}px`);
-    this.context.style.removeProperty('--cockpit-context-top');
-    this.context.style.removeProperty('--cockpit-context-max-height');
+    this.context.dataset.layoutMode = window.matchMedia('(max-width: 760px)').matches ? 'compact-bottom' : 'accordion';
   },
 
 syncSignalLayout() {
     if (!this.signalStream || this.signalStream.hidden) return;
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      this.signalStream.dataset.layoutMode = 'compact-top';
-      this.signalStream.style.removeProperty('--cockpit-signal-right');
-      this.signalStream.style.removeProperty('--cockpit-signal-top');
-      this.signalStream.style.removeProperty('--cockpit-signal-max-height');
-      return;
-    }
-
-    const desktopInset = Math.max(24, Math.min(58, window.innerWidth * 0.04));
-    this.signalStream.dataset.layoutMode = 'bottom-right';
-    this.signalStream.style.setProperty('--cockpit-signal-right', `${desktopInset.toFixed(1)}px`);
-    this.signalStream.style.removeProperty('--cockpit-signal-top');
-    this.signalStream.style.removeProperty('--cockpit-signal-max-height');
+    this.signalStream.dataset.layoutMode = window.matchMedia('(max-width: 760px)').matches ? 'compact-top' : 'accordion';
   },
 };
-

@@ -31,7 +31,7 @@ test('a dock rect that starts left of the rail is rejected', () => {
 test('every left-side zone starts at or right of the rail-safe x', () => {
   for (const [width, height] of VIEWPORTS) {
     const zones = resolveCockpitZones({ width, height });
-    for (const name of ['chip', 'dockLeft']) {
+    for (const name of ['chip']) {
       assert.ok(clearsRail(zones[name], resolveRailSafeX()), `${name} at ${width}x${height}`);
     }
   }
@@ -43,7 +43,7 @@ test('rectsIntersect ignores touching edges and detects shared area', () => {
   assert.equal(rectsIntersect(a, { left: 9, top: 9, right: 20, bottom: 20 }), true);
 });
 
-test('no two zones intersect, with both docks at their expanded size, at common desktop sizes', () => {
+test('no two zones intersect, with the accordion column at full height, at common desktop sizes', () => {
   for (const [width, height] of VIEWPORTS) {
     const zones = resolveCockpitZones({ width, height });
     assert.deepEqual(findZoneIntersections(zones), [], `${width}x${height}`);
@@ -55,6 +55,8 @@ test('the removed HUD corner readouts, strip and hint own no zone', () => {
   for (const name of ['hudTopLeft', 'hudBottomLeft', 'hudBottomRight', 'utilityStrip', 'help']) {
     assert.equal(name in zones, false, name);
   }
-  assert.ok(zones.dockCards.top >= zones.resetRow.bottom, 'cards sit under RESET / EXIT');
-  assert.equal(zones.dockCards.right, zones.resetRow.right);
+  assert.ok(zones.accordion.top >= zones.resetRow.bottom, 'accordion sits under RESET / EXIT');
+  assert.equal(zones.accordion.right, zones.resetRow.right);
+  assert.ok(zones.accordion.bottom <= zones.dockBottomRight.top, 'accordion ends above the vision navigator');
+  for (const name of ['dockLeft', 'dockRight', 'dockCards']) assert.equal(name in zones, false, name);
 });

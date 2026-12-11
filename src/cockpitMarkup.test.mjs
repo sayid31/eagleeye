@@ -256,9 +256,7 @@ test('share startup isolates panel defaults from recipient-local collapse prefer
 test('Cockpit has no VIEW / RADIO strip: its toggles stay in the normal panels', () => {
   const hiddenRule = css.match(/body\.cockpit-mode :is\(([^)]*)\)\s*\{\s*display:\s*none\s*!important;/);
   assert.ok(hiddenRule, 'Cockpit hidden-chrome rule is missing');
-  // Reversed: all six rail panels open in the left lane (see the next test).
-  const cockpitDesktopCss = css.split('@media (max-width: 760px) {\n  #view-switcher')[0];
-  assert.doesNotMatch(cockpitDesktopCss, /body\.cockpit-mode #right-context-rail\s*\{\s*display:\s*none\s*!important;/);
+  // The shell rail and the right context rail are hidden in Cockpit (see the rail test below).
   assert.match(css, /@media \(max-width: 760px\) \{\s*#view-switcher[\s\S]*?body\.cockpit-mode #right-context-rail \{\s*display:\s*none\s*!important;/);
   assert.doesNotMatch(css, /body\.cockpit-mode #left-panel-stack > #scene-panel\s*\{\s*display:\s*none/);
   assert.match(html, /id="clear-selected-layers"[^>]*aria-label="Clear data layer selection"/);
@@ -292,12 +290,21 @@ test('Cockpit has no VIEW / RADIO strip: its toggles stay in the normal panels',
   assert.doesNotMatch(cockpitSrc, /resolveCockpitUtility/);
 });
 
-test('CONTACT and LIVE SIGNALS are two toggle cards under RESET / EXIT, not edge tabs', () => {
-  const cards = html.match(/<nav id="cockpit-dock-cards"[\s\S]*?<\/nav>/);
-  assert.ok(cards, 'dock cards nav is missing');
-  assert.match(cards[0], /data-cockpit-dock-card="context"[\s\S]*?<span>CONTACT<\/span>[\s\S]*?id="cockpit-context-card-btn"[^>]*aria-controls="cockpit-context"[^>]*>◀<\/button>/);
-  assert.match(cards[0], /data-cockpit-dock-card="signal"[\s\S]*?<span>LIVE SIGNALS<\/span>[\s\S]*?id="cockpit-signal-card-btn"[^>]*aria-controls="cockpit-signal-stream"[^>]*>◀<\/button>/);
-  assert.match(layoutCss, /\.cockpit-dock-cards \{[\s\S]*?top:\s*calc\(var\(--cockpit-edge-top\) \+ 40px\);[\s\S]*?right:\s*var\(--cockpit-edge-x\);/);
+test('CONTACT and LIVE SIGNALS are an accordion: each dock is the next sibling of its card', () => {
+  const column = html.match(/<div id="cockpit-dock-cards"[\s\S]*?\n    <\/div>\n/);
+  assert.ok(column, 'accordion column is missing');
+  const order = [...column[0].matchAll(/data-cockpit-dock-card="(\w+)"|<aside id="(cockpit-[\w-]+)"/g)]
+    .map((m) => m[1] || m[2]);
+  assert.deepEqual(order, ['context', 'cockpit-context', 'signal', 'cockpit-signal-stream']);
+  assert.match(column[0], /data-cockpit-dock-card="context"[\s\S]*?<span>CONTACT<\/span>[\s\S]*?id="cockpit-context-card-btn"[^>]*aria-expanded="false"[^>]*aria-controls="cockpit-context"[^>]*>▾<\/button>\s*<\/div>\s*<aside id="cockpit-context"/);
+  assert.match(column[0], /data-cockpit-dock-card="signal"[\s\S]*?<span>LIVE SIGNALS<\/span>[\s\S]*?id="cockpit-signal-card-btn"[^>]*aria-expanded="false"[^>]*aria-controls="cockpit-signal-stream"[^>]*>▾<\/button>\s*<\/div>\s*<aside id="cockpit-signal-stream"/);
+  assert.match(layoutCss, /\.cockpit-dock-cards \{[\s\S]*?top:\s*calc\(var\(--cockpit-edge-top\) \+ 40px\);[\s\S]*?right:\s*var\(--cockpit-edge-x\);[\s\S]*?bottom:\s*calc\(var\(--cockpit-readout-bottom\) \+ 36px \+ var\(--cockpit-dock-br-h\)\);[\s\S]*?flex-direction:\s*column;[\s\S]*?width:\s*var\(--cockpit-accordion-w\);/);
+  assert.match(layoutCss, /--cockpit-accordion-w:\s*260px;/);
+  assert.match(layoutCss, /\.cockpit-dock-cards:has\(#cockpit-signal-stream\[data-collapsed="false"\]\) \{\s*--cockpit-accordion-w:\s*320px;/);
+  assert.match(layoutCss, /\.cockpit-dock-cards > :is\(\.cockpit-context-window, \.cockpit-signal-window\) \{\s*position:\s*static;[\s\S]*?width:\s*100%;[\s\S]*?transform:\s*none;/);
+  assert.match(layoutCss, /\.cockpit-dock-glyph\[aria-expanded="true"\] \{ transform:\s*rotate\(180deg\); \}/);
+  assert.doesNotMatch(layoutCss, /\.cockpit-context-window \{ left:/, 'CONTACT no longer docks at the left rail-safe x');
+  assert.doesNotMatch(layoutCss, /cockpit-signal-window \{\s*right:/);
   assert.match(layoutCss, /\.cockpit-dock-card \{[\s\S]*?grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
   assert.match(layoutCss, /\.cockpit-signal-window\)\[data-collapsed="true"\] \{\s*display:\s*none;/);
   assert.doesNotMatch(layoutCss, /writing-mode/, 'the vertical edge-tab styling is gone');
@@ -835,7 +842,7 @@ test('Cockpit zone grid: chip, bottom-right navigator and left-side rail clearan
   assert.doesNotMatch(topline[0], /cockpit-vision-controls/);
   assert.match(html, /<div class="cockpit-dock-br">\s*<div class="cockpit-vision-controls"/);
   assert.match(layoutCss, /--cockpit-rail-safe-x:\s*var\(--left-stack-x, 80px\);/);
-  for (const selector of ['#cockpit-hud .cockpit-topline', '#cockpit-hud .cockpit-context-window']) {
+  for (const selector of ['#cockpit-hud .cockpit-topline']) {
     const rule = layoutCss.split(selector + ' {')[1];
     assert.match(rule.split('}')[0], /left:\s*var\(--cockpit-rail-safe-x\)/, selector);
   }
@@ -851,16 +858,12 @@ test('Cockpit aircraft meta text also drives the FIRST PERSON chip tooltip', () 
   );
 });
 
-test('Cockpit opens all six rail panels in the left lane and keeps the imagery credit visible', () => {
+test('Cockpit hides the shell rail on desktop and mobile and keeps the imagery credit visible', () => {
   const layoutSrc = fs.readFileSync(path.join(ROOT, 'src', 'theme', 'cockpitLayout.css'), 'utf8');
-  const desktopHidden = css.split('@media (max-width: 760px)')[0];
-  for (const id of ['data-panel', 'cctv-panel', 'scene-panel', 'pp-toggles', 'global-context-panel', 'control-panel']) {
-    const rx = new RegExp(`body\\.cockpit-mode[^{}]*#${id}[^{}]*\\{[^}]*display:\\s*none`);
-    assert.doesNotMatch(desktopHidden, rx, `${id} must not be hidden in Cockpit`);
-  }
-  const desktopRail = desktopHidden.match(/body\.cockpit-mode #right-context-rail\s*\{[^}]*\}/);
-  assert.equal(desktopRail, null, 'the right context rail is not hidden on desktop Cockpit');
-  assert.match(layoutSrc, /body\.cockpit-mode\.ee-shell #right-context-rail \{[\s\S]*?left:\s*var\(--cockpit-rail-safe-x\);[\s\S]*?right:\s*auto;/);
+  assert.match(layoutSrc, /body\.cockpit-mode #shell-rail,\s*body\.cockpit-mode #right-context-rail \{ display:\s*none\s*!important; \}/);
+  const mobile = layoutSrc.slice(layoutSrc.indexOf('@media (max-width: 760px)'));
+  assert.doesNotMatch(mobile, /#shell-rail/, 'one unconditional rule hides the rail on desktop and mobile');
+  assert.doesNotMatch(layoutSrc, /body\.cockpit-mode\.ee-shell #right-context-rail/, 'no right-rail-to-left-lane rules remain');
   assert.match(layoutSrc, /--cockpit-readout-bottom:\s*max\([^;]*--ee-statusbar-h/);
   assert.match(layoutSrc, /#cockpit-hud \.cockpit-position-readout \{ bottom: var\(--cockpit-readout-bottom\); \}/);
   assert.match(layoutSrc, /body\.cockpit-mode #cesium-credits \{ z-index:\s*150;/);

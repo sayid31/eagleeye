@@ -10,6 +10,14 @@ not carry this kind of dated narrative.
 
 **Why.** Vite 6.4.3 serves an `?import&url` request as a JS module only when the importer is already in `safeModulePaths` (filled once `localLayers.js` is transformed). If the browser asked for the asset first, the transform middleware fell through and sirv sent the raw file with an empty MIME, so Dams/Datacenters intermittently failed to load. `new URL('./x.geojsonl', import.meta.url).href` is not a module import, so no ordering dependency; build still emits hashed assets.
 
+## 2026-12-11 — Rail hidden in Cockpit; CONTACT / LIVE SIGNALS are an accordion (owner decision)
+
+**Why.** Cockpit is a focused mode: the left shell rail and its panels competed with the visor, and the left-lane repositioning below needed a growing set of exemptions. The two side docks also sat at opposite lower corners, far from the cards that open them.
+
+**Decision.** `#shell-rail` and `#right-context-rail` are `display: none` in Cockpit (desktop and phones), so the Context exemption in `closeOtherRailPanels` and the right-rail-to-left-lane CSS are removed (this supersedes the entry below on those two points). Entry already collapses every rail panel and exit restores the snapshot. Each dock is the next flex sibling of its card in `#cockpit-dock-cards`, so the open dock sits right under its card and the other card slides down, with no JS offsets; one open at a time stays in `cockpitDockModel.js`. The right context rail is hidden too, since its panels are only reachable from the hidden rail and would land on the column.
+
+**Cost.** A voice `set_panel_open` can still open a left-stack panel (Data Layers) in Cockpit; it is not blocked (voice untouched).
+
 ## 2026-12-11 — Cockpit rail panels open in the left lane; credit sits above the HUD
 
 **Why.** Earlier Cockpit work hid `#scene-panel` and the whole `#right-context-rail` (Camera, View, Context) to avoid overlapping the right-hand briefing; the shell rail then showed six buttons of which four did nothing (the panels toggled, their containers were `display:none`). That hiding is reversed (see the 2026-12-10 zone-grid entry: CONTACT / LIVE SIGNALS now own the right edge).

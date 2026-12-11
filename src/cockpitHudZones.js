@@ -13,12 +13,10 @@ export const DEFAULT_LEFT_STACK_X = 80;
 
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 
-/** Height of the vision navigator dock plus its gap to the position readout. */
-const DOCK_BR_HEIGHT = 48;
-/** Tallest scaled telemetry block above the HUD bottom inset (style.css `--cockpit-bottom-rail-safe`). */
-const HUD_BLOCK_HEIGHT = 100;
-/** Two stacked toggle cards (50px each + 7px gap), `--left-collapsed-width` wide. */
-const DOCK_CARDS = Object.freeze({ width: 176, height: 107 });
+/** Accordion column width: 260px, 320px while LIVE SIGNALS is open (the widest case is modelled). */
+const ACCORDION_WIDTH = 320;
+/** Gap between the accordion column's bottom and the vision navigator (`--cockpit-dock-br-h` minus its 40px). */
+const ACCORDION_BOTTOM_GAP = 8;
 
 /**
  * Smallest `left` any left-side cockpit element may use so it clears the shell rail.
@@ -69,8 +67,9 @@ export function findZoneIntersections(zones) {
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 
 /**
- * Zone rects for a viewport, in CSS px from the top-left. The two docks are
- * listed in their expanded size: collapsed they are not rendered at all.
+ * Zone rects for a viewport, in CSS px from the top-left. The accordion column
+ * (cards plus the one open dock) is listed at its full height, down to the
+ * vision navigator.
  * @param {{ width: number, height: number }} viewport
  * @param {{ leftStackX?: number }} [options]
  * @returns {Record<string, { left: number, top: number, right: number, bottom: number }>}
@@ -79,20 +78,14 @@ export function resolveCockpitZones({ width, height }, { leftStackX } = {}) {
   const railSafeX = resolveRailSafeX({ leftStackX });
   const edgeX = clamp(16, width * 0.025, 40);
   const edgeTop = clamp(18, height * 0.03, 34);
-  const hudBottom = clamp(84, height * 0.11, 118);
   const readoutBottom = clamp(22, height * 0.04, 42);
-  const dockWidth = Math.min(340, width * 0.28);
-  const dockMaxHeight = Math.min(height * 0.42, 410);
-  const laneLeft = height - (hudBottom + HUD_BLOCK_HEIGHT);
-  const laneRight = laneLeft - DOCK_BR_HEIGHT;
   const rightEdge = width - edgeX;
+  const navTop = height - readoutBottom - 36 - 40;
   return {
     chip: box(railSafeX, edgeTop, 260, 28),
     resetRow: box(rightEdge - 250, edgeTop, 250, 32),
-    dockCards: box(rightEdge - DOCK_CARDS.width, edgeTop + 40, DOCK_CARDS.width, DOCK_CARDS.height),
-    dockLeft: box(railSafeX, laneLeft - dockMaxHeight, dockWidth, dockMaxHeight),
-    dockRight: box(rightEdge - dockWidth, laneRight - dockMaxHeight, dockWidth, dockMaxHeight),
-    dockBottomRight: box(rightEdge - 160, height - readoutBottom - 36 - 40, 160, 40),
+    accordion: box(rightEdge - ACCORDION_WIDTH, edgeTop + 40, ACCORDION_WIDTH, navTop - ACCORDION_BOTTOM_GAP - (edgeTop + 40)),
+    dockBottomRight: box(rightEdge - 160, navTop, 160, 40),
     positionReadout: box(rightEdge - 160, height - readoutBottom - 30, 160, 30),
   };
 }
