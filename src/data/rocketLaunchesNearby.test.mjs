@@ -47,8 +47,8 @@ test('spreadMissionCards does not mutate its input', () => {
 test('map click opens the mission context and the panel lists nearby missions', async () => {
   const { readFileSync } = await import('node:fs');
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-  const lifecycle = read('./rocketLaunchesLifecycle.js');
-  assert.match(lifecycle, /setSelectedMission\(launchId\);\s*globalThis\.dispatchEvent\?\.\(new CustomEvent\(MISSION_MAP_SELECT_EVENT/);
+  const mapPick = read('./rocketLaunchesMapPick.js');
+  assert.match(mapPick, /setSelectedMission\(launchId\);\s*globalThis\.dispatchEvent\?\.\(new CustomEvent\(MISSION_MAP_SELECT_EVENT/);
   assert.match(read('../contextModeMixin.js'), /addEventListener\(MISSION_MAP_SELECT_EVENT[\s\S]*?setPanelCollapsed\('global-context-panel', false, \{ explicit: true \}\)/);
   const panel = read('./rocketLaunchesPanel.js');
   assert.match(panel, /data-mission-nearby-section hidden/);

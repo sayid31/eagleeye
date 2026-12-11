@@ -3,12 +3,12 @@
 import * as Cesium from 'cesium';
 import { releaseContinuousRender } from '../renderGovernor.js';
 import { stopMissionReplay } from './rocketLaunches.js';
-import { focusMission, setSelectedMission } from './rocketLaunchesFocus.js';
-import { MISSION_MAP_SELECT_EVENT } from '../contextModePolicy.js';
-import { emptyClickClearsSelection, escapeClearsSelection } from './rocketLaunchesDim.js';
+import { setSelectedMission } from './rocketLaunchesFocus.js';
+import { clearMissionMapUi, handleMissionClick, handleMissionHover } from './rocketLaunchesMapPick.js';
+import { escapeClearsSelection } from './rocketLaunchesDim.js';
 import { destroyLaunchPadZonePrimitive, hideLaunchPadZone, initLaunchPadZonePrimitive } from './rocketLaunchesLaunchPad.js';
 import { removeMissionOrbitPrimitives, syncMissionOrbitPrimitiveVisibility } from './rocketLaunchesOrbit.js';
-import { clearMissionOverlaySources, entityLaunchId } from './rocketLaunchesOverlay.js';
+import { clearMissionOverlaySources } from './rocketLaunchesOverlay.js';
 import { clearMissionRosterHover, createMissionPanel, renderMissionPanel } from './rocketLaunchesPanel.js';
 import { stopMissionZoomAnchor } from './rocketLaunchesReplayControls.js';
 import { createReplayVehicleOverlay, destroyReplayVehicleOverlay, hideReplayVehicleOverlay } from './rocketLaunchesReplayVehicle.js';
@@ -30,26 +30,9 @@ export function initRocketLaunchesLayer(viewer) {
     S._orbitMatches = 0;
     clearMissionOverlaySources();
     S._clickHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-    S._clickHandler.setInputAction((movement) => {
-      if (!S._enabled || !S._dataSource?.show) return;
-      const pickedEntities = viewer.scene.drillPick(movement.position, 12).map((picked) => picked?.id);
-      const launchId = entityLaunchId(pickedEntities.find((candidate) => entityLaunchId(candidate)));
-      if (!launchId) {
-        if (emptyClickClearsSelection(S._selectedLaunchId, pickedEntities, entityLaunchId)) setSelectedMission(null);
-        return;
-      }
-      setSelectedMission(launchId);
-      globalThis.dispatchEvent?.(new CustomEvent(MISSION_MAP_SELECT_EVENT, { detail: { launchId } }));
-      focusMission(S._launches.find((launch) => launch.id === launchId));
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    S._clickHandler.setInputAction((movement) => handleMissionClick(viewer, movement.position), Cesium.ScreenSpaceEventType.LEFT_CLICK);
     S._moveHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-    S._moveHandler.setInputAction((movement) => {
-      if (!S._enabled || !S._dataSource?.show) return;
-      const missionEntity = viewer.scene.drillPick(movement.endPosition, 12)
-        .map((picked) => picked?.id)
-        .find((candidate) => entityLaunchId(candidate));
-      viewer.scene.canvas.style.cursor = missionEntity ? 'pointer' : '';
-    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+    S._moveHandler.setInputAction((movement) => handleMissionHover(viewer, movement.endPosition), Cesium.ScreenSpaceEventType.MOUSE_MOVE);
     // Apply horizon visibility before Cesium traverses and picks the scene.
     // A postRender write is one frame late and can remain visibly stale when
     // request-on-demand rendering stops after a globe camera move.
@@ -68,6 +51,7 @@ export async function disableRocketLaunchesLayer() {
     S._updateDirty = false;
     clearPostTleRetry();
     clearMissionRosterHover();
+    clearMissionMapUi();
     stopMissionReplay();
     stopMissionZoomAnchor();
     if (S._dataSource) S._dataSource.show = false;
@@ -95,6 +79,7 @@ export async function destroyRocketLaunchesLayer(viewer) {
     stopMissionReplay();
     stopMissionZoomAnchor();
     clearPostTleRetry();
+    clearMissionMapUi();
     if (S._clickHandler) S._clickHandler.destroy();
     S._clickHandler = null;
     if (S._moveHandler) S._moveHandler.destroy();

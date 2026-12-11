@@ -5,6 +5,12 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ## [Unreleased]
 
+### Changed
+
+- **Switching Space Missions no longer needs a close first.** Click any dot, including a dimmed one, to jump to that mission. When
+  several missions share a launch site, the click opens a small list ("N missions here") to choose from. Hovering a dot shows its
+  name and date. The mission panel header has `‹ N of M ›` buttons to step through missions, and a hint line explains the options.
+
 ### Fixed
 
 - **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** The full Cesium logo and the "Data

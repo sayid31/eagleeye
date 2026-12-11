@@ -4721,21 +4721,9 @@ body.cockpit-mode #intel-hud.active {
   background: rgba(34, 230, 230, .18);
   box-shadow: inset 0 0 12px rgba(34, 230, 230, .1);
 }
-#space-mission-panel .space-mission-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-#space-mission-panel .mission-nav-button {
-  min-width: 94px;
-  padding: 7px 10px;
-  border: 1px solid rgba(34, 230, 230, .55);
-  background: rgba(8, 34, 42, .72);
-  color: #22e6e6;
-  font: 11px 'JetBrains Mono', monospace;
-  letter-spacing: .12em;
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
-}
-#space-mission-panel .mission-nav-button:hover:not(:disabled) { background: rgba(34, 230, 230, .18); border-color: #22e6e6; }
-#space-mission-panel .mission-nav-button:disabled { cursor: not-allowed; opacity: .28; }
-#space-mission-panel .mission-nav-button span { font-size: 18px; line-height: 0; vertical-align: -2px; }
+#space-mission-panel .space-mission-header-nav { display: flex; align-items: center; gap: 4px; }
+#space-mission-panel .space-mission-header-nav button:disabled { cursor: not-allowed; opacity: .28; }
+#space-mission-panel .space-mission-switch-hint { margin: 0; padding: 6px 0; color: rgba(190, 230, 230, .62); font: 9px/1.5 'JetBrains Mono', monospace; letter-spacing: .04em; }
 #space-mission-panel .mission-nav-index { min-width: 58px; text-align: center; color: #d8ffff; font: 11px 'JetBrains Mono', monospace; letter-spacing: .1em; }
 #space-mission-panel button { cursor: pointer; }
 
@@ -8925,3 +8913,21 @@ body.scene-playback-mode #first-run-launcher {
   /* Scrolling a tile into view must not animate either. */
   .first-run-choices { scroll-behavior: auto; }
 }
+
+.space-mission-picker, .space-mission-tooltip {
+  position: fixed;
+  z-index: 290; /* above map panels, below the loading card (see loadingOverlay.test.mjs) */
+  border: 1px solid rgba(34, 230, 230, .55);
+  border-radius: 6px;
+  background: rgba(6, 22, 30, .94);
+  color: #d8ffff;
+  font: 11px 'JetBrains Mono', monospace;
+}
+.space-mission-tooltip { padding: 4px 8px; pointer-events: none; white-space: nowrap; }
+.space-mission-picker { min-width: 220px; max-width: 320px; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.space-mission-picker-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(34, 230, 230, .25); letter-spacing: .08em; }
+.space-mission-picker-close { width: 24px; height: 24px; border: 1px solid rgba(98, 181, 255, .3); border-radius: 5px; background: transparent; color: #d8ffff; cursor: pointer; }
+.space-mission-picker-list { display: grid; max-height: 240px; overflow-y: auto; }
+.space-mission-picker-list button { padding: 7px 10px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.space-mission-picker-list button:hover, .space-mission-picker-list button:focus-visible, .space-mission-picker-close:hover, .space-mission-picker-close:focus-visible { background: rgba(34, 230, 230, .18); outline: 1px solid #22e6e6; }
+.space-mission-picker-list small { color: rgba(190, 230, 230, .7); }
