@@ -15,6 +15,7 @@
 // scripts/run-unit-tests.mjs) `import.meta.env` is `undefined` — every read
 // below short-circuits on `window.__X__ ||` first (or guards with `typeof`).
 
+import { aliasGeocodeQuery } from './geocodeQueryAlias.js';
 import * as Cesium from 'cesium';
 import { needsUnbiasedCheck, pickGeocodeCandidate, queryVariant } from './geocodeCandidatePick.js';
 import { googleForwardGeocodeUrl, googleMapsProxyAvailable } from './googleGeocodeClient.js';
@@ -292,5 +293,11 @@ export async function forwardGeocode(query, options = {}) {
   const provider = activeProvider();
   if (provider === 'none') throw new PremiumRequiredError();
   const geocode = provider === 'google' ? geocodeWithGoogle : geocodeWithNominatim;
+  // "benua asia" -> "Asia"; if the English wording finds nothing, the typed text still gets its try.
+  const alias = aliasGeocodeQuery(query);
+  if (alias) {
+    const found = await geocode(alias, options);
+    if (found) return found;
+  }
   return geocode(query, options);
 }
