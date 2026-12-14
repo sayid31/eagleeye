@@ -328,19 +328,8 @@ try {
     JSON.stringify(acquiringFailureArbitration),
   );
 
-  // Unpinned mouse-away dismissal AFTER a tile click. Chromium focuses a
-  // <button> on mouse press, so a close-guard reading plain
-  // `document.activeElement` left the tray permanently open once Map Source
-  // moved into it — switch a basemap and the popover never went away again
-  // (owner field report). The pin samples the exact mechanism: focus IS parked
-  // inside the panel and is NOT `:focus-visible`, and the tray closes anyway.
-  const setControlPanelPinned = (wanted) => page.evaluate((want) => {
-    const panel = document.getElementById('control-panel');
-    if (panel.classList.contains('dock-pinned') !== want) {
-      document.querySelector('.dock-pin-btn[data-pin-target="control-panel"]').click();
-    }
-    return panel.classList.contains('dock-pinned');
-  }, wanted);
+  // The Visual panel stays open until closed explicitly (owner decision 2026-12-14),
+  // so a tile click followed by mouse-away must NOT dismiss it.
   const readTrayState = () => page.evaluate(() => {
     const panel = document.getElementById('control-panel');
     const active = document.activeElement;
@@ -361,7 +350,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const afterClick = await readTrayState();
     await page.mouse.move(20, 20); // leave the rail tray entirely → pointerleave
-    // Past the 420 ms unpinned close delay with room for a slow frame.
+    // Well past the old 420 ms auto-close delay.
     await new Promise((resolve) => setTimeout(resolve, 1000));
     return { afterClick, afterLeave: await readTrayState() };
   };
@@ -371,7 +360,6 @@ try {
   // out from under them would strand the caret in a hidden surface. Same
   // mouse-away that dismisses after a click, opposite outcome — so a fix that
   // simply deleted the focus guard would fail here.
-  await setControlPanelPinned(false);
   await page.evaluate(() => window.__godsEyeView.styleManager
     .setPanelCollapsed('control-panel', true, { explicit: true }));
   await new Promise((resolve) => setTimeout(resolve, 200));
@@ -407,30 +395,18 @@ try {
   );
 
   await setControlPanelPinned(false);
-  const dismissAfterTileClick = await clickTileThenLeave('osm');
-  const pinnedForHold = await setControlPanelPinned(true);
-  const pinnedHold = await clickTileThenLeave('photoreal');
-  await setControlPanelPinned(false);
+  const stayAfterTileClick = await clickTileThenLeave('osm');
   await page.evaluate(() => window.__godsEyeView.styleManager
     ._setMapStack('photoreal', { syncShare: false }));
-  // Hand the tray back OPEN and unpinned — the responsive block below starts by
-  // clicking the pin control, which is only hittable while the tray is showing.
-  await page.evaluate(() => window.__godsEyeView.styleManager
-    .setPanelCollapsed('control-panel', false, { explicit: true }));
   await new Promise((resolve) => setTimeout(resolve, 240));
   check(
-    'a tile click does not exempt the unpinned tray from mouse-away auto-dismiss',
-    dismissAfterTileClick.afterClick.collapsed === false
-      && dismissAfterTileClick.afterClick.focusInside === true
-      && dismissAfterTileClick.afterClick.focusVisible === false
-      && dismissAfterTileClick.afterLeave.collapsed === true
-      && dismissAfterTileClick.afterLeave.expanded === 'false'
-      && pinnedForHold === true
-      && pinnedHold.afterLeave.collapsed === false,
-    JSON.stringify({ dismissAfterTileClick, pinnedForHold, pinnedHold }),
+    'a tile click then mouse-away leaves the Visual panel open',
+    stayAfterTileClick.afterClick.collapsed === false
+      && stayAfterTileClick.afterLeave.collapsed === false
+      && stayAfterTileClick.afterLeave.expanded === 'true',
+    JSON.stringify(stayAfterTileClick),
   );
 
-  await page.click('.dock-pin-btn[data-pin-target="control-panel"]');
   const desktop = await trayMetrics();
   check(
     'desktop tray is two chip columns and fully inside the viewport',
@@ -444,7 +420,7 @@ try {
   check(
     '620 px tray keeps two chip columns without clipping',
     at620.expanded === 'true'
-      && at620.pinned
+      && at620.open
       && railTrayFits(at620),
     JSON.stringify(at620),
   );
@@ -459,15 +435,14 @@ try {
   check(
     '480 px live resize keeps the open tray and every tile in bounds',
     at480.expanded === 'true'
-      && at480.pinned
+      && at480.open
       && railTrayFits(at480)
       && allRectsInside,
     JSON.stringify(at480),
   );
   await page.screenshot({ path: path.join(shotsDir, '480-open.png') });
 
-  await page.click('.dock-pin-btn[data-pin-target="control-panel"]');
-  await page.click('#control-panel-toggle');
+  await page.click('.dock-close-btn[data-close-target="control-panel"]');
   const cdp = await page.createCDPSession();
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
   const toggleRect = await page.$eval('#control-panel-toggle', (toggle) => {

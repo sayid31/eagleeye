@@ -7526,7 +7526,7 @@ body:not(.ui-clean-view):not(.recording-mode) #cesium-credits {
 }
 
 #command-dock :is(#location-bar, #control-panel):hover .dock-label-icon,
-#command-dock :is(#location-bar, #control-panel).dock-pinned .dock-label-icon {
+#command-dock #location-bar.dock-pinned .dock-label-icon {
   background: var(--accent);
   filter: drop-shadow(0 0 0.35rem rgba(108, 180, 250, 0.28));
 }
@@ -7623,8 +7623,7 @@ body:not(.ui-clean-view):not(.recording-mode) #cesium-credits {
   transform: translateY(-0.12rem);
 }
 
-#command-dock #location-bar:not(.collapsed) .dock-pin-btn,
-#command-dock #control-panel:not(.collapsed) .dock-pin-btn {
+#command-dock #location-bar:not(.collapsed) .dock-pin-btn {
   display: grid;
 }
 
@@ -8045,8 +8044,7 @@ body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minim
   cursor: pointer;
 }
 
-#command-dock #location-bar:not(.collapsed) .dock-pin-btn,
-#command-dock #control-panel:not(.collapsed) .dock-pin-btn {
+#command-dock #location-bar:not(.collapsed) .dock-pin-btn {
   display: block;
 }
 
@@ -8219,13 +8217,7 @@ body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minim
   right: -1rem;
 }
 
-#command-dock #control-panel .dock-pin-btn {
-  top: -1rem;
-  right: -1rem;
-}
-
-#command-dock #location-bar:not(.collapsed) .dock-pin-btn,
-#command-dock #control-panel:not(.collapsed) .dock-pin-btn {
+#command-dock #location-bar:not(.collapsed) .dock-pin-btn {
   display: grid;
 }
 
@@ -8358,7 +8350,7 @@ body:not(.ui-clean-view):not(.recording-mode):has(#intel-hud[data-variant='minim
 
 }
 
-#command-dock > :is(#location-bar, #control-panel).dock-pinned {
+#command-dock > #location-bar.dock-pinned {
   border-color: rgba(108, 180, 250, 0.55);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.5),

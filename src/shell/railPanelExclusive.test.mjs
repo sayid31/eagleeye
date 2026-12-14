@@ -93,12 +93,14 @@ test('closing a panel opens nothing else, and a restore does not close its sibli
   assert.deepEqual(open(), ['data-panel', 'scene-panel']);
 });
 
-test('a pinned palette tray stays; the context panel has no cockpit exemption', () => {
-  const { host, panels, open } = makeHost();
+test('the palette tray closes when another rail panel opens; context has no cockpit exemption', () => {
+  const { host, open } = makeHost();
   host.setPanelCollapsed('control-panel', false, { explicit: true });
-  panels.get('control-panel').classList.add('dock-pinned');
   host.setPanelCollapsed('data-panel', false, { explicit: true });
-  assert.deepEqual(open(), ['data-panel', 'control-panel']);
+  assert.deepEqual(open(), ['data-panel']);
+  host.setPanelCollapsed('control-panel', false, { explicit: true });
+  host.setPanelCollapsed('global-context-panel', false, { explicit: true });
+  assert.deepEqual(open(), ['global-context-panel']);
 
   const cockpit = makeHost();
   cockpit.host.cockpitView = { active: true, contextCollapsed: false, setContextCollapsed() {} };

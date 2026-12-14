@@ -154,7 +154,7 @@ body.ee-shell #shell-rail #control-panel .map-stack-chip-label {
   text-overflow: ellipsis;
 }
 
-body.ee-shell #shell-rail #control-panel .dock-pin-btn {
+body.ee-shell #shell-rail #control-panel .dock-close-btn {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -169,13 +169,12 @@ body.ee-shell #shell-rail #control-panel .dock-pin-btn {
   cursor: pointer;
 }
 
-body.ee-shell #shell-rail #control-panel .dock-pin-btn img {
-  width: 13px;
-  height: 13px;
+body.ee-shell #shell-rail #control-panel .dock-close-btn .material-symbols-outlined {
+  font-size: 16px;
   opacity: 0.58;
 }
 
-body.ee-shell #shell-rail #control-panel .dock-pin-btn:hover img,
-body.ee-shell #shell-rail #control-panel .dock-pin-btn[aria-pressed='true'] img {
+body.ee-shell #shell-rail #control-panel .dock-close-btn:hover .material-symbols-outlined,
+body.ee-shell #shell-rail #control-panel .dock-close-btn:focus-visible .material-symbols-outlined {
   opacity: 1;
 }

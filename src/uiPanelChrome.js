@@ -72,7 +72,7 @@ export const panelChromeMixin = {
     // The visual-preset pill sits flush against the mic, so hover-open made the
     // map-source tray chase the cursor whenever it drifted left of the mic.
     // It opens on click only (owner directive 2026-11-03); leave still closes it.
-    this._initAutoHoverPanel('control-panel', { openDelayMs: 140, closeDelayMs: 420, hoverOpen: false });
+    this._initAutoHoverPanel('control-panel', { openDelayMs: 140, hoverOpen: false, autoClose: false });
     this._initAutoHoverPanel('location-bar', { openDelayMs: 140, closeDelayMs: 420 });
     this._initCommandDockPins();
     this._initCommandDockTrayMetrics();
@@ -216,9 +216,10 @@ _setCommandDockPanelPinState(panelId, pin, {
    * @param {number} [options.openDelayMs=850] - Hover dwell time before auto-expanding.
    * @param {number} [options.closeDelayMs=1000] - Delay after pointer leaves before collapsing.
    * @param {boolean} [options.hoverOpen=true] - When false the panel opens on click only; hover never expands it.
+   * @param {boolean} [options.autoClose=true] - When false leaving or blurring never closes the panel; only its X button, Esc, its rail button or another rail panel do.
    * @returns {void}
    */
-  _initAutoHoverPanel(panelId, { openDelayMs = 850, closeDelayMs = 1000, hoverOpen = true } = {}) {
+  _initAutoHoverPanel(panelId, { openDelayMs = 850, closeDelayMs = 1000, hoverOpen = true, autoClose = true } = {}) {
     const panelEl = document.getElementById(panelId);
     if (!panelEl) return;
     const disclosure = panelEl.querySelector(`[data-dock-toggle-target="${panelId}"]`);
@@ -268,6 +269,7 @@ _setCommandDockPanelPinState(panelId, pin, {
     };
 
     const scheduleClose = () => {
+      if (!autoClose) return;
       clearClose();
       closeTimer = window.setTimeout(() => {
         closeTimer = null;
@@ -351,6 +353,14 @@ _setCommandDockPanelPinState(panelId, pin, {
       event.stopPropagation();
       if (event.repeat) return;
       toggleDisclosure({ focusSource: true });
+    });
+
+    panelEl.querySelector('.dock-close-btn')?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      clearOpen();
+      clearClose();
+      this.setPanelCollapsed(panelId, true, { explicit: true });
+      disclosure?.focus?.({ preventScroll: true });
     });
 
     panelEl.addEventListener('focusin', () => clearClose());

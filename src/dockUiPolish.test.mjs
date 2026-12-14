@@ -13,7 +13,7 @@ const voiceUi = read('./voice/gevLiveVoiceControlUi.js');
 test('the visual-preset pill opens on click only; the location wing keeps hover', () => {
   assert.match(chromeSrc, /_initAutoHoverPanel\('control-panel', \{[^}]*hoverOpen: false[^}]*\}\)/);
   assert.match(chromeSrc, /_initAutoHoverPanel\('location-bar', \{ openDelayMs: 140, closeDelayMs: 420 \}\)/);
-  assert.match(chromeSrc, /hoverOpen = true \} = \{\}\)/, 'hover stays the default for other panels');
+  assert.match(chromeSrc, /hoverOpen = true, autoClose = true \} = \{\}\)/, 'hover stays the default for other panels');
   assert.match(chromeSrc, /if \(hoverOpen && panelEl\.classList\.contains\('collapsed'\)\) \{\s*scheduleOpen\(\);/);
 });
 

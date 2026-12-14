@@ -6,6 +6,10 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-14 — Visual panel: pin removed, panels stay open until closed (owner decision)
+
+**Why.** The owner judged the pin unnecessary: rail panels open on click and stay until closed, so the Visual panel follows suit with an X button and no mouse-away auto-dismiss. Pinning remains only on the Location tray.
+
 ## 2026-12-14 — CCTV cluster pins show the count only (owner decision)
 
 **Why.** A region-name label (most frequent group among members) was tried and dropped: it still read as a claim about the pin. The owner chose count-only over a region name; singletons keep the camera name.

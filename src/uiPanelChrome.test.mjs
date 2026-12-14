@@ -9,7 +9,17 @@ const CLOSE_DELAY_MS = 420;
 function fakeTray(id) {
   const classes = new Set(['collapsed']);
   const listeners = new Map();
+  const closeButton = {
+    listeners: [],
+    addEventListener(type, listener) { if (type === 'click') this.listeners.push(listener); },
+    click() {
+      const event = { stopped: false, stopPropagation() { this.stopped = true; } };
+      this.listeners.forEach((listener) => listener(event));
+      return event;
+    },
+  };
   const tray = {
+    closeButton,
     id,
     classList: {
       contains: (name) => classes.has(name),
@@ -19,7 +29,7 @@ function fakeTray(id) {
     addEventListener(type, listener) {
       listeners.set(type, [...(listeners.get(type) || []), listener]);
     },
-    querySelector: () => null,
+    querySelector: (selector) => (selector === '.dock-close-btn' ? closeButton : null),
     contains: (element) => element === tray,
     matches: () => false,
     fire(type, event = {}) {
@@ -30,7 +40,7 @@ function fakeTray(id) {
 }
 
 /** A StyleManager stand-in whose setPanelCollapsed records and applies each call. */
-function initAutoHover(tray) {
+function initAutoHover(tray, { autoClose } = {}) {
   const host = {
     calls: [],
     setPanelCollapsed(panelId, collapsed, options = {}) {
@@ -43,6 +53,7 @@ function initAutoHover(tray) {
     openDelayMs: 140,
     closeDelayMs: CLOSE_DELAY_MS,
     hoverOpen: false,
+    ...(autoClose === undefined ? {} : { autoClose }),
   });
   return host;
 }
@@ -110,4 +121,39 @@ test('every .pp-icon row aligns at the shared rule and uses the Material Symbols
   const icons = [...html.matchAll(/<span class="pp-icon([^"]*)"[^>]*>/g)];
   assert.ok(icons.length >= 8);
   for (const [, extra] of icons) assert.match(extra, /material-symbols-outlined/);
+});
+
+test('with autoClose off the tray survives pointer-leave and focus-out indefinitely', () => {
+  const host = initAutoHover(tray, { autoClose: false });
+  host.setPanelCollapsed(tray.id, false, { explicit: true });
+  tray.fire('pointerleave', { pointerType: 'mouse' });
+  tray.fire('focusout', { relatedTarget: null });
+  mock.timers.tick(CLOSE_DELAY_MS * 10);
+
+  assert.equal(tray.classList.contains('collapsed'), false);
+  assert.equal(host.calls.length, 1, 'no close call was made');
+});
+
+test('the X button closes the tray explicitly without the click reopening it', () => {
+  const host = initAutoHover(tray, { autoClose: false });
+  host.setPanelCollapsed(tray.id, false, { explicit: true });
+  const event = tray.closeButton.click();
+
+  assert.equal(event.stopped, true, 'the click must not reach the tray-level reopen handler');
+  assert.equal(tray.classList.contains('collapsed'), true);
+  assert.deepEqual(host.calls.at(-1), { panelId: tray.id, collapsed: true, options: { explicit: true } });
+});
+
+test('Escape inside an open tray closes it', () => {
+  const host = initAutoHover(tray, { autoClose: false });
+  host.setPanelCollapsed(tray.id, false, { explicit: true });
+  tray.fire('keydown', { key: 'Escape', preventDefault() {} });
+  assert.equal(tray.classList.contains('collapsed'), true);
+});
+
+test('the Visual panel markup carries an X close button and no pin button', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<button class="dock-close-btn" data-close-target="control-panel" type="button" aria-label="Close"[^>]*>\s*<span class="material-symbols-outlined" aria-hidden="true">close<\/span>/);
+  assert.doesNotMatch(html, /data-pin-target="control-panel"/);
 });

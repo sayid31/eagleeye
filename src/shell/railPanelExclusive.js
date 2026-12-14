@@ -8,7 +8,6 @@ export const RAIL_PANELS_CHANGED_EVENT = 'gev:rail-panels-changed';
 
 /**
  * Close every other open rail panel because `panelId` is about to open.
- * A pinned palette tray stays (pinning is an explicit keep-open).
  * @param {{setPanelCollapsed: Function}} host panel owner
  * @param {string} panelId panel about to open
  * @param {{persist?: boolean, syncShare?: boolean}} [options] forwarded to each close
@@ -21,8 +20,6 @@ export function closeOtherRailPanels(host, panelId, { persist, syncShare } = {})
   });
   const closed = [];
   for (const id of railPanelsToClose(panelId, open)) {
-    const el = document.getElementById(id);
-    if (id === 'control-panel' && el.classList.contains('dock-pinned')) continue;
     host.setPanelCollapsed(id, true, { explicit: true, persist, syncShare });
     closed.push(id);
   }

@@ -14,7 +14,7 @@ import { announceRailPanelsChanged, closeOtherRailPanels } from './shell/railPan
 /** Versioned localStorage namespace prefix to invalidate stale panel layouts. */
 const PANEL_LAYOUT_STORAGE_VERSION = 'v6';
 const SHARE_PANEL_STATE_SPECS = Object.freeze([
-  { id: 'control-panel', pinnable: true },
+  { id: 'control-panel', pinnable: false },
   { id: 'location-bar', pinnable: true },
   { id: 'data-panel' },
   { id: 'cctv-panel' },
@@ -1154,8 +1154,7 @@ export const panelAdaptiveLayoutMixin = {
       this.setPanelCollapsed('global-context-panel', false, { restore, persist, syncShare });
     }
     if (!nextCollapsed && !restore && panelId === 'location-bar') {
-      const otherPanel = document.getElementById('control-panel');
-      if (otherPanel && !otherPanel.classList.contains('dock-pinned')) {
+      if (document.getElementById('control-panel')) {
         this.setPanelCollapsed('control-panel', true, { restore, persist, syncShare });
       }
     } else if (!nextCollapsed && !restore && panelId === 'control-panel') {

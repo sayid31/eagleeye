@@ -2012,15 +2012,15 @@ SKIPPED as OWNER-RUN.
   (`#control-panel`: visual styles + Map Source) never stay open together. `setPanelCollapsed` is the one choke
   point (`closeOtherRailPanels`, `src/shell/railPanelExclusive.js`; pure model `railPanelModel.js`), so the rail,
   voice, CCTV, scenes, Radio, the first-run launcher and tracking all close the others the same way; opening
-  Context replaces Layer data. Exceptions: a pinned palette tray stays open, Cockpit keeps its context strip, and
+  Context replaces Layer data. The palette tray closes like any other rail panel. Exceptions: Cockpit keeps its context strip, and
   a share-link restore applies each saved panel as saved. Choosing a style opens nothing: its sliders sit in
   the View panel until View is opened from the rail. Picking a Map Source keeps the tray open. The rail buttons
   follow state through `gev:rail-panels-changed` (`aria-expanded` / `aria-pressed`).
 - The rail has no globe-reset or share entry (`#top-center-actions` has both: `#reset-globe-view` and the
   🔗 `#share-btn`). Its bottom slot holds the visual-style picker: `mountStylePicker`
   (`src/shell/stylePickerMount.js`) moves `#control-panel` there from the dock at shell mount (the element
-  is moved, not rebuilt, so open/close, pin and share-link state keep working). Closed it is a 40 px palette
-  rail button; open, its tray (presets in a 4-column grid, Map Source chips, pin) flies out to the right of
+  is moved, not rebuilt, so open/close and share-link state keep working). Closed it is a 40 px palette
+  rail button; open, its tray (presets in a 4-column grid, Map Source chips, an X close button top-right) flies out to the right of
   the rail, bottom-aligned, above the left accordion (`railStyle.css`). `.hud-left-edge` (COLL/ONA) is hidden
   outside cockpit mode. DISPLAY and CONTEXT open at `min(330px, 100vw - rail - 16px)`.
 - `adaptive.css` colours the chrome that sits directly on the map (status text, attribution, globe
@@ -2047,7 +2047,7 @@ SKIPPED as OWNER-RUN.
 - Z ladder: panels promote within 100–139 (renormalized on wrap), voice pill 150, toast 200, clean-view exit 300.
 - Panel POSITION keys are versioned `v8` (`gev:panel-pos:v8:<id>`); collapsed-state keys remain `v6`. The one-time position reset clears stale DISPLAY placements that could overlap the Context rail.
 - Map Source lives in the bottom Visual Presets tray. The left accordion contains no MAP STACK panel, and the `k` panel token that addressed it is gone from the share registry, so legacy `ui=k...` state takes the ordinary unknown-token skip.
-- A dock popover (Visual Presets, Location) auto-dismisses on mouse-away unless pinned. Focus inside the tray defers that dismissal only when the browser reports `:focus-visible` — keyboard focus and typed-into fields hold the tray open; a mouse-clicked tile does not, because Chromium focuses a `<button>` on press.
+- The Visual panel (`#control-panel`) has no pin and no auto-dismiss: it opens on click and stays open through mouse-away, focus loss and map clicks until its X button, Esc inside it, its rail button, or another rail panel closes it (`_initAutoHoverPanel(..., { autoClose: false })`). The Location tray still auto-dismisses on mouse-away unless pinned. For Location, focus inside the tray defers that dismissal only when the browser reports `:focus-visible` — keyboard focus and typed-into fields hold the tray open; a mouse-clicked tile does not, because Chromium focuses a `<button>` on press.
 - GEV MIC control is a glass capsule (var(--glass-bg), blur(24px) saturate(1.4), 999px radius; panel radius in error state).
 - The desktop right rail (`#right-context-rail`) owns `DISPLAY`, `CCTV`, its active parameter controls, and `GLOBAL CONTEXT` as one fixed responsive stack in that order. Its compact buttons use the same 176 px width as the left accordion and one consistent 50 px height, share the left stack's 52 px edge inset and measured top baseline across HUD variants, then constrain themselves against visible HUD/chrome rectangles and the remaining vertical corridor. `DISPLAY` is no longer draggable and legacy saved coordinates are ignored.
 - The right rail is labeled **DISPLAY** (formerly "MOVE") and groups, in order, HUD, DETECT, Bloom, Sharpen, 3D, Clean-UI (HUD + DETECT promoted to the top). Its expanded controls retain the same compact 176 px width as the right-side tabs instead of growing to the wider Context detail-card width. It starts expanded on first run and respects the user's later `v6` collapse choice. Collapses/expands with directional chevrons (`◀` collapsed, `▶` expanded).
@@ -2532,8 +2532,8 @@ Replay transport uses one Play/Pause toggle plus Cancel. During ascent only the 
 - `tools/sat-ortho.mjs`: Map Tiles ortho stitch and centered crop with georef corners.
 - `scripts/track-regression.mjs`: headless real-app regression harness for aircraft tracking/model/detection invariants (`bun run test:track`) Its frame-sampling windows allow up to 10 s per frame (minimum 60 s) and its `__dfSettle` waits for at least 4 real render frames, because a SwiftShader frame takes 0.5–5 s on a loaded machine.
 - `scripts/qa-map-source-tray.mjs`: browser proof for the four-source Map Source
-  tray — presentation, keyboard disclosure, responsive bounds, unpinned
-  auto-dismiss, ACQUIRING status, and retired/unknown stack-id restore
+  tray — presentation, keyboard disclosure, responsive bounds, stays-open
+  after mouse-away, ACQUIRING status, and retired/unknown stack-id restore
   (`QA_BASE_URL=http://localhost:4173 bun run qa:map-source-tray`). Add
   `-- --keyless` to force the no-ion-token expectations on a keyed server; both
   invocations are gates.

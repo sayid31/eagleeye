@@ -100,7 +100,8 @@ test('generated links are v2 and include deterministic layers, options, style pa
   layers.options.radio = { filter: 'news', volume: 0.45 };
   manager.setLayerStateProvider(() => layers);
   manager.setPanelStateProvider(() => ({ specs: [
-    { id: 'control-panel', collapsed: false, pinned: true },
+    { id: 'control-panel', collapsed: false },
+    { id: 'location-bar', collapsed: false, pinned: true },
     { id: 'param-slider-panel', collapsed: true },
   ] }));
   manager.setStyleParamStateProvider(() => ({
@@ -113,17 +114,17 @@ test('generated links are v2 and include deterministic layers, options, style pa
   assert.equal(params.get('v'), '2');
   assert.equal(params.get('l'), 'c.r');
   assert.equal(params.get('sp'), 's.82_b.37_m.100_p.260_a.100');
-  assert.equal(params.get('ui'), 'c.c.0_c.p.1_m.c.1');
+  assert.equal(params.get('ui'), 'c.c.0_l.c.0_l.p.1_m.c.1');
 });
 
-test('visual parameters, explicit empty layers, and panel state are v2-only', () => {
+test('visual parameters, explicit empty layers, and panel state are v2-only (a stale pin flag on the visual panel is ignored)', () => {
   const parsed = makeManager(
     '#v=2&lat=10&lon=20&style=flir&l=&sp=s.82_b.37_p.260&ui=c.c.0_c.p.1_d.c.1_d.p.1',
   ).parseInitialHash();
   assert.deepEqual(parsed.layerState.enabledLayerIds, []);
   assert.deepEqual(parsed.styleParams, { sensitivity: 0.82, bloom: 0.37, pixelation: 2.6 });
   assert.deepEqual(parsed.panelState, { specs: [
-    { id: 'control-panel', collapsed: false, pinned: true },
+    { id: 'control-panel', collapsed: false, pinned: null },
     { id: 'data-panel', collapsed: true, pinned: null },
   ] });
   const legacy = makeManager('#v=1&lat=10&lon=20&style=flir&l=&sp=s.82&ui=c.c.0')

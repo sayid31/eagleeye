@@ -28,7 +28,7 @@ const chips = [...row.children].map((chip) => {
 return {
   viewport: { width: innerWidth, height: innerHeight },
   expanded: document.getElementById('control-panel-toggle').getAttribute('aria-expanded'),
-  pinned: panel.classList.contains('dock-pinned'),
+  open: !panel.classList.contains('collapsed'),
   popover: {
     left: popoverRect.left,
     right: popoverRect.right,

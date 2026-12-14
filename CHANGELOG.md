@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **The Visual panel now stays open until you close it.** The small pin icon is replaced by a Close (X) button. The panel no longer
+  closes when the pointer leaves it or when you click elsewhere on the map; it closes with the X, Esc, its rail button, or when
+  another rail panel opens (which also stops Context stacking over it).
 - **Switching Space Missions no longer needs a close first.** Click any dot, including a dimmed one, to jump to that mission. When
   several missions share a launch site, the click opens a small list ("N missions here") to choose from. Hovering a dot shows its
   name and date. The mission panel header has `‹ N of M ›` buttons to step through missions, and a hint line explains the options.
