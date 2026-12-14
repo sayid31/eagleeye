@@ -16,6 +16,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **The Visual panel's Close (X) button is clearly visible.** The icon uses the panel's text colour (it was dark on dark), with a
+  visible border, a hover fill and a focus ring.
 - **Searching "benua asia" or "benua afrika" now flies to the continent.** Indonesian continent and ocean names (benua, samudra,
   lautan) are understood, instead of landing on a bank or finding nothing.
 - **No camera name card sits on a CCTV cluster pin.** The selected camera's name card is hidden whenever a numbered pin is drawn

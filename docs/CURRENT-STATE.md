@@ -2020,7 +2020,7 @@ SKIPPED as OWNER-RUN.
   🔗 `#share-btn`). Its bottom slot holds the visual-style picker: `mountStylePicker`
   (`src/shell/stylePickerMount.js`) moves `#control-panel` there from the dock at shell mount (the element
   is moved, not rebuilt, so open/close and share-link state keep working). Closed it is a 40 px palette
-  rail button; open, its tray (presets in a 4-column grid, Map Source chips, an X close button top-right) flies out to the right of
+  rail button; open, its tray (presets in a 4-column grid, Map Source chips, an X close button top-right: 30 px circle, glyph in the primary text token, persistent strong border, hover fill and accent focus ring) flies out to the right of
   the rail, bottom-aligned, above the left accordion (`railStyle.css`). `.hud-left-edge` (COLL/ONA) is hidden
   outside cockpit mode. DISPLAY and CONTEXT open at `min(330px, 100vw - rail - 16px)`.
 - `adaptive.css` colours the chrome that sits directly on the map (status text, attribution, globe

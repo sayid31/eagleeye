@@ -154,27 +154,34 @@ body.ee-shell #shell-rail #control-panel .map-stack-chip-label {
   text-overflow: ellipsis;
 }
 
+/* A <button> does not inherit a text colour (it falls back to the dark
+   system ButtonText), so the glyph names the panel's primary text token. */
 body.ee-shell #shell-rail #control-panel .dock-close-btn {
   position: absolute;
   top: 8px;
   right: 8px;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--ee-border);
+  color: var(--ee-text);
+  border: 1px solid var(--ee-border-strong);
   border-radius: 50%;
   cursor: pointer;
 }
 
 body.ee-shell #shell-rail #control-panel .dock-close-btn .material-symbols-outlined {
-  font-size: 16px;
-  opacity: 0.58;
+  font-size: 18px;
 }
 
-body.ee-shell #shell-rail #control-panel .dock-close-btn:hover .material-symbols-outlined,
-body.ee-shell #shell-rail #control-panel .dock-close-btn:focus-visible .material-symbols-outlined {
-  opacity: 1;
+body.ee-shell #shell-rail #control-panel .dock-close-btn:hover {
+  background: var(--ee-surface-2);
+  border-color: var(--ee-text-muted);
+}
+
+body.ee-shell #shell-rail #control-panel .dock-close-btn:focus-visible {
+  outline: 2px solid var(--ee-accent);
+  outline-offset: 2px;
 }
