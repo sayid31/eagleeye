@@ -1106,7 +1106,8 @@ silently demoting every later lookup for the session.
   at the screen edge. The leader is a real camera and the pin tip sits on it; the previous build's leaders
   are considered first, so a pin keeps its identity (`cluster:<leader camera id>`) while the view pans.
   The corridor/city grouping (`cctvGrouping.js`, "Tol <Corridor> KM n+m" or city) is now only the pin's
-  name: the label of its leader camera's group.
+  name candidates: a cluster's label is the most frequent group label among its members
+  (`cctvClusterLabel.js`; ties go to the leader's group, then alphabetical), never one camera's name.
 - **Pins or icons** (`cctvGroupLayer.js`, `nextIndividualMode`). Numbered pins replace the camera icons at
   every altitude, except that individual icons show when at most 80 cameras are in view
   (`CCTV_INDIVIDUAL_ENTER_COUNT`) or the camera is below 1,500 m (`CCTV_INDIVIDUAL_ENTER_ALTITUDE_M`). Back to
@@ -1119,7 +1120,8 @@ silently demoting every later lookup for the session.
   pixel ratio) in a 200-entry LRU. Three sizes by camera count: small under 10, medium 10-49, large
   from 50 (24 / 30 / 38 px wide). The pin tip sits on the cluster's leader camera.
 - **Names.** No text beside a pin by default. Only the 6 largest clusters get a name label to the right
-  of their pin (the leader camera's group label), and only when it fits the viewport and clears every pin
+  of their pin (the dominant member group label; a single-camera pin shows the camera name; a cluster whose
+  members have no region name, or whose group label equals a camera name, shows the count only), and only when it fits the viewport and clears every pin
   and every label kept before it (`cctvPinLabels.js`, `placeLabelsWithoutOverlap`).
 - **When it runs.** Pins are a `BillboardCollection` (pickable by id `cctv-group:cluster:<leader id>`, always on top,
   horizon-culled at rebuild) and a small `LabelCollection` (names, tooltip). The mode, clusters and icon
