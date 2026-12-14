@@ -79,6 +79,7 @@ import { cctvCycleIndex, focusCamera, maybeAutoHop, setActiveCamera } from './cc
 import { refreshAmbientCards, setCctvCardPresentationOptions, startCardFrameLoop, teardownAmbientCards } from './cctvAmbientCards.js';
 import { normalizeCalibration } from './cctvCalibrationStore.js';
 import { CCTV_GROUP_ID_PREFIX, DEFAULT_UPDATE_INTERVAL_MS } from './cctvConstants.js';
+import { calloutRecords } from './cctvGroupBadges.js';
 import { hideGroupBadges } from './cctvGroupLayer.js';
 import { activeCctvOcclusionPlanes, getActiveRecord, hideCctvVisuals, nearestCameraIdToViewer, refreshCoverageStyles } from './cctvCoverage.js';
 import { enqueueGeometryRefresh, stopGeometryLoadQueue } from './cctvGeometryQueue.js';
@@ -298,8 +299,12 @@ const cctvLayer = {
    */
   getDetectableObjects(options = {}) {
     if (!S._enabled || S._records.length === 0) return [];
-    // Badge mode: group badges carry the text; only the selected camera keeps its callout.
-    const records = S._badgeMode ? [getActiveRecord()].filter(Boolean) : S._records;
+    // Badge mode: group badges carry the text; only a selected camera outside a count pin keeps its callout.
+    const records = calloutRecords(S._records, {
+      badgeMode: S._badgeMode,
+      activeRecord: getActiveRecord(),
+      clusteredIds: S._clusteredIds,
+    });
     if (records.length === 0) return [];
     const maxCount = Number.isFinite(options.maxCount)
       ? Math.max(1, Math.floor(options.maxCount))

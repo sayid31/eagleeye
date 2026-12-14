@@ -329,6 +329,7 @@ export function clearRuntimeState() {
   S._lastAppliedRegime = null;
   // Cluster pins are catalog-scoped; the label collection itself is removed by destroyGroupBadges.
   S._clusterLeaders = new Set();
+  S._clusteredIds = new Set();
   S._groupBadges = new Map();
   S._hoveredBadgeId = null;
   S._badgeMode = false;

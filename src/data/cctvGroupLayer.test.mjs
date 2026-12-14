@@ -125,11 +125,15 @@ test('selecting another camera in pin mode draws it as an icon', () => {
   assert.deepEqual(shown(), ['b3']);
 });
 
-test('detection callouts follow the mode: only the selected camera in pin mode', () => {
+test('detection callouts follow the mode: none for cameras under a count pin', () => {
   setup();
   assert.equal(cctvLayer.getDetectableObjects().length, SPECS.length);
   refreshGroupBadges();
-  assert.deepEqual(cctvLayer.getDetectableObjects().map((object) => object.sourceId), ['c0']);
+  // c0 is selected but stands under a 20-camera pin: the pin shows only its number.
+  assert.ok(S._clusteredIds.has('c0'));
+  assert.deepEqual(cctvLayer.getDetectableObjects(), []);
+  hideGroupBadges();
+  assert.equal(S._clusteredIds.size, 0);
 });
 
 test('hover shows the caption and first camera names in the tooltip and grows the pin; leaving resets', () => {

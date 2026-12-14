@@ -130,6 +130,8 @@ export const S = {
   // Cluster pins (cctvGroupLayer.js): rebuilt on camera settle while pin mode is
   // on; _clusterLeaders = leader camera ids of the last build (pin identity).
   _clusterLeaders: new Set(),
+  // Ids of cameras standing under a multi-camera pin (count > 1): no callout for them.
+  _clusteredIds: new Set(),
   _groupLabels: null,
   _groupBillboards: null,
   _groupTooltip: null,
