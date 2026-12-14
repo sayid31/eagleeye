@@ -127,13 +127,27 @@ test('selecting another camera in pin mode draws it as an icon', () => {
 
 test('detection callouts follow the mode: none for cameras under a count pin', () => {
   setup();
+  hideGroupBadges();
   assert.equal(cctvLayer.getDetectableObjects().length, SPECS.length);
   refreshGroupBadges();
   // c0 is selected but stands under a 20-camera pin: the pin shows only its number.
   assert.ok(S._clusteredIds.has('c0'));
   assert.deepEqual(cctvLayer.getDetectableObjects(), []);
+  // Pins still drawn while the mode flag reads individual (hysteresis band, mid-flight): same answer.
+  S._badgeMode = false;
+  assert.deepEqual(cctvLayer.getDetectableObjects(), []);
   hideGroupBadges();
   assert.equal(S._clusteredIds.size, 0);
+});
+
+test('detection callouts: the drawn pins decide even when the cluster id set is stale', () => {
+  setup();
+  hideGroupBadges();
+  refreshGroupBadges();
+  for (const record of S._records) record.position = record.billboard.position;
+  S._clusteredIds = new Set();
+  S._badgeMode = false;
+  assert.deepEqual(cctvLayer.getDetectableObjects(), []);
 });
 
 test('hover shows the caption and first camera names in the tooltip and grows the pin; leaving resets', () => {

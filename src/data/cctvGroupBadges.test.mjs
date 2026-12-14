@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ambientCardsAllowed, calloutRecords, clusteredCameraIds, iconCollapsed } from './cctvGroupBadges.js';
+import { ambientCardsAllowed, badgeHoldsCamera, calloutRecords, nearAnyPin, clusteredCameraIds, iconCollapsed } from './cctvGroupBadges.js';
 import { iconShouldShow } from './cctvPlaneIconOcclusion.js';
 
 test('selected camera is always an individual icon', () => {
@@ -41,10 +41,38 @@ test('callouts: a camera under a count pin gets none, a singleton keeps its own'
   assert.deepEqual(calloutRecords(records, { badgeMode: true, activeRecord: records[0], clusteredIds }), []);
   assert.deepEqual(calloutRecords(records, { badgeMode: true, activeRecord: records[96], clusteredIds }), [records[96]]);
   assert.deepEqual(calloutRecords(records, { badgeMode: true, activeRecord: null, clusteredIds }), []);
-  assert.equal(calloutRecords(records, { badgeMode: false, activeRecord: records[0], clusteredIds }), records);
+  assert.equal(calloutRecords(records, { badgeMode: false, activeRecord: null, clusteredIds: new Set() }), records);
 });
 
 test('ambient cards are allowed exactly when no pin is shown', () => {
   assert.equal(ambientCardsAllowed(true), false);
   assert.equal(ambientCardsAllowed(false), true);
+});
+
+test('callouts: the active leader of a 96 cluster has none in individual mode either', () => {
+  const crowd = Array.from({ length: 96 }, (_, n) => fakeCamera(n));
+  const records = [...crowd.map((camera) => ({ camera })), fakeRecord(500)];
+  const clusteredIds = clusteredCameraIds([{ count: 96, cameras: crowd }]);
+  const out = calloutRecords(records, { badgeMode: false, activeRecord: records[0], clusteredIds });
+  assert.equal(out.length, 1);
+  assert.equal(out[0], records[96]);
+});
+
+test('callouts: a camera drawn over a count pin is dropped by the live pin check, whatever the mode', () => {
+  const records = [fakeRecord(1), fakeRecord(2)];
+  const underPin = (record) => record === records[0];
+  const base = { activeRecord: records[0], clusteredIds: new Set(), underPin };
+  assert.deepEqual(calloutRecords(records, { ...base, badgeMode: true }), []);
+  assert.deepEqual(calloutRecords(records, { ...base, badgeMode: false }), [records[1]]);
+  assert.deepEqual(calloutRecords(records, { ...base, badgeMode: true, activeRecord: records[1] }), [records[1]]);
+});
+
+test('nearAnyPin and badgeHoldsCamera', () => {
+  assert.equal(nearAnyPin({ x: 10, y: 10 }, [{ x: 40, y: 50 }], 50), true);
+  assert.equal(nearAnyPin({ x: 10, y: 10 }, [{ x: 40, y: 50 }], 49), false);
+  assert.equal(nearAnyPin({ x: 0, y: 0 }, [], 50), false);
+  const badge = { cameras: [fakeCamera(1), fakeCamera(2)] };
+  assert.equal(badgeHoldsCamera(badge, 'cam-2.example.test'), true);
+  assert.equal(badgeHoldsCamera(badge, 'cam-9.example.test'), false);
+  assert.equal(badgeHoldsCamera(badge, null), false);
 });

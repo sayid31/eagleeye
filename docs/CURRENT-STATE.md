@@ -1114,7 +1114,7 @@ silently demoting every later lookup for the session.
   pins needs MORE than 100 cameras in view AND a camera at or above 1,800 m; in between the mode stays as it
   was (hysteresis). In pin mode the detection overlay lists only the selected camera, which always keeps its
   icon; its callout is dropped while a count pin (more than one camera) stands over it, so a cluster pin
-  never carries a name card (`calloutRecords`, `clusteredCameraIds`). Ambient cards are off while pins show. Why these numbers: `docs/DECISIONS.md` 2026-12-09.
+  never carries a name card, in every mode. The check reads the pins as drawn (their live screen positions within `CCTV_CLUSTER_RADIUS_PX` of the camera, `detectionCalloutRecords`), not the mode flag, so it also holds mid-flight and in the hysteresis band. Clicking a cluster pin selects no camera and releases the selected camera if the cluster holds it (`badgeHoldsCamera`). Ambient cards are off while pins show. Why these numbers: `docs/DECISIONS.md` 2026-12-09.
 - **Pin artwork** (`cctvPinStyle.js`, `cctvPinConstants.js`). An SVG built from the lucide `map-pin`
   and `cctv` shapes (ISC), body `#1590b8` (the camera accent hue, darkened for a 3.6:1 white glyph),
   rasterised by the browser from a data URI at the device pixel ratio and cached by (tier, count text,

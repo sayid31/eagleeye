@@ -18,8 +18,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 - **Searching "benua asia" or "benua afrika" now flies to the continent.** Indonesian continent and ocean names (benua, samudra,
   lautan) are understood, instead of landing on a bank or finding nothing.
-- **No camera name card sits on a CCTV cluster pin.** The selected camera's name card is hidden while a numbered pin stands over
-  it; the pin shows only its number. A single-camera pin and the selected camera outside a pin keep their cards.
+- **No camera name card sits on a CCTV cluster pin.** The selected camera's name card is hidden whenever a numbered pin is drawn
+  over it (also while the camera is still flying and at low altitude), and clicking a pin no longer leaves its camera selected; the
+  pin shows only its number. A single-camera pin and the selected camera outside a pin keep their cards.
 - **A CCTV cluster pin is no longer named after one camera.** A pin standing for many cameras shows only its number; hovering
   it shows the count ("108 cameras") and the first camera names. A single-camera pin keeps its camera name.
 

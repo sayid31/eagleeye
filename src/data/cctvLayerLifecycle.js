@@ -7,6 +7,7 @@ import { activateCctvCameraFromWorldClick } from '../cctvFocusRequest.js';
 import { resolvePickId, unregisterPickOwner } from './pickRegistry.js';
 import { CCTV_OVERLAY_SOURCE_ID } from './cctvCards.js';
 import { holdContinuousRender, releaseContinuousRender } from '../renderGovernor.js';
+import { badgeHoldsCamera } from './cctvGroupBadges.js';
 import { bindCctvWorldClickGesture, cctvEmptyClickDeselects, clearRuntimeState, deactivateActiveCamera, ensureGizmo, extractPickedCameraId, focusCamera, setActiveCamera } from './cctvActivation.js';
 import { handleHoverMove, refreshAmbientCards, teardownAmbientCards } from './cctvAmbientCards.js';
 import { applyCalibrationPatch, isDefaultCalibration, loadCalibrationStore, normalizeCalibration, normalizeCoverageMode, saveCalibrationStore } from './cctvCalibrationStore.js';
@@ -210,6 +211,8 @@ export async function initCctvLayer(viewer) {
       const picked = S._viewer.scene.pick(click.position);
       const badge = groupBadgeFromPick(picked);
       if (badge) {
+        // A cluster click selects no camera and releases one that is a member of it.
+        if (badgeHoldsCamera(badge, S._activeCameraId)) deactivateActiveCamera();
         flyToGroupBadge(badge);
         return;
       }
