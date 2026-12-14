@@ -1105,9 +1105,9 @@ silently demoting every later lookup for the session.
   Cameras up to 70 px outside the viewport and not behind the horizon still join, so a count does not jump
   at the screen edge. The leader is a real camera and the pin tip sits on it; the previous build's leaders
   are considered first, so a pin keeps its identity (`cluster:<leader camera id>`) while the view pans.
-  The corridor/city grouping (`cctvGrouping.js`, "Tol <Corridor> KM n+m" or city) is now only the pin's
-  name candidates: a cluster's label is the most frequent group label among its members
-  (`cctvClusterLabel.js`; ties go to the leader's group, then alphabetical), never one camera's name.
+  A cluster pin (more than one camera) shows only its
+  count badge, with no name label on the map; its hover caption is the count ("108 cameras") above the
+  first member names. A single-camera pin keeps the camera's name as its label.
 - **Pins or icons** (`cctvGroupLayer.js`, `nextIndividualMode`). Numbered pins replace the camera icons at
   every altitude, except that individual icons show when at most 80 cameras are in view
   (`CCTV_INDIVIDUAL_ENTER_COUNT`) or the camera is below 1,500 m (`CCTV_INDIVIDUAL_ENTER_ALTITUDE_M`). Back to

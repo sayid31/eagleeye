@@ -80,7 +80,9 @@ test('pin mode hides icons except the selected camera and draws one pin per prox
   assert.deepEqual(shown(), ['c0']);
   assert.equal(S._groupBillboards.length, 3);
   const captions = [...S._groupBadges.values()].map((badge) => badge.caption).sort();
-  assert.deepEqual(captions, ['Example City · 20', 'Tol Alpha · 60', 'Tol Beta · 30']);
+  assert.deepEqual(captions, ['20 cameras', '30 cameras', '60 cameras']);
+  assert.ok([...S._groupBadges.values()].every((badge) => badge.label === ''), 'clusters carry no name label');
+  assert.equal(S._groupLabels.length, 1, 'only the hover tooltip label exists');
   assert.equal([...S._groupBadges.values()].reduce((sum, badge) => sum + badge.count, 0), S._records.length);
 });
 
@@ -138,7 +140,7 @@ test('hover shows the caption and first camera names in the tooltip and grows th
   assert.equal(badge.primitive.id, ALPHA_ID);
   S._viewer.scene.pick = () => ({ id: ALPHA_ID, primitive: badge.primitive });
   handleGroupBadgeHover({ x: 1, y: 1 });
-  assert.equal(S._groupTooltip.text, ['Tol Alpha · 60', ...[0, 1, 2, 3, 4].map((i) => `Tol Alpha KM ${i}+000`)].join('\n'));
+  assert.equal(S._groupTooltip.text, ['60 cameras', ...[0, 1, 2, 3, 4].map((i) => `Tol Alpha KM ${i}+000`)].join('\n'));
   assert.equal(S._groupTooltip.show, true);
   assert.ok(badge.primitive.scale > 1);
   assert.equal(S._viewer.scene.canvas.style.cursor, 'pointer');

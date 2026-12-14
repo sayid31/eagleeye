@@ -5,6 +5,19 @@ import { CCTV_PIN_NAME_CHAR_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_HEIGHT_PX, C
 import { pinMetrics } from './cctvPinStyle.js';
 import { placeLabelsWithoutOverlap } from './detectionLabelCollision.js';
 
+/**
+ * Map name label of a cluster pin: the camera's name for a single camera, none ('') for a cluster,
+ * which shows only its count badge.
+ */
+export function clusterPinLabel(count, camera) {
+  return count === 1 ? String(camera?.name ?? '').trim() : '';
+}
+
+/** Hover caption of a cluster pin: its camera count. */
+export function clusterPinCaption(count) {
+  return count === 1 ? '1 camera' : `${count} cameras`;
+}
+
 /** Name text of a badge: the group label, "+N" when groups merged into it. */
 export function pinNameText(badge) {
   return badge.merged > 0 ? `${badge.label} +${badge.merged}` : badge.label;

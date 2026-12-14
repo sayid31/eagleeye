@@ -15,8 +15,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 - **Searching "benua asia" or "benua afrika" now flies to the continent.** Indonesian continent and ocean names (benua, samudra,
   lautan) are understood, instead of landing on a bank or finding nothing.
-- **A CCTV cluster pin is no longer named after one camera.** A pin standing for many cameras now shows the region or
-  city most of them share (for example "Denpasar"); without one it shows only the count.
+- **A CCTV cluster pin is no longer named after one camera.** A pin standing for many cameras shows only its number; hovering
+  it shows the count ("108 cameras") and the first camera names. A single-camera pin keeps its camera name.
 
 - **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** The full Cesium logo and the "Data
   attribution" link now sit inside the screen, in the normal map and in Cockpit. The credit line used to be laid out beside

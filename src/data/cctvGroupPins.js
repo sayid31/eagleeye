@@ -6,10 +6,8 @@
 import * as Cesium from 'cesium';
 import { CCTV_CLUSTER_RADIUS_PX, CCTV_CLUSTER_VIEW_MARGIN_PX, CCTV_GROUP_HOVER_NAMES, CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
 import { clusterScreenPoints } from './cctvClusters.js';
-import { badgeCaption } from './cctvGroupBadges.js';
-import { clusterNameLabel } from './cctvClusterLabel.js';
 import { CCTV_PIN_HOVER_SCALE, CCTV_PIN_NAME_FONT_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_OFFSET_PX, CCTV_PIN_SCALE_FAR_FACTOR, CCTV_PIN_SCALE_FAR_M, CCTV_PIN_SCALE_NEAR_M } from './cctvPinConstants.js';
-import { pinNameText, selectNameLabels } from './cctvPinLabels.js';
+import { clusterPinCaption, clusterPinLabel, pinNameText, selectNameLabels } from './cctvPinLabels.js';
 import { pinImage, pinMetrics, pinTier } from './cctvPinStyle.js';
 import { horizonOccluder } from './iconOrientation.js';
 import { S } from './cctvState.js';
@@ -142,9 +140,10 @@ export function rebuildPins(points) {
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
     const cameras = cluster.members.map((index) => points[index].camera);
-    const label = clusterNameLabel(cameras, camera);
+    // A pin standing for several cameras shows only its count; a single camera keeps its name.
+    const label = clusterPinLabel(count, camera);
     S._groupBadges.set(id, {
-      key: `cluster:${leaderId}`, label, count, merged: 0, caption: label ? badgeCaption(label, count) : String(count),
+      key: `cluster:${leaderId}`, label, count, merged: 0, caption: clusterPinCaption(count),
       cameras, tier, x, y, primitive, nameLabel: null,
     });
   }

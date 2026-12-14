@@ -6,6 +6,10 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-14 — CCTV cluster pins show the count only (owner decision)
+
+**Why.** A region-name label (most frequent group among members) was tried and dropped: it still read as a claim about the pin. The owner chose count-only over a region name; singletons keep the camera name.
+
 ## 2026-12-11 — Local .geojsonl assets use new URL(), not ?url imports
 
 **Why.** Vite 6.4.3 serves an `?import&url` request as a JS module only when the importer is already in `safeModulePaths` (filled once `localLayers.js` is transformed). If the browser asked for the asset first, the transform middleware fell through and sirv sent the raw file with an empty MIME, so Dams/Datacenters intermittently failed to load. `new URL('./x.geojsonl', import.meta.url).href` is not a module import, so no ordering dependency; build still emits hashed assets.

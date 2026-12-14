@@ -23,8 +23,3 @@ export function iconCollapsed(badgeMode, cameraId, exemptIds) {
 export function ambientCardsAllowed(badgeMode) {
   return !badgeMode;
 }
-
-/** Badge caption: "<label> · <count>". */
-export function badgeCaption(label, count) {
-  return `${label} · ${count}`;
-}

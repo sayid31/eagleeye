@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CCTV_PIN_NAME_LABEL_MAX } from './cctvPinConstants.js';
-import { nameRect, pinNameText, pinRect, selectNameLabels } from './cctvPinLabels.js';
+import { clusterPinCaption, clusterPinLabel, nameRect, pinNameText, pinRect, selectNameLabels } from './cctvPinLabels.js';
 
 const VIEWPORT = { width: 1200, height: 800 };
 const badge = (key, count, x, y, merged = 0) => ({
@@ -46,4 +46,21 @@ test('a label overlapping an earlier kept label is skipped', () => {
 test('a label that falls outside the viewport is skipped', () => {
   const edge = badge('edge', 90, VIEWPORT.width - 10, 300);
   assert.deepEqual(selectNameLabels([edge], VIEWPORT), []);
+});
+
+test('a cluster pin has no name label, a single camera keeps its name', () => {
+  assert.equal(clusterPinLabel(108, { name: 'ATCS Gunung Agung' }), '');
+  assert.equal(clusterPinLabel(1, { name: ' ATCS Gunung Agung ' }), 'ATCS Gunung Agung');
+});
+
+test('cluster pins are never picked for a name label, singletons are', () => {
+  const cluster = { ...badge('c', 108, 300, 300), label: clusterPinLabel(108, { name: 'ATCS Gunung Agung' }) };
+  const single = { ...badge('s', 1, 900, 500), label: clusterPinLabel(1, { name: 'Cam One' }) };
+  const kept = selectNameLabels([cluster, single].filter((b) => b.label), VIEWPORT);
+  assert.deepEqual(kept.map((b) => b.key), ['s']);
+});
+
+test('hover caption is the camera count only', () => {
+  assert.equal(clusterPinCaption(108), '108 cameras');
+  assert.equal(clusterPinCaption(1), '1 camera');
 });

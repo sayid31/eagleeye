@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ambientCardsAllowed, badgeCaption, iconCollapsed } from './cctvGroupBadges.js';
+import { ambientCardsAllowed, iconCollapsed } from './cctvGroupBadges.js';
 import { iconShouldShow } from './cctvPlaneIconOcclusion.js';
 
 test('selected camera is always an individual icon', () => {
@@ -18,9 +18,4 @@ test('a collapsed record is hidden by the shared icon rule', () => {
   assert.equal(iconShouldShow({ groupCollapsed: true }), false);
   assert.equal(iconShouldShow({ groupCollapsed: false, horizonVisible: true }), true);
   assert.equal(iconShouldShow({ horizonVisible: false }), false);
-});
-
-
-test('caption is the label and the camera count', () => {
-  assert.equal(badgeCaption('Tol Alpha', 12), 'Tol Alpha · 12');
 });
