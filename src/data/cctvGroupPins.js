@@ -7,7 +7,7 @@ import * as Cesium from 'cesium';
 import { CCTV_CLUSTER_RADIUS_PX, CCTV_CLUSTER_VIEW_MARGIN_PX, CCTV_GROUP_HOVER_NAMES, CCTV_GROUP_ID_PREFIX } from './cctvConstants.js';
 import { clusterScreenPoints } from './cctvClusters.js';
 import { badgeCaption } from './cctvGroupBadges.js';
-import { cctvGroupKey } from './cctvGrouping.js';
+import { clusterNameLabel } from './cctvClusterLabel.js';
 import { CCTV_PIN_HOVER_SCALE, CCTV_PIN_NAME_FONT_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_OFFSET_PX, CCTV_PIN_SCALE_FAR_FACTOR, CCTV_PIN_SCALE_FAR_M, CCTV_PIN_SCALE_NEAR_M } from './cctvPinConstants.js';
 import { pinNameText, selectNameLabels } from './cctvPinLabels.js';
 import { pinImage, pinMetrics, pinTier } from './cctvPinStyle.js';
@@ -141,15 +141,15 @@ export function rebuildPins(points) {
       scaleByDistance: PIN_SCALE_BY_DISTANCE,
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
-    const label = cctvGroupKey(camera).label;
     const cameras = cluster.members.map((index) => points[index].camera);
+    const label = clusterNameLabel(cameras, camera);
     S._groupBadges.set(id, {
-      key: `cluster:${leaderId}`, label, count, merged: 0, caption: badgeCaption(label, count),
+      key: `cluster:${leaderId}`, label, count, merged: 0, caption: label ? badgeCaption(label, count) : String(count),
       cameras, tier, x, y, primitive, nameLabel: null,
     });
   }
   S._clusterLeaders = leaders;
-  for (const badge of selectNameLabels([...S._groupBadges.values()], viewport)) {
+  for (const badge of selectNameLabels([...S._groupBadges.values()].filter((badge) => badge.label), viewport)) {
     badge.nameLabel = addNameLabel(badge);
   }
   S._groupTooltip = S._groupLabels.add({

@@ -13,6 +13,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **A CCTV cluster pin is no longer named after one camera.** A pin standing for many cameras now shows the region or
+  city most of them share (for example "Denpasar"); without one it shows only the count.
+
 - **The imagery credit (Google / Cesium) is no longer cut off at the right edge.** The full Cesium logo and the "Data
   attribution" link now sit inside the screen, in the normal map and in Cockpit. The credit line used to be laid out beside
   its box instead of inside it, so only the start of the logo showed; a line wider than its box also runs leftwards.
