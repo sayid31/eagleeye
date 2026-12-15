@@ -37,5 +37,7 @@ test('readAnswerSdp accepts raw SDP and the three JSON shapes, and throws with s
   assert.equal(await readAnswerSdp(reply(true, 200, JSON.stringify({ sdp: 'a' }))), 'a');
   assert.equal(await readAnswerSdp(reply(true, 200, JSON.stringify({ answer: { sdp: 'b' } }))), 'b');
   assert.equal(await readAnswerSdp(reply(true, 200, JSON.stringify({ transport: { sdp: 'c' } }))), 'c');
-  await assert.rejects(readAnswerSdp(reply(false, 429, '{"error":"voice_daily_limit"}')), /GPT-Live SDP failed: HTTP 429 - \{"error":"voice_daily_limit"\}/);
+  await assert.rejects(readAnswerSdp(reply(false, 429, '{"error":"voice_daily_limit"}')), /GPT-Live SDP failed: HTTP 429 \(voice_daily_limit\)$/);
+  const leaked = await readAnswerSdp(reply(false, 401, '{"error":{"message":"Your API key has expired","code":"expired_secret_key"}}')).catch((e) => e.message);
+  assert.equal(leaked, 'GPT-Live SDP failed: HTTP 401');
 });

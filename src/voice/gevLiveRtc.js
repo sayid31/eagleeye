@@ -39,17 +39,25 @@ export function postSdpOffer(fetchImpl, url, sdp) {
   return fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: sdp });
 }
 
+/** ` (error/reason)` from a JSON error body; only code-shaped strings, else empty. */
+function errorCodes(body) {
+  let parsed;
+  try { parsed = JSON.parse(body); } catch { return ''; }
+  const codes = [parsed?.error, parsed?.reason].filter((c) => typeof c === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(c));
+  return codes.length ? ` (${codes.join('/')})` : '';
+}
+
 /**
  * Answer SDP from the session route: raw SDP, or JSON carrying it under
  * `sdp`, `answer.sdp` or `transport.sdp`. A non-2xx answer throws with the
- * status and the first 200 characters of the body.
+ * status and the short error codes of the body (never its free text).
  * @param {Response} response
  * @returns {Promise<string>}
  */
 export async function readAnswerSdp(response) {
   if (!response.ok) {
     const body = await response.text().catch(() => '');
-    throw new Error(`GPT-Live SDP failed: HTTP ${response.status}${body ? ` - ${body.slice(0, 200)}` : ''}`);
+    throw new Error(`GPT-Live SDP failed: HTTP ${response.status}${errorCodes(body)}`);
   }
   const body = await response.text();
   try {

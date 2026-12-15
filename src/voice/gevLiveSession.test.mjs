@@ -343,3 +343,18 @@ test('a session that never opened reports no usage', async () => {
   assert.equal(ctrl.status, 'error');
   assert.deepEqual(reports, []);
 });
+
+test('a raw 401 key failure: the toast shows only the brief text, the log keeps the code', async () => {
+  const body = '{"error":"voice_unavailable","reason":"expired_secret_key"}';
+  const fetchImpl = async () => ({ ok: false, status: 502, async text() { return body; } });
+  const ui = { status: {}, detail: {}, errorDetail: {}, root: { dataset: {}, classList: { remove() {} } } };
+  const { ctrl } = makeController({ fetchImpl, ui });
+  const events = [];
+  ctrl.observer = { onStatus: (status, detail) => events.push([status, detail]) };
+  await ctrl.start();
+  assert.equal(ui.errorDetail.textContent, 'Voice is unavailable right now. Please try again later.');
+  assert.equal(ui.detail.textContent, ui.errorDetail.textContent);
+  assert.doesNotMatch(ui.errorDetail.textContent, /GPT|HTTP|502|key|expired/i);
+  const failed = events.find(([status]) => status === 'error')[1];
+  assert.match(failed, /HTTP 502 \(voice_unavailable\/expired_secret_key\)/);
+});

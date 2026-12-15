@@ -6,6 +6,8 @@
  * @module voice/gevLiveVoiceControlUi
  */
 
+import { VOICE_ERROR_TITLE } from './voiceErrorCopy.js';
+
 /** Mic status line text per controller status (the dock shows these words). */
 export const STATUS_LABELS = Object.freeze({
   idle: 'OFF',
@@ -65,11 +67,10 @@ export function createVoiceControl({ reset = false } = {}) {
       </div>
       <div class="gev-voice-error-tray" role="alert" aria-live="assertive">
         <div class="gev-voice-error-header">
-          <span>VOICE SYSTEM ERROR</span>
+          <span>${VOICE_ERROR_TITLE}</span>
           <button class="gev-voice-error-dismiss" type="button">CLOSE</button>
         </div>
         <div id="gev-voice-error-detail"></div>
-        <div class="gev-voice-error-hint">Check microphone permission and network access, then try again.</div>
       </div>
     `;
     const commandDock = document.getElementById('command-dock');

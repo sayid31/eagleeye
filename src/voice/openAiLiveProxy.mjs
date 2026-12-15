@@ -78,6 +78,22 @@ export function buildLiveSessionConfig({ model, backendModel, voice, instruction
 }
 
 /**
+ * Short code of an upstream error body (`error.code`, else `error.type`);
+ * 'unknown' unless it is code-shaped. Never returns free text.
+ * @param {string} body
+ * @returns {string}
+ */
+export function upstreamErrorCode(body) {
+  try {
+    const err = JSON.parse(body)?.error;
+    for (const candidate of [err?.code, err?.type]) {
+      if (typeof candidate === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(candidate)) return candidate;
+    }
+  } catch { /* non-JSON upstream body: no code */ }
+  return 'unknown';
+}
+
+/**
  * Register the `/api/live/session` SDP-proxy route on a connect middleware
  * stack. Dependencies are injected so this file stays free of the other proxy
  * modules' local helpers (and testable in isolation).
@@ -128,7 +144,7 @@ export function installLiveSessionRoute(middlewares, deps) {
     if (!apiKey) {
       res.statusCode = 503;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ error: 'OPENAI_API_KEY is not set' }));
+      res.end(JSON.stringify({ error: 'voice_not_configured' }));
       return;
     }
 
@@ -169,14 +185,24 @@ export function installLiveSessionRoute(middlewares, deps) {
         body: JSON.stringify({ session, transport: { type: 'webrtc', sdp: offerSdp } }),
       });
       const body = await upstream.text();
+      if (!upstream.ok) {
+        // Full detail stays server-side (console bridge → Server Log, redacted); the browser gets codes only.
+        const reason = upstreamErrorCode(body);
+        console.warn(`[voice-live] session create failed: HTTP ${upstream.status} code=${reason}`);
+        res.statusCode = 502;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'voice_unavailable', reason }));
+        return;
+      }
       res.statusCode = upstream.status;
       res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json');
       res.setHeader('X-GEV-Voice-Backend', OPENAI_LIVE_MODEL_DEFAULT);
       res.end(body);
     } catch (error) {
+      console.warn(`[voice-live] session create request failed: ${error?.name || 'Error'}`);
       res.statusCode = 502;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ error: error?.message || 'Failed to create GPT-Live session' }));
+      res.end(JSON.stringify({ error: 'voice_unavailable', reason: 'upstream_unreachable' }));
     }
   });
 }

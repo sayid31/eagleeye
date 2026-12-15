@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Voice errors are now short and plain.** The error toast says "Voice error / Voice is unavailable right now. Please try again later." (or
+  "Microphone permission is blocked..." when the browser denies the mic). Provider names, HTTP codes and upstream messages no longer reach the
+  screen; the status code and a short reason code are in the Server Log (`voice.session_failed`).
 - **The Visual panel now stays open until you close it.** The small pin icon is replaced by a Close (X) button. The panel no longer
   closes when the pointer leaves it or when you click elsewhere on the map; it closes with the X, Esc, its rail button, or when
   another rail panel opens (which also stops Context stacking over it).

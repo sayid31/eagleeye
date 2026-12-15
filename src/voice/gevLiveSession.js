@@ -27,6 +27,7 @@ import { createVoiceLevelMeter } from './gevLiveMicLevel.js';
 import { createSessionLimitGuard } from './liveSessionLimits.js';
 import { MIC_CONSTRAINTS, postSdpOffer, readAnswerSdp, stopStream, waitForIceComplete } from './gevLiveRtc.js';
 import { DATASET_STATUS, STATUS_LABELS } from './gevLiveVoiceControlUi.js';
+import { voiceErrorMessage } from './voiceErrorCopy.js';
 
 export const LIVE_SESSION_URL = '/api/live/session';
 
@@ -91,10 +92,10 @@ export class GevLiveController {
   setStatus(status, detail) {
     this.observer?.onStatus?.(status, detail);
     this._setStatus(status);
-    if (this.ui?.detail) this.ui.detail.textContent = detail || STATUS_LABELS[status] || '';
-    if (this.ui?.errorDetail) {
-      this.ui.errorDetail.textContent = status === 'error' ? (detail || 'Voice session could not start.') : '';
-    }
+    // On error the raw detail goes to the Server Log (observer above), never to the screen.
+    const shown = status === 'error' ? voiceErrorMessage(detail) : detail;
+    if (this.ui?.detail) this.ui.detail.textContent = shown || STATUS_LABELS[status] || '';
+    if (this.ui?.errorDetail) this.ui.errorDetail.textContent = status === 'error' ? shown : '';
     if (status === 'error') this.ui?.root?.classList?.remove('error-dismissed');
   }
 

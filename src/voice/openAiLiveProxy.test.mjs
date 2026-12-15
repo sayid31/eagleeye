@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildLiveSessionConfig,
+  installLiveSessionRoute,
+  upstreamErrorCode,
   LIVE_ALLOWED_SERVER_EVENTS,
   OPENAI_LIVE_MODEL_DEFAULT,
   OPENAI_LIVE_BACKEND_MODEL_DEFAULT,
@@ -187,4 +189,40 @@ test('installLiveSessionRoute: provider getter picks voice/backend model per ses
   assert.equal(sent[0].delegation.responses.model, 'gpt-6-luna');
   assert.equal(sent[0].model, 'gpt-live-1');
   assert.equal(sent[1].audio.output.voice, 'cedar');
+});
+
+test('upstreamErrorCode returns only code-shaped values', () => {
+  assert.equal(upstreamErrorCode('{"error":{"message":"Your API key has expired","code":"expired_secret_key"}}'), 'expired_secret_key');
+  assert.equal(upstreamErrorCode('{"error":{"message":"bad key sk-123","code":"has spaces and sk-123"}}'), 'unknown');
+  assert.equal(upstreamErrorCode('not json'), 'unknown');
+});
+
+test('the session route never forwards the upstream message to the browser', async () => {
+  const upstreamBody = '{"error":{"message":"Your API key has expired sk-secret-123","code":"expired_secret_key"}}';
+  const handlers = [];
+  const middlewares = { use: (...args) => handlers.push(args.at(-1)) };
+  const saved = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = 'test-only-key';
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...a) => warnings.push(a.join(' '));
+  try {
+    installLiveSessionRoute(middlewares, {
+      readRequestBody: async () => 'v=0',
+      enforceRateLimit: () => true,
+      tools: [],
+      instructions: 'x',
+      fetchImpl: async () => ({ ok: false, status: 401, headers: new Headers(), text: async () => upstreamBody }),
+    });
+    const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
+    await handlers.at(-1)({ method: 'POST', headers: {}, url: '/api/live/session' }, res, () => {});
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(JSON.parse(res.body), { error: 'voice_unavailable', reason: 'expired_secret_key' });
+    assert.doesNotMatch(res.body, /expired sk-|API key|secret-123/);
+    assert.match(warnings.join('\n'), /HTTP 401 code=expired_secret_key/);
+    assert.doesNotMatch(warnings.join('\n'), /Your API key|sk-secret/);
+  } finally {
+    console.warn = warn;
+    if (saved === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = saved;
+  }
 });
