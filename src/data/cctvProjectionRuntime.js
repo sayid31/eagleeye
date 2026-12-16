@@ -13,6 +13,7 @@ import { drawProjectionFrame, mediaUrlFor, paintProjectionPlaceholder, refreshPr
 import { refreshPlaneIconOcclusion } from './cctvPlaneIconRefresh.js';
 import { clearProjectionOverlay, createProjectionPlane } from './cctvProjectionPlane.js';
 import { S } from './cctvState.js';
+import { updateScreenOrientation } from './cctvScreenFollow.js';
 import { attachMpegtsFlv } from './cctvFlvPlayback.js';
 import { attachHlsJs, createProjectionProxyVideo, setPlayback } from './cctvProjectionVideo.js';
 
@@ -329,6 +330,7 @@ export function startProjectionLoop() {
         active.projection.video.play().catch(() => {});
       }
       if (active.projection) {
+        updateScreenOrientation(active, performance.now());
         drawProjectionFrame(active);
         refreshProjectionTextures(active);
       }

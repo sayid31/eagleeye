@@ -52,6 +52,8 @@ export function updatePlanePlacement(record) {
   const positions = record.frustumPositions || frustumCartesians(geometry);
   runtime.planeEntity.position = positions.capCenter;
   runtime.planeEntity.orientation = planeOrientationFor(record.camera, positions.capCenter);
+  // The follow hook re-applies its eased pose over this calibrated one.
+  runtime.screenPoseStale = true;
   if (runtime.planeEntity.plane) {
     runtime.planeEntity.plane.dimensions = new Cesium.Cartesian2(
       geometry.halfW * 2,

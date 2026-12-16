@@ -6,6 +6,12 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-17 — CCTV video screen orientation depends on the view mode (owner decision)
+
+**Why.** The monitor plane was oriented once from the camera's own heading/pitch (`planeOrientationFor`, static), so after the 2D/3D toggle or a map rotation it showed edge-on or skewed. A pose of only yaw + tilt (no roll) per mode keeps it readable: 2D = flat card facing the viewer, 3D = vertical and facing the camera heading. The pose is eased (exponential, ~300 ms) instead of snapped, and clamped per frame, so no jitter.
+
+**Exception.** While calibrating the screen keeps the camera's calibrated world pose, because CAL aligns the frustum cap to the real scene and a following screen would hide that alignment. Cost: in follow mode the plane no longer matches the frustum cap's corners exactly. Icons stay unchanged.
+
 ## 2026-12-14 — Visual panel: pin removed, panels stay open until closed (owner decision)
 
 **Why.** The owner judged the pin unnecessary: rail panels open on click and stay until closed, so the Visual panel follows suit with an X button and no mouse-away auto-dismiss. Pinning remains only on the Location tray.

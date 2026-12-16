@@ -740,6 +740,13 @@ silently demoting every later lookup for the session.
   card beside live cameras); `cctvIndonesiaPack.test.mjs` enforces this against the installed local
   pack. The per-city and per-ruas live counts are kept in the owner's local research notes, outside
   git. See `docs/DECISIONS.md` for the field-validation history.
+- **CCTV video screen orientation (follows the view mode).** The screen is the monitor plane entity
+  (`createProjectionPlane`, `src/data/cctvProjectionPlane.js`; label above it from the shared overlay host). Each projection-loop frame
+  `updateScreenOrientation` (`src/data/cctvScreenFollow.js`) applies the pose from the pure `src/data/cctvScreenOrientation.js`:
+  2D/ATAS = flat card facing the viewer, top toward the screen top; 3D/SAMPING = vertical, yawed to the map camera heading (no pitch, no roll).
+  The pose is eased exponentially (~300 ms to settle, yaw takes the short way across 360/0), so mode switches and heading changes animate without
+  per-frame jitter. While ADJUST/CAL is active the screen keeps the calibrated pose of the camera (`headingDeg`/`pitchDeg`) and does not follow;
+  leaving ADJUST eases back. Camera icons/pins are not affected. Rationale: `docs/DECISIONS.md` 2026-12-17.
 - **CCTV v3 UX — viewshed + calibration gizmo:** the COVERAGE toggle is a
   tri-state cycle `OFF → ON → VIEWSHED`; viewshed mode renders each visible camera's frustum
   as a translucent **color-coded volume** (golden-angle hue per camera, `cctvViewshed.js`)

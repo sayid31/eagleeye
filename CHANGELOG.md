@@ -7,6 +7,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **The CCTV video screen follows the view mode.** In 2D (top-down) the screen is a flat card facing you, top toward the screen top; in 3D it turns
+  to face the map camera heading and stays upright. Switching mode or turning the map eases over about 300 ms. While you calibrate (CAL) the screen
+  keeps its calibrated pose. The small camera icons are unchanged.
 - **Cockpit CONTACT and LIVE SIGNALS panels have the same width.** The accordion column is one fixed 320 px instead of 260 px that
   widened when LIVE SIGNALS opened.
 - **Voice errors are now short and plain.** The error toast says "Voice error / Voice is unavailable right now. Please try again later." (or
