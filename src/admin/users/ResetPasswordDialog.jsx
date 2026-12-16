@@ -13,12 +13,13 @@ import { errorField } from './usersView.js';
 import { passwordRequirements } from './userFormView.js';
 
 const COPY = USERS_COPY;
+const RESET_FIELDS = ['password'];
 
 function ResetForm({ target, onReset, onCancel }) {
   const [mode, setMode] = useState('generate');
   const [password, setPassword] = useState('');
-  const { busy, error, failure, run } = useAsyncAction();
-  const fieldError = errorField(failure, ['password']);
+  const { busy, error, failure, run, clearField } = useAsyncAction();
+  const fieldError = errorField(failure, RESET_FIELDS);
   const ready = mode === 'generate' || passwordRequirements({ password, role: target.role, email: target.email, name: target.name }).every((item) => item.met);
 
   const submit = async (event) => {
@@ -35,7 +36,7 @@ function ResetForm({ target, onReset, onCancel }) {
         <DialogDescription>{COPY.reset.impact(target.name)}</DialogDescription>
       </DialogHeader>
       <PasswordChoice mode={mode} password={password} role={target.role} email={target.email} name={target.name}
-        error={fieldError ? error : null} onMode={setMode} onPassword={setPassword} />
+        error={fieldError ? error : null} onMode={setMode} onPassword={(value) => { setPassword(value); clearField(RESET_FIELDS, 'password'); }} />
       {error && !fieldError ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>{COPY.form.cancel}</Button>

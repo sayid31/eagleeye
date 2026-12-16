@@ -26,8 +26,11 @@ const FORM_FIELDS = ['email', 'name', 'password'];
 /** Email gets the initial focus (the first control of the form). */
 function CreateForm({ chooseRole, onCreated, onCancel }) {
   const [form, setForm] = useState(createFormDefaults);
-  const { busy, error, failure, run } = useAsyncAction();
-  const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  const { busy, error, failure, run, clearField } = useAsyncAction();
+  const set = (patch) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+    Object.keys(patch).forEach((field) => clearField(FORM_FIELDS, field));
+  };
   const role = chooseRole ? form.role : ROLE_USER;
   const fieldError = errorField(failure, FORM_FIELDS);
   const [emailState, setEmailState] = useState({ touched: false, submitted: false });

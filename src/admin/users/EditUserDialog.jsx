@@ -23,7 +23,7 @@ const FORM_FIELDS = ['email', 'name'];
  */
 export function EditUserDialog({ open, target, edit, onSaved, onClose }) {
   const [form, setForm] = useState({ name: target.name, email: target.email, capabilities: { ...target.capabilities } });
-  const { busy, error, failure, run } = useAsyncAction();
+  const { busy, error, failure, run, clearField } = useAsyncAction();
   const body = editPayload(target, form, edit);
   const fieldError = errorField(failure, FORM_FIELDS);
   const [emailState, setEmailState] = useState({ touched: false, submitted: false });
@@ -55,12 +55,12 @@ export function EditUserDialog({ open, target, edit, onSaved, onClose }) {
         </DialogHeader>
         {edit.name ? (
           <FormField label={COPY.form.name} error={inline('name')} required>
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} autoComplete="off" />
+            <Input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); clearField(FORM_FIELDS, 'name'); }} maxLength={80} autoComplete="off" />
           </FormField>
         ) : null}
         {edit.email ? (
           <FormField label={COPY.form.email} description={COPY.edit.emailNote} error={inline('email')} required>
-            <Input ref={emailRef} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+            <Input ref={emailRef} type="email" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); clearField(FORM_FIELDS, 'email'); }}
               onBlur={() => setEmailState((prev) => ({ ...prev, touched: true }))} autoComplete="off" spellCheck={false} />
           </FormField>
         ) : null}

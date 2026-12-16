@@ -4,9 +4,11 @@
  */
 import { useCallback, useState } from 'react';
 import { errorMessage } from '@/copy/en/errors';
+import { clearFieldError } from './usersView.js';
 
 /**
- * @returns {{busy: boolean, error: string, failure: unknown, run: <T>(call: () => Promise<T>) => Promise<T | undefined>, clear: () => void}}
+ * @returns {{busy: boolean, error: string, failure: unknown, run: <T>(call: () => Promise<T>) => Promise<T | undefined>, clear: () => void,
+ *   clearField: (fields: readonly string[], field: string) => void}}
  */
 export function useAsyncAction() {
   const [state, setState] = useState({ busy: false, error: '', failure: null });
@@ -22,5 +24,7 @@ export function useAsyncAction() {
     }
   }, []);
   const clear = useCallback(() => setState((prev) => ({ ...prev, error: '', failure: null })), []);
-  return { ...state, run, clear };
+  /** Clears the failure when it belongs to `field` (called when that field is edited). */
+  const clearField = useCallback((fields, field) => setState((prev) => clearFieldError(prev, fields, field)), []);
+  return { ...state, run, clear, clearField };
 }

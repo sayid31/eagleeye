@@ -110,6 +110,18 @@ export function errorField(failure, fields) {
   return fields.includes(field) ? field : null;
 }
 
+/**
+ * Drops a server failure once the person edits the field it was about (the message is stale as soon as the value changes).
+ * A failure about another field, or about no field, is kept.
+ * @param {{error: string, failure: unknown}} state Async-action state.
+ * @param {readonly string[]} fields Fields the form shows.
+ * @param {string} field The field that was just edited.
+ * @returns {{error: string, failure: unknown}} The same object when nothing is cleared.
+ */
+export function clearFieldError(state, fields, field) {
+  return errorField(state.failure, fields) === field ? { ...state, error: '', failure: null } : state;
+}
+
 /** Dialog kind → key of USERS_COPY.toast (promote and demote both read "Role diubah"). */
 const TOAST_KEY = Object.freeze({
   create: 'created', edit: 'updated', deactivate: 'deactivated', activate: 'activated', revokeSessions: 'revoked',

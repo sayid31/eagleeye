@@ -19,6 +19,9 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Fixed
 
+- **Admin user dialogs clear a field's server error when you edit it.** After "This email is reserved..." or "already registered", the red message
+  and border under Email now disappear as soon as the address changes (Create user, Edit user); the same holds for the name and password fields.
+  A new rejection still shows after Create/Save.
 - **The Visual panel's Close (X) button is clearly visible.** The icon uses the panel's text colour (it was dark on dark), with a
   visible border, a hover fill and a focus ring.
 - **Searching "benua asia" or "benua afrika" now flies to the continent.** Indonesian continent and ocean names (benua, samudra,

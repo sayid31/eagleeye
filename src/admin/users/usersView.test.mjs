@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALL, accountStatusKey, doneToast, errorField, areaRoleScope, hasUserFilters,
+  ALL, accountStatusKey, clearFieldError, doneToast, errorField, areaRoleScope, hasUserFilters,
   managesRoles, roleText, rowActions, rowMenuEntries, usersQuery,
 } from './usersView.js';
 
@@ -104,4 +104,25 @@ test('doneToast: one sentence per action, role changes share one, a failed audit
   assert.equal(warned.level, 'warning');
   assert.match(warned.text, /audit entry could not be written/);
   assert.equal(doneToast('unknown-kind', {}).text, 'Changes saved');
+});
+
+test('clearFieldError: editing the failed field drops its server error, other fields and general errors stay', () => {
+  const fields = ['email', 'name', 'password'];
+  const state = (failure) => ({ busy: false, error: 'msg', failure });
+  const reserved = state({ code: 'SUPER_ADMIN_EMAIL_RESERVED' });
+  assert.deepEqual(clearFieldError(reserved, fields, 'email'), { busy: false, error: '', failure: null });
+  assert.equal(clearFieldError(reserved, fields, 'name'), reserved, 'editing another field keeps the email error');
+  assert.equal(clearFieldError(reserved, fields, 'password'), reserved);
+  const general = state({ code: 'INTERNAL_ERROR' });
+  assert.equal(clearFieldError(general, fields, 'email'), general, 'a general error is not about a field');
+  assert.equal(clearFieldError(state({ code: 'INVALID_INPUT', field: 'name' }), fields, 'name').failure, null);
+  assert.equal(clearFieldError(state(null), fields, 'email').failure, null);
+});
+
+test('clearFieldError: a resubmit that is rejected again sets a fresh failure that shows again', () => {
+  const fields = ['email'];
+  const cleared = clearFieldError({ error: 'msg', failure: { code: 'EMAIL_TAKEN' } }, fields, 'email');
+  const again = { ...cleared, error: 'msg', failure: { code: 'EMAIL_TAKEN' } };
+  assert.equal(errorField(again.failure, fields), 'email');
+  assert.equal(clearFieldError(again, fields, 'email').failure, null, 'and clears again on the next edit');
 });
