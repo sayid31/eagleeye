@@ -26,6 +26,8 @@ not carry this kind of dated narrative.
 
 **Cost.** A voice `set_panel_open` can still open a left-stack panel (Data Layers) in Cockpit; it is not blocked (voice untouched).
 
+**2026-12-16 update (owner decision).** The earlier 260 px / 320 px accordion width rule (wider only while LIVE SIGNALS is open) is replaced by a single fixed 320 px width for CONTACT and LIVE SIGNALS, so both panels always match.
+
 ## 2026-12-11 — Cockpit rail panels open in the left lane; credit sits above the HUD
 
 **Why.** Earlier Cockpit work hid `#scene-panel` and the whole `#right-context-rail` (Camera, View, Context) to avoid overlapping the right-hand briefing; the shell rail then showed six buttons of which four did nothing (the panels toggled, their containers were `display:none`). That hiding is reversed (see the 2026-12-10 zone-grid entry: CONTACT / LIVE SIGNALS now own the right edge).

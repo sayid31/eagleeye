@@ -13,7 +13,7 @@ export const DEFAULT_LEFT_STACK_X = 80;
 
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 
-/** Accordion column width: 260px, 320px while LIVE SIGNALS is open (the widest case is modelled). */
+/** Accordion column width: one fixed 320px for CONTACT and LIVE SIGNALS. */
 const ACCORDION_WIDTH = 320;
 /** Gap between the accordion column's bottom and the vision navigator (`--cockpit-dock-br-h` minus its 40px). */
 const ACCORDION_BOTTOM_GAP = 8;

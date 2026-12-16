@@ -299,8 +299,8 @@ test('CONTACT and LIVE SIGNALS are an accordion: each dock is the next sibling o
   assert.match(column[0], /data-cockpit-dock-card="context"[\s\S]*?<span>CONTACT<\/span>[\s\S]*?id="cockpit-context-card-btn"[^>]*aria-expanded="false"[^>]*aria-controls="cockpit-context"[^>]*>▾<\/button>\s*<\/div>\s*<aside id="cockpit-context"/);
   assert.match(column[0], /data-cockpit-dock-card="signal"[\s\S]*?<span>LIVE SIGNALS<\/span>[\s\S]*?id="cockpit-signal-card-btn"[^>]*aria-expanded="false"[^>]*aria-controls="cockpit-signal-stream"[^>]*>▾<\/button>\s*<\/div>\s*<aside id="cockpit-signal-stream"/);
   assert.match(layoutCss, /\.cockpit-dock-cards \{[\s\S]*?top:\s*calc\(var\(--cockpit-edge-top\) \+ 40px\);[\s\S]*?right:\s*var\(--cockpit-edge-x\);[\s\S]*?bottom:\s*calc\(var\(--cockpit-readout-bottom\) \+ 36px \+ var\(--cockpit-dock-br-h\)\);[\s\S]*?flex-direction:\s*column;[\s\S]*?width:\s*var\(--cockpit-accordion-w\);/);
-  assert.match(layoutCss, /--cockpit-accordion-w:\s*260px;/);
-  assert.match(layoutCss, /\.cockpit-dock-cards:has\(#cockpit-signal-stream\[data-collapsed="false"\]\) \{\s*--cockpit-accordion-w:\s*320px;/);
+  assert.match(layoutCss, /--cockpit-accordion-w:\s*320px;/);
+  assert.doesNotMatch(layoutCss, /\.cockpit-dock-cards:has\(/);
   assert.match(layoutCss, /\.cockpit-dock-cards > :is\(\.cockpit-context-window, \.cockpit-signal-window\) \{\s*position:\s*static;[\s\S]*?width:\s*100%;[\s\S]*?transform:\s*none;/);
   assert.match(layoutCss, /\.cockpit-dock-glyph\[aria-expanded="true"\] \{ transform:\s*rotate\(180deg\); \}/);
   assert.doesNotMatch(layoutCss, /\.cockpit-context-window \{ left:/, 'CONTACT no longer docks at the left rail-safe x');

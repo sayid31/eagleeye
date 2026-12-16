@@ -90,10 +90,10 @@ body.cockpit-mode #view-switcher {
 /* Accordion column under RESET / EXIT: each card is followed by the dock it
    opens (DOM order: card, dock, card, dock), one open at a time. The column
    spans from under RESET / EXIT down to just above the vision navigator, so an
-   open dock takes the space left and scrolls inside. Wider (320px) while LIVE
-   SIGNALS is open so its rows stay legible. */
+   open dock takes the space left and scrolls inside. One fixed 320px width for
+   CONTACT and LIVE SIGNALS (a signal row needs about 218px of text). */
 #cockpit-hud .cockpit-dock-cards {
-  --cockpit-accordion-w: 260px;
+  --cockpit-accordion-w: 320px;
   position: absolute;
   z-index: 5;
   top: calc(var(--cockpit-edge-top) + 40px);
@@ -104,9 +104,6 @@ body.cockpit-mode #view-switcher {
   gap: 7px;
   width: var(--cockpit-accordion-w);
   pointer-events: none;
-}
-#cockpit-hud .cockpit-dock-cards:has(#cockpit-signal-stream[data-collapsed="false"]) {
-  --cockpit-accordion-w: 320px;
 }
 #cockpit-hud .cockpit-dock-card {
   display: grid;

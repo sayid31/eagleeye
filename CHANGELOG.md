@@ -7,6 +7,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 ### Changed
 
+- **Cockpit CONTACT and LIVE SIGNALS panels have the same width.** The accordion column is one fixed 320 px instead of 260 px that
+  widened when LIVE SIGNALS opened.
 - **Voice errors are now short and plain.** The error toast says "Voice error / Voice is unavailable right now. Please try again later." (or
   "Microphone permission is blocked..." when the browser denies the mic). Provider names, HTTP codes and upstream messages no longer reach the
   screen; the status code and a short reason code are in the Server Log (`voice.session_failed`).
