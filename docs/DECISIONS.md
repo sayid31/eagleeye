@@ -463,6 +463,15 @@ Field report: "fly the camera to Surabaya" by voice landed facing south (heading
 - **Normalize at flight time, keep the curated data.** The helper sits in the seams (`flyToLandmark`, the tilt planner, the heading-inheriting focus flights), so one rule covers every caller, including any future POI or geocode heading, instead of relying on data hygiene. The one built-in recipe keyframe outside the range (NYC 102°) was changed to 90°, because recipes replay through `SceneDirector`, which also plays recorded user scenes and is deliberately not normalized.
 - **Inherited headings are kept when readable.** Focus transfer, frame-overhead, annotation framing and the globe/rocket/cable flights reuse the live heading so they do not spin the operator; they now flip only an unreadable one. User motion, voice rotate/orbit (including its stop), cockpit, tracking-follow and CCTV keep their heading, because a person or a device chose it.
 
+## 2026-12-17 — CCTV flight: north-up in 2D, readable heading in 3D (owner decision; supersedes the CCTV exemption of 2026-11-27)
+
+Field report: opening a south-facing camera flew the map with the device heading (180°), giving a south-up map with upside-down labels. The 2026-11-27 entry exempted the CCTV view because "a device chose the heading"; the owner reversed that: the map must never appear flipped, and in 2D the camera only changes its angle to top-down.
+
+- **2D (`Atas`): heading 0, pitch top-down, same range.** No rotation at all; the coverage footprint still draws in the device's direction.
+- **3D (`Samping`): `uprightHeading(device heading)`**, same pitch and range, so the oblique view keeps its side-on read but never lands upside-down.
+- **Only the flown map heading changes.** The video plane (`cctvScreenOrientation.js`, `cctvScreenFollow.js`) and frustum keep `camera.headingDeg`.
+- **Toggle consistency.** `planTiltInPlace` already returns `uprightHeading(current)`, a no-op on a readable heading, so toggling after a CCTV flight never spins 180°.
+
 ## 2026-11-26 — Single-file Bun binary
 
 `bun run build:binary` produces one executable per target (macOS Intel, Linux x64, macOS Apple Silicon) that serves the app with its client embedded; the current behavior is in `docs/CURRENT-STATE.md` → "Single-file binary". The runtime inside the binary is Bun, while `bun run dev`, the tests and the build's Vite step stay on Node.

@@ -204,3 +204,11 @@ test('a nadir camera whose heading reads as 180° or unknown still tilts upright
     assert.ok(Math.abs(plan.headingRad) <= Math.PI / 2 + 1e-12, `${currentHeadingRad} → ${plan.headingRad}`);
   }
 });
+
+test('toggling after a CCTV flight never spins the heading by 180 degrees', () => {
+  const flownRad = Math.PI / 4; // 3D CCTV flight: uprightHeading of a 45 degree device
+  const plan = planTiltInPlace({ ...base, currentHeadingRad: flownRad });
+  assert.equal(plan.headingRad, flownRad);
+  const northUp = planTiltInPlace({ ...base, currentHeadingRad: 0 });
+  assert.equal(northUp.headingRad, 0, 'a 2D CCTV flight is north-up and stays so');
+});

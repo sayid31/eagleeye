@@ -17,8 +17,10 @@
  *
  * Applies to poses the app chooses (fly-to, search, presets, focus transfer,
  * in-place tilt). It is NOT applied to user motion (drag/rotate), explicit
- * voice rotate/orbit, cockpit, tracking-follow or the CCTV view, which look
- * where a person or a device points on purpose.
+ * voice rotate/orbit, cockpit or tracking-follow, which look where a person
+ * points on purpose. The CCTV flight is covered since 2026-12-17: 2D flies
+ * north-up, 3D passes the device heading through this rule (the video plane and
+ * coverage footprint still use the true heading). See docs/DECISIONS.md.
  *
  * Pure: no Cesium import, so it is testable in Node without a viewer.
  */

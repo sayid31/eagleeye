@@ -4,7 +4,8 @@ import { createCalibrationGizmo } from './cctvGizmo.js';
 import * as Cesium from 'cesium';
 import { bindTrackingClickGesture, isTrackingClickGesture } from './trackingClickGesture.js';
 import { CCTV_ACTIVATION_RESULT } from '../cctvFocusRequest.js';
-import { CCTV_OBLIQUE_PITCH_DEG, resolveActiveCameraPitchDeg } from '../cameraAngleMode.js';
+import { CAMERA_ANGLE_MODES, CCTV_OBLIQUE_PITCH_DEG, getCameraAngleMode, resolveActiveCameraPitchDeg } from '../cameraAngleMode.js';
+import { uprightHeading } from '../cameraUpright.js';
 import { resolvePickId } from './pickRegistry.js';
 import { CCTV_FOCUS_RESULT } from './cctvFocusResult.js';
 import { clearHoverCard, refreshAmbientCards, teardownAmbientCards } from './cctvAmbientCards.js';
@@ -336,8 +337,18 @@ export function clearRuntimeState() {
 }
 
 /**
+ * Map heading a CCTV flight lands on: north-up in 2D, readable device heading in 3D.
+ * @param {number} headingDeg - The camera's true heading in degrees.
+ * @returns {number} Heading in radians for the flight offset.
+ */
+function flownHeadingRad(headingDeg) {
+  if (getCameraAngleMode() === CAMERA_ANGLE_MODES.ATAS) return 0;
+  return uprightHeading(toRad(headingDeg));
+}
+
+/**
  * Flies the Cesium viewer camera to frame the specified CCTV camera,
- * looking along its heading from above.
+ * from above (north-up in 2D, the readable side of its heading in 3D).
  * @param {Cesium.Viewer|null} viewer Cesium viewer that owns the camera.
  * @param {Object|null} record CCTV camera runtime record.
  * @param {number} [duration=2.2] - Flight duration in seconds.
@@ -360,9 +371,10 @@ export function focusCctvRecord(viewer, record, duration = 2.2) {
     new Cesium.BoundingSphere(record.position, Math.max(40, camera.rangeM * 0.36)),
     {
       offset: new Cesium.HeadingPitchRange(
-        // Heading and range stay the device's own in BOTH modes, so ATAS reads a
-        // camera's coverage footprint in plan view rather than losing its aim.
-        toRad(camera.headingDeg),
+        // The flown heading is for the map view only (docs/DECISIONS.md 2026-12-17):
+        // ATAS looks straight down north-up, SAMPING uses the readable side of the
+        // device heading. The footprint and video plane keep camera.headingDeg.
+        flownHeadingRad(camera.headingDeg),
         toRad(resolveActiveCameraPitchDeg(CCTV_OBLIQUE_PITCH_DEG)),
         range
       ),

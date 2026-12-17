@@ -69,18 +69,38 @@ test('ATAS flies the same activation nadir', () => {
   }
 });
 
-test('the mode changes the pitch and nothing else — ATAS keeps the device heading and range', () => {
+function offsetFor(mode, headingDeg) {
+  setCameraAngleMode(mode);
+  const viewer = stubViewer();
+  const record = { ...RECORD, camera: { ...RECORD.camera, headingDeg } };
+  focusCctvRecord(viewer, record, 1.9);
+  return viewer.flights[0].options.offset;
+}
+
+const deg = (rad) => Math.round(Cesium.Math.toDegrees(rad));
+
+test('SAMPING keeps a readable device heading and turns an unreadable one by 180 degrees', () => {
   _resetCameraAngleModeForTest();
   try {
-    const samping = focusAndReadOffset(CAMERA_ANGLE_MODES.SAMPING);
-    const atas = focusAndReadOffset(CAMERA_ANGLE_MODES.ATAS);
-    assert.equal(atas.heading, samping.heading);
-    assert.equal(
-      Math.round(Cesium.Math.toDegrees(atas.heading)),
-      RECORD.camera.headingDeg,
-      'a plan view still has to point where the device points',
-    );
-    assert.equal(atas.range, samping.range);
+    assert.equal(deg(offsetFor(CAMERA_ANGLE_MODES.SAMPING, 41).heading), 41);
+    assert.equal(deg(offsetFor(CAMERA_ANGLE_MODES.SAMPING, 180).heading), 0);
+    const flown = deg(offsetFor(CAMERA_ANGLE_MODES.SAMPING, 200).heading);
+    assert.ok(Math.abs(flown) <= 90, 'flown heading ' + flown);
+  } finally {
+    _resetCameraAngleModeForTest();
+  }
+});
+
+test('ATAS flies north-up top-down at the same range for any device heading', () => {
+  _resetCameraAngleModeForTest();
+  try {
+    const samping = offsetFor(CAMERA_ANGLE_MODES.SAMPING, 41);
+    for (const headingDeg of [0, 41, 180, 270]) {
+      const atas = offsetFor(CAMERA_ANGLE_MODES.ATAS, headingDeg);
+      assert.equal(atas.heading, 0);
+      assert.equal(deg(atas.pitch), NADIR_PITCH_DEG);
+      assert.equal(atas.range, samping.range);
+    }
   } finally {
     _resetCameraAngleModeForTest();
   }
