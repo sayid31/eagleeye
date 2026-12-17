@@ -8,6 +8,7 @@ import { CCTV_CLUSTER_RADIUS_PX, CCTV_CLUSTER_VIEW_MARGIN_PX, CCTV_GROUP_HOVER_N
 import { clusterScreenPoints } from './cctvClusters.js';
 import { CCTV_PIN_HOVER_SCALE, CCTV_PIN_NAME_FONT_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_OFFSET_PX, CCTV_PIN_SCALE_FAR_FACTOR, CCTV_PIN_SCALE_FAR_M, CCTV_PIN_SCALE_NEAR_M } from './cctvPinConstants.js';
 import { clusterPinCaption, clusterPinLabel, pinNameText, selectNameLabels } from './cctvPinLabels.js';
+import { withoutLiveScreenRecord } from './cctvScreenLabel.js';
 import { calloutRecords, clusteredCameraIds, nearAnyPin } from './cctvGroupBadges.js';
 import { pinImage, pinMetrics, pinTier } from './cctvPinStyle.js';
 import { horizonOccluder } from './iconOrientation.js';
@@ -214,6 +215,7 @@ export function handleGroupBadgeHover(position) {
  * Records that may carry a detection callout, never one standing over a count
  * pin currently drawn (checked against the pins' live screen positions, not
  * the mode flag, so it also holds mid-flight and in the hysteresis band).
+ * The selected camera is also dropped while its video screen shows live frames.
  * @param {object|null} activeRecord - Record of the selected camera.
  * @returns {Array<object>}
  */
@@ -231,10 +233,11 @@ export function detectionCalloutRecords(activeRecord) {
     const screen = scene.cartesianToCanvasCoordinates(record.position);
     return Boolean(screen) && nearAnyPin(screen, countPins, CCTV_CLUSTER_RADIUS_PX);
   };
-  return calloutRecords(S._records, {
+  const records = calloutRecords(S._records, {
     badgeMode: S._badgeMode,
     activeRecord,
     clusteredIds: S._clusteredIds,
     underPin,
   });
+  return withoutLiveScreenRecord(records, activeRecord);
 }

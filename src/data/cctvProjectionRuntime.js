@@ -58,6 +58,10 @@ function createProjectionRuntime(record) {
     cameraId: String(record.camera.id),
     labelPosition: new Cesium.Cartesian3(),
     overlayEntry: null,
+    // Screen shown / last paint was a real frame (not the placeholder): the
+    // name label is shown only while the screen has no live picture.
+    planeShown: false,
+    liveFrames: false,
     planeMaterial: null,
     buffers: null,
     bufferIndex: 0,

@@ -1,13 +1,16 @@
 // Projection plane creation/placement and its test hooks.
 
 import * as Cesium from 'cesium';
-import { CCTV_PROJECTION_OVERLAY_SOURCE_ID, CCTV_PROJECTION_OVERLAY_SOURCE_OPTIONS, PLANE_OUTLINE_COLOR } from './cctvConstants.js';
+import { PLANE_OUTLINE_COLOR } from './cctvConstants.js';
 import { computeFrustumGeometry, frustumCartesians, planeOrientationFor } from './cctvGeometry.js';
 import { groundAltFor } from './cctvGround.js';
 import { drawProjectionFrame, refreshProjectionTextures } from './cctvProjectionFrames.js';
 import { destroyProjectionRuntime } from './cctvProjectionRuntime.js';
 import { createProjectionProxyVideo } from './cctvProjectionVideo.js';
+import { clearProjectionOverlay, syncProjectionLabel } from './cctvScreenLabel.js';
 import { S } from './cctvState.js';
+
+export { clearProjectionOverlay };
 
 /**
  * Build the protected label associated with one active monitor plane.
@@ -66,35 +69,16 @@ export function updatePlanePlacement(record) {
 }
 
 /**
- * Clear the active monitor-plane label source and ownership marker.
- */
-export function clearProjectionOverlay() {
-  S._cctvOverlayHost.clearSource(CCTV_PROJECTION_OVERLAY_SOURCE_ID);
-  S._cctvOverlayHost.setVisible(CCTV_PROJECTION_OVERLAY_SOURCE_ID, false);
-  S._projectionOverlayOwnerId = null;
-}
-
-/**
- * Shows/hides the monitor plane and its associated shared-host label.
+ * Shows/hides the monitor plane; its shared-host label follows via
+ * `syncProjectionLabel` (hidden while the plane shows live frames).
  * @param {Object} runtime - Projection runtime.
  * @param {boolean} visible
  */
 export function setPlaneVisible(runtime, visible) {
   if (!runtime) return;
   if (runtime.planeEntity) runtime.planeEntity.show = !!visible;
-  if (visible && runtime.overlayEntry && runtime.cameraId) {
-    if (S._projectionOverlayOwnerId !== runtime.cameraId) {
-      S._cctvOverlayHost.setEntries(
-        CCTV_PROJECTION_OVERLAY_SOURCE_ID,
-        [runtime.overlayEntry],
-        CCTV_PROJECTION_OVERLAY_SOURCE_OPTIONS,
-      );
-      S._cctvOverlayHost.setVisible(CCTV_PROJECTION_OVERLAY_SOURCE_ID, true);
-      S._projectionOverlayOwnerId = runtime.cameraId;
-    }
-  } else if (S._projectionOverlayOwnerId === runtime.cameraId) {
-    clearProjectionOverlay();
-  }
+  runtime.planeShown = !!visible;
+  syncProjectionLabel(runtime);
 }
 
 /** Create the native monitor plane plus its cached host-label presentation. */
