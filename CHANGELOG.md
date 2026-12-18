@@ -9,8 +9,8 @@ of current runtime behavior, see [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md
 
 - **Opening a CCTV camera never flips the map.** In 2D the view goes straight down with north up, with no rotation. In 3D it looks along the
   camera's heading, turned 180° when that would put the labels upside-down. The video screen and coverage area still follow the camera's real direction.
-- **An open CCTV video screen no longer shows the camera's name label over the picture.** The name is already in the video. Other cameras keep
-  their labels, and the label comes back when the screen closes or the feed is loading or failed.
+- **An open CCTV video screen no longer shows the camera's name label over the picture.** This holds in every state, also while the feed is loading, failed or stalled. Other cameras
+  keep their labels, and the camera's own label comes back when the screen closes.
 - **The CCTV video screen follows the view mode.** In 2D (top-down) the screen is a flat card facing you, top toward the screen top; in 3D it turns
   to face the map camera heading and stays upright. Switching mode or turning the map eases over about 300 ms. While you calibrate (CAL) the screen
   keeps its calibrated pose. The small camera icons are unchanged.

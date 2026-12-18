@@ -8,7 +8,7 @@ import { ACTIVE_CAMERA_COLOR, ACTIVE_COVERAGE_CENTER, ACTIVE_COVERAGE_CENTER_DEP
 import { computeFrustumGeometry, frustumCartesians, frustumFrameEcef } from './cctvGeometry.js';
 import { groundPriorAltFor } from './cctvGround.js';
 import { haversineKm } from './cctvMath.js';
-import { clearProjectionOverlay, setPlaneVisible } from './cctvProjectionPlane.js';
+import { setPlaneVisible } from './cctvProjectionPlane.js';
 import { applyIconCollapse } from './cctvGroupLayer.js';
 import { restoreIconsUnderPlane } from './cctvPlaneIconOcclusion.js';
 import { isLivePlaneOn, shouldShowCoverageWireframe, shouldShowViewshedVolume } from './cctvCoverageVisibility.js';
@@ -245,7 +245,6 @@ export function hideCctvRecordVisuals(records, destroyVolume, activeCameraId = n
 
 export function hideCctvVisuals() {
   hideCctvRecordVisuals(S._records, destroyViewshedVolume, S._activeCameraId);
-  clearProjectionOverlay();
   if (S._billboards) S._billboards.show = false;
   pauseInactiveProjectionFeeds(null);
 }

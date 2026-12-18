@@ -21,7 +21,6 @@ export function _pushAmbientCardEntriesForTest() {
 /** Test seam for exercising real layer lifecycle paths without a DOM host. */
 export function _setCctvOverlayHostForTest(host = null) {
   S._cctvOverlayHost = host ? { ...DEFAULT_CCTV_OVERLAY_HOST, ...host } : DEFAULT_CCTV_OVERLAY_HOST;
-  S._projectionOverlayOwnerId = null;
 }
 
 /**

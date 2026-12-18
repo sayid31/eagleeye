@@ -11,7 +11,7 @@ import { computeFrustumGeometry, frustumCartesians } from './cctvGeometry.js';
 import { groundAltFor } from './cctvGround.js';
 import { drawProjectionFrame, mediaUrlFor, paintProjectionPlaceholder, refreshProjectionTextures } from './cctvProjectionFrames.js';
 import { refreshPlaneIconOcclusion } from './cctvPlaneIconRefresh.js';
-import { clearProjectionOverlay, createProjectionPlane } from './cctvProjectionPlane.js';
+import { createProjectionPlane } from './cctvProjectionPlane.js';
 import { S } from './cctvState.js';
 import { updateScreenOrientation } from './cctvScreenFollow.js';
 import { attachMpegtsFlv } from './cctvFlvPlayback.js';
@@ -57,11 +57,9 @@ function createProjectionRuntime(record) {
     planeEntity: null,
     cameraId: String(record.camera.id),
     labelPosition: new Cesium.Cartesian3(),
-    overlayEntry: null,
     // Screen shown / last paint was a real frame (not the placeholder): the
     // name label is shown only while the screen has no live picture.
     planeShown: false,
-    liveFrames: false,
     planeMaterial: null,
     buffers: null,
     bufferIndex: 0,
@@ -229,8 +227,6 @@ export function destroyProjectionRuntime(runtime) {
     S._viewer.entities.remove(runtime.planeEntity);
     runtime.planeEntity = null;
   }
-  if (S._projectionOverlayOwnerId === runtime.cameraId) clearProjectionOverlay();
-  runtime.overlayEntry = null;
   runtime.labelPosition = null;
   runtime.planeMaterial = null;
 }

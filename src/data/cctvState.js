@@ -113,7 +113,6 @@ export const S = {
   /** Pacer mode telemetry: 'burst' during cold fill, 'steady' after. */
   _cardFetchMode: 'steady',
   _cctvOverlayHost: DEFAULT_CCTV_OVERLAY_HOST,
-  _projectionOverlayOwnerId: null,
   /**
   * Product presentation option. Shipped behavior keeps the active camera's
   * thumbnail absent because its monitor plane is the active representation.

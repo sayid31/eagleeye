@@ -7,10 +7,7 @@ import { groundAltFor } from './cctvGround.js';
 import { drawProjectionFrame, refreshProjectionTextures } from './cctvProjectionFrames.js';
 import { destroyProjectionRuntime } from './cctvProjectionRuntime.js';
 import { createProjectionProxyVideo } from './cctvProjectionVideo.js';
-import { clearProjectionOverlay, syncProjectionLabel } from './cctvScreenLabel.js';
 import { S } from './cctvState.js';
-
-export { clearProjectionOverlay };
 
 /**
  * Build the protected label associated with one active monitor plane.
@@ -69,8 +66,7 @@ export function updatePlanePlacement(record) {
 }
 
 /**
- * Shows/hides the monitor plane; its shared-host label follows via
- * `syncProjectionLabel` (hidden while the plane shows live frames).
+ * Shows/hides the monitor plane (an open screen carries no name label).
  * @param {Object} runtime - Projection runtime.
  * @param {boolean} visible
  */
@@ -78,7 +74,6 @@ export function setPlaneVisible(runtime, visible) {
   if (!runtime) return;
   if (runtime.planeEntity) runtime.planeEntity.show = !!visible;
   runtime.planeShown = !!visible;
-  syncProjectionLabel(runtime);
 }
 
 /** Create the native monitor plane plus its cached host-label presentation. */
@@ -86,11 +81,6 @@ export function createProjectionPlane(record, runtime, geometry, positions) {
   runtime.labelPosition ||= new Cesium.Cartesian3();
   Cesium.Cartesian3.clone(positions.label, runtime.labelPosition);
   runtime.cameraId = String(record.camera.id);
-  runtime.overlayEntry = createCctvProjectionOverlayEntry({
-    cameraId: runtime.cameraId,
-    name: record.camera.name,
-    position: () => runtime.labelPosition,
-  });
   runtime.planeEntity = S._viewer.entities.add({
     id: `cctv-${record.camera.id}-plane`,
     properties: { cctvCameraId: record.camera.id },
@@ -125,7 +115,6 @@ export function _createCctvProjectionPlaneForTest(viewer, record) {
     cameraId: String(record.camera.id),
     planeEntity: null,
     labelPosition: new Cesium.Cartesian3(),
-    overlayEntry: null,
     planeMaterial: new Cesium.ColorMaterialProperty(Cesium.Color.WHITE),
   };
   createProjectionPlane(record, runtime, geometry, positions);

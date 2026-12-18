@@ -6,6 +6,10 @@ or design is what it is. For what the system currently does, read
 `docs/CURRENT-STATE.md` instead; that file is present-tense only and does
 not carry this kind of dated narrative.
 
+## 2026-12-18 — No name label on any opened CCTV screen (owner decision)
+
+An opened screen shows no name label in any state; this overrides the earlier exception that kept the label for the loading / error / stalled placeholder (`liveFrames` gating removed).
+
 ## 2026-12-17 — CCTV video screen orientation depends on the view mode (owner decision)
 
 **Why.** The monitor plane was oriented once from the camera's own heading/pitch (`planeOrientationFor`, static), so after the 2D/3D toggle or a map rotation it showed edge-on or skewed. A pose of only yaw + tilt (no roll) per mode keeps it readable: 2D = flat card facing the viewer, 3D = vertical and facing the camera heading. The pose is eased (exponential, ~300 ms) instead of snapped, and clamped per frame, so no jitter.

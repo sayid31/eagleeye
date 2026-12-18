@@ -8,7 +8,7 @@ import { CCTV_CLUSTER_RADIUS_PX, CCTV_CLUSTER_VIEW_MARGIN_PX, CCTV_GROUP_HOVER_N
 import { clusterScreenPoints } from './cctvClusters.js';
 import { CCTV_PIN_HOVER_SCALE, CCTV_PIN_NAME_FONT_PX, CCTV_PIN_NAME_GAP_PX, CCTV_PIN_NAME_OFFSET_PX, CCTV_PIN_SCALE_FAR_FACTOR, CCTV_PIN_SCALE_FAR_M, CCTV_PIN_SCALE_NEAR_M } from './cctvPinConstants.js';
 import { clusterPinCaption, clusterPinLabel, pinNameText, selectNameLabels } from './cctvPinLabels.js';
-import { withoutLiveScreenRecord } from './cctvScreenLabel.js';
+import { withoutOpenScreenRecord } from './cctvScreenLabel.js';
 import { calloutRecords, clusteredCameraIds, nearAnyPin } from './cctvGroupBadges.js';
 import { pinImage, pinMetrics, pinTier } from './cctvPinStyle.js';
 import { horizonOccluder } from './iconOrientation.js';
@@ -239,5 +239,5 @@ export function detectionCalloutRecords(activeRecord) {
     clusteredIds: S._clusteredIds,
     underPin,
   });
-  return withoutLiveScreenRecord(records, activeRecord);
+  return withoutOpenScreenRecord(records, activeRecord);
 }

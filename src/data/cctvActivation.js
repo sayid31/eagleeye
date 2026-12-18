@@ -17,7 +17,6 @@ import { stopGeometryLoadQueue } from './cctvGeometryQueue.js';
 import { groundAltFor, rearmGroundResolution, resolveCommittedGroundAnchor } from './cctvGround.js';
 import { toRad } from './cctvMath.js';
 import { refreshProjectionImage } from './cctvProjectionFrames.js';
-import { clearProjectionOverlay } from './cctvProjectionPlane.js';
 import { ensureProjectionRuntime, startProjectionLoop } from './cctvProjectionRuntime.js';
 import { notifyListeners } from './cctvPublicState.js';
 import { S } from './cctvState.js';
@@ -312,7 +311,6 @@ export function clearRuntimeState() {
   stopGeometryLoadQueue();
   // Idempotent — also covers a re-init without a prior destroy().
   teardownAmbientCards();
-  clearProjectionOverlay();
   S._records = [];
   S._recordById = new Map();
   S._healthById = new Map();

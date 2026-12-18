@@ -20,7 +20,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Cesium from 'cesium';
 import cctvLayer, {
-  CCTV_PROJECTION_OVERLAY_SOURCE_OPTIONS,
   _buildCatalogFromSourcesForTest,
   _createCctvProjectionPlaneForTest,
   _createProjectionProxyVideoForTest,
@@ -554,7 +553,7 @@ test('CCTV disable hide sweep hides record visuals and destroys viewsheds withou
   ]);
 });
 
-test('real active monitor plane owns one protected host label and no native label entity', () => {
+test('real active monitor plane carries no name label (no host entry, no native label entity)', () => {
   const calls = [];
   const overlayHost = {
     setEntries: (...args) => calls.push(['entries', ...args]),
@@ -589,18 +588,8 @@ test('real active monitor plane owns one protected host label and no native labe
     assert.equal(runtime.planeEntity.label, undefined);
     assert.ok(runtime.planeEntity.plane, 'monitor plane geometry remains native');
     assert.ok(viewer.entities.values.every((entity) => entity.label === undefined));
-    const publication = calls.find(([type, sourceId]) => (
-      type === 'entries' && sourceId === 'cctv-projection'
-    ));
-    assert.ok(publication, 'active projection must publish its associated host label');
-    assert.deepEqual(publication[3], CCTV_PROJECTION_OVERLAY_SOURCE_OPTIONS);
-    const entry = publication[2][0];
-    assert.equal(entry.title, 'Congress & 6th Monitor');
-    assert.equal(entry.position(), runtime.labelPosition);
-    assert.equal(entry.protected, true);
-    assert.equal(entry.paintLane, 'selected');
     assert.equal(runtime.planeEntity.show, true);
-
+    assert.deepEqual(calls, [], 'an open screen never publishes a name label to the overlay host');
     const cachedPosition = runtime.labelPosition;
     record.frustumPositions.label = Cesium.Cartesian3.add(
       record.frustumPositions.label,
@@ -608,10 +597,9 @@ test('real active monitor plane owns one protected host label and no native labe
       new Cesium.Cartesian3(),
     );
     _updateCctvProjectionPlaneForTest(record);
-    assert.equal(entry.position(), cachedPosition, 'host getter retains the authoritative cache');
     assert.ok(
       Cesium.Cartesian3.equals(cachedPosition, record.frustumPositions.label),
-      'plane geometry updates rewrite that shared host-label cache',
+      'plane geometry updates keep the label-position cache current',
     );
 
     _setCctvCoverageStateForTest({
@@ -624,10 +612,7 @@ test('real active monitor plane owns one protected host label and no native labe
     });
     refreshCoverageStyles();
     assert.equal(runtime.planeEntity.show, false);
-    assert.deepEqual(calls.slice(-2), [
-      ['clear', 'cctv-projection'],
-      ['visible', 'cctv-projection', false],
-    ]);
+    assert.deepEqual(calls, []);
   } finally {
     _setCctvCoverageStateForTest({ enabled: false });
     _setCctvOverlayHostForTest();
@@ -1467,7 +1452,7 @@ test('CCTV null-active coverage, auto-hop, cycling, and panel targets stay hones
   }
 });
 
-test('CCTV disable clears and hides its shared-host source through the real layer lifecycle', () => {
+test('CCTV disable clears and hides its shared-host source (no screen-label source) through the real layer lifecycle', () => {
   const calls = [];
   _setCctvOverlayHostForTest({
     clearSource(sourceId) { calls.push(['clear', sourceId]); },
@@ -1479,8 +1464,6 @@ test('CCTV disable clears and hides its shared-host source through the real laye
     assert.deepEqual(calls, [
       ['clear', 'cctv'],
       ['visible', 'cctv', false],
-      ['clear', 'cctv-projection'],
-      ['visible', 'cctv-projection', false],
     ]);
   } finally {
     _setCctvOverlayHostForTest();

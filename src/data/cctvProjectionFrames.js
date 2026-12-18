@@ -3,7 +3,6 @@
 import { ACTIVE_FRAME_REFRESH_MS, FRAME_ENDPOINT, FRAME_SIGNATURE_H, FRAME_SIGNATURE_W, MEDIA_ENDPOINT, PLACEHOLDER_REPAINT_MS, PROJECTION_ACTIVE_REFRESH_MS, PROJECTION_CANVAS_HEIGHT, PROJECTION_CANVAS_WIDTH, PROJECTION_IDLE_REFRESH_MS, PROJECTION_TEXTURE_SWAP_MS, PROJECTION_VIDEO_SWAP_MS } from './cctvConstants.js';
 import { safeNumber } from './cctvMath.js';
 import { isPlaybackStalled, videoPlaceholderHealth } from './cctvPlaybackStatus.js';
-import { syncProjectionLabel } from './cctvScreenLabel.js';
 import { S } from './cctvState.js';
 
 /**
@@ -313,7 +312,6 @@ export function refreshProjectionImage(record, force = false) {
  * @param {Object|null} health - Health state for status text.
  */
 function paintPlaceholderThrottled(record, runtime, health) {
-  runtime.liveFrames = false;
   const now = Date.now();
   if (now - safeNumber(runtime.lastPlaceholderPaintAt, 0) < PLACEHOLDER_REPAINT_MS) return;
   runtime.lastPlaceholderPaintAt = now;
@@ -339,14 +337,11 @@ export function drawProjectionFrame(record) {
   if (!runtime || !runtime.ctx) return;
 
   const health = S._healthById.get(record.camera.id) || null;
-  const wasLive = runtime.liveFrames;
   drawCurrentProjectionFrame(record, runtime, health);
-  if (runtime.liveFrames !== wasLive) syncProjectionLabel(runtime);
 }
 
 /**
- * Paints video or image into the canvas and sets `runtime.liveFrames` (true
- * after a real frame, false once the placeholder is painted).
+ * Paints video or image into the canvas, or the placeholder when no frame is ready.
  * @param {Object} record
  * @param {Object} runtime
  * @param {Object|null} health
@@ -372,7 +367,6 @@ function drawCurrentProjectionFrame(record, runtime, health) {
       // pixel-hashing every tick like the image path does would be too
       // costly at 12fps, so this uses the browser's own frame-identity
       // signal instead, same dedup philosophy sized for video's cadence.
-      runtime.liveFrames = true;
       const frameCount = typeof video.getVideoPlaybackQuality === 'function'
         ? video.getVideoPlaybackQuality().totalVideoFrames
         : null;
@@ -407,7 +401,6 @@ function drawCurrentProjectionFrame(record, runtime, health) {
 
   refreshProjectionImage(record);
   if (runtime.image && runtime.imageReady) {
-    runtime.liveFrames = true;
     if (runtime.drawnImageStamp !== runtime.imageStamp) {
       // The frame URL carries a 10s cache-buster tick, so a fresh Image
       // DECODES every PROJECTION_ACTIVE_REFRESH_MS whether or not the provider

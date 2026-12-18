@@ -747,11 +747,10 @@ silently demoting every later lookup for the session.
   The pose is eased exponentially (~300 ms to settle, yaw takes the short way across 360/0), so mode switches and heading changes animate without
   per-frame jitter. While ADJUST/CAL is active the screen keeps the calibrated pose of the camera (`headingDeg`/`pitchDeg`) and does not follow;
   leaving ADJUST eases back. Camera icons/pins are not affected. Rationale: `docs/DECISIONS.md` 2026-12-17.
-- **CCTV name label vs. the open video screen.** While a camera's screen is visible and showing live frames
-  (`isScreenShowingLive`, `src/data/cctvScreenLabel.js`: `planeShown` and `liveFrames`, set by `drawProjectionFrame`), the camera's name is
-  already in the video, so neither the label above the screen (shared overlay host source `cctv-projection`, `syncProjectionLabel`) nor
-  the camera's detection callout (`detectionCalloutRecords`) is drawn. Every other camera keeps its callout. When the screen closes, or
-  the feed is loading, errored or stalled (the plane shows the placeholder, `liveFrames` false) the label is shown, also in ADJUST/CAL.
+- **CCTV name label vs. the open video screen.** An opened screen (`planeShown`) never carries a name label, in every frame state
+  (live, loading, errored, stalled, placeholder; also in ADJUST/CAL): no label above the screen (the `cctv-projection` overlay host source is
+  no longer populated) and no detection callout for that camera (`withoutOpenScreenRecord`, `src/data/cctvScreenLabel.js`, applied in
+  `detectionCalloutRecords`). Every other camera keeps its callout, and the closed camera's own icon label is unchanged. Rationale: `docs/DECISIONS.md` 2026-12-18.
 - **CCTV v3 UX — viewshed + calibration gizmo:** the COVERAGE toggle is a
   tri-state cycle `OFF → ON → VIEWSHED`; viewshed mode renders each visible camera's frustum
   as a translucent **color-coded volume** (golden-angle hue per camera, `cctvViewshed.js`)
